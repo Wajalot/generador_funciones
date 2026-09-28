@@ -1,0 +1,16 @@
+# PlatformIO / ESP-IDF
+.pio/
+.vscode/
+sdkconfig
+sdkconfig.old
+build/
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.egg-info/
+
+# OS
+.DS_Store

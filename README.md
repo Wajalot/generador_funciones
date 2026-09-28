@@ -1,0 +1,49 @@
+# Generador de funciones
+
+Generador de señales de banco (ESP32-S3 + GUI de escritorio) para probar circuitos mediante el método estímulo-respuesta: se inyecta una señal conocida a la entrada de un circuito y se compara con la salida.
+
+## Objetivo
+
+Herramienta propia para validar y depurar circuitos de otros proyectos personales:
+
+- Nodos de humedad solares
+- Caudalímetros de riego (YF-S201, FS400A)
+- Experimentos de física y química
+
+## Entorno
+
+Desarrollo y uso en Debian Trixie, conexión por USB al ESP32. Sin Proxmox ni Raspberry Pi.
+
+## Alcance
+
+**Fase 1 (actual)**
+- Generador de pulsos en ESP32-S3: frecuencia y ciclo de trabajo programables por puerto serie.
+- GUI en Python + Qt (estilo [KiBarra](https://github.com/Wajalot/lab_Kiprim)), con perfiles guardables (ej. "caudal 5 L/min", "fuga 2 L/min").
+- Constantes de sensores: YF-S201 ≈ 7,5 Hz por L/min; FS400A según hoja de datos.
+
+**Fase 2 (opcional, más adelante)**
+- Módulo AD9833 por SPI para senoidal/triángulo/cuadrada, con etapa de amplificador operacional para nivel y offset.
+
+## Instrumentos de banco
+
+- Analizador lógico USB, 24 MHz / 8 canales, usado con Sigrok/PulseView.
+- Osciloscopio Hantek 6022BE: pendiente de compra, solo si hace falta ver algo analógico (redondeo de flancos, rizado en 3V3, etc.) que el analizador lógico no pueda mostrar.
+
+## Reglas de banco
+
+- Masas del generador, circuito e instrumentos siempre unidas.
+- Resistencia de 330 Ω a 1 kΩ en serie en sondas hacia cables largos.
+- Nunca conectar el analizador lógico a los 24 VAC de las electroválvulas.
+- Los pulsos del generador no deben superar 5 V.
+
+## Estructura del repo
+
+```
+firmware/   Código del ESP32-S3
+gui/        Aplicación de escritorio Python + Qt
+docs/       Notas de banco, cableado, hojas de datos relevantes
+```
+
+## Fuera de alcance (por ahora)
+
+Diseño de PCB de los nodos de humedad y filtrado de ruido del cargador solar.
