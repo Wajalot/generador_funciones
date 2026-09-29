@@ -14,3 +14,6 @@ venv/
 
 # OS
 .DS_Store
+
+# Material de terceros, no redistribuir en este repo (ver docs/referencias/)
+feelman_qt6.zip
