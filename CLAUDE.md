@@ -31,7 +31,7 @@ cambian cómo se trabaja.
   - el USB va por CH340, sin los problemas del USB nativo del S3.
 
   El firmware del S3 está en el commit `ab77cec`.
-- **Arquitectura, pendiente de la especificación del instrumento (fase en Flujo).** La recomendación es separar:
+- **Arquitectura, pendiente de la especificación del instrumento** (fase en Flujo; borrador con rangos, motivos y decisiones abiertas en `docs/especificacion.md`). La recomendación es separar:
   - un **motor**: un ESP32 clásico DevKit, que genera las señales y lleva la etapa de salida; tiene los DAC libres, el LEDC de 20 bits y el firmware actual corre en él tal cual;
   - un **panel**: la CYD, con pantalla, táctil y encoder;
   - unidos por un cable de 4 hilos (GND, 5 V, TX, RX) y el mismo protocolo de texto.
