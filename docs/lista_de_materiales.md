@@ -36,7 +36,7 @@ Una placa pequeña (perforada) en una caja comprada: niveles de 3,3 y 5 V, colec
 
 ## 3. Interfaz
 
-No hay que comprar nada. Se maneja desde el móvil con la página web y por MQTT, y la pantalla de 1,14" de la placa enseña el estado. Para usarlo fuera, sirve una batería externa por el USB, de las que ya haya en casa.
+No hay que comprar nada. Se maneja desde el móvil con una app por WiFi, y la pantalla de 1,14" de la placa enseña el estado. Para usarlo fuera, sirve una batería externa por el USB, de las que ya haya en casa.
 
 ## 4. Banco
 

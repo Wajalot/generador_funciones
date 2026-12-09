@@ -1,6 +1,6 @@
 # Firmware — ESP32 clásico en la placa ideaspark de 1,14"
 
-Generador de pulsos por LEDC controlado por un protocolo de texto simple sobre USB serie. Diseñado para crecer sin romper lo que ya funciona: ráfagas, cuadratura, contador de pulsos, página web para el móvil por WiFi, MQTT y una pantalla de estado. El alcance completo está en `docs/`, en la raíz del repo.
+Generador de pulsos por LEDC, con ráfagas exactas y un contador de pulsos, controlado por un protocolo de texto simple sobre USB serie. Diseñado para crecer sin romper lo que ya funciona: WiFi para la app (GUI Qt en el PC y app del móvil), pantalla de estado, cuadratura y, más adelante, MQTT. El alcance completo está en `docs/`, en la raíz del repo.
 
 ## Hardware
 
@@ -46,9 +46,16 @@ No se usa la API `ledcSetup`/`ledcChangeFrequency` de Arduino porque solo admite
 - **Precisión medida** (09/12/2026, en la ideaspark, con el analizador lógico): la frecuencia se desvía entre −40 y −50 ppm en todo el rango, de 0,75 Hz a 40 kHz, y el duty sale exacto. Como la desviación es la misma en todas las frecuencias, viene de los relojes y no del planificador. Es la diferencia entre el cristal del ESP32 y el del analizador, y sin una referencia mejor no se sabe cuál de los dos se aparta.
 - **Las respuestas dan el valor real** que sale tras el redondeo, no el pedido.
 - **Comportamiento en el tiempo:**
+  - `START` con la salida parada empieza un periodo nuevo y el primer pulso sale entero, en el acto (la preparación tarda hasta 13 ms a 0,1 Hz; ver más abajo). Con la salida en marcha, `START` no la reinicia: sigue con la misma fase;
   - un cambio de duty se aplica al acabar el periodo en curso;
-  - un cambio de frecuencia y `START` empiezan un periodo nuevo en el acto;
+  - un cambio de frecuencia con la salida en marcha empieza un periodo nuevo en el acto. Si cambia también la resolución, ese primer periodo puede salir de transición, con la duración o el duty a medio cambiar (uno solo);
   - `STOP` pone la salida a nivel bajo inmediatamente, aunque esté a mitad de un periodo largo.
+- **Tres cosas del LEDC que no están en la documentación**, comprobadas en la placa el 09/12/2026 y en las que se apoya el arranque:
+  - un duty nuevo solo se carga en un desbordamiento del temporizador; un reset del temporizador no lo carga;
+  - el final del pulso se calcula al cargar el duty, con la resolución que tenga el temporizador en ese momento;
+  - un cambio de resolución espera al siguiente desbordamiento; un cambio de divisor se aplica en el acto.
+
+  Por eso el arranque se hace en dos pasos: con el pin desenganchado del LEDC (a nivel bajo, como GPIO normal), el temporizador cuenta a 80 MHz con su propia resolución hasta que un desbordamiento carga el duty; luego recupera su divisor, se queda parado en 0 y, con las interrupciones cortadas, el pin vuelve al LEDC y el temporizador arranca.
 
 ## Protocolo serie
 
@@ -59,25 +66,67 @@ Texto plano, un comando por línea (`\n`), a 115200 baudios. La referencia autor
 | `PING` | `PONG` | Comprobación de vida |
 | `FREQ <hz>` | `OK FREQ <hz real>` | Frecuencia (0,1–40000 Hz, admite decimales) |
 | `DUTY <pct>` | `OK DUTY <pct real>` | Ciclo de trabajo (0–100 %) |
-| `START` | `OK START` | Activa la salida |
-| `STOP` | `OK STOP` | Desactiva la salida (nivel bajo) |
-| `STATUS` | `STATUS FREQ=.. DUTY=.. RUNNING=.. BITS=..` | Estado real, con la resolución de duty en bits |
+| `START` | `OK START` | Activa la salida (si ya estaba en marcha, sigue sin reiniciarla; si había una ráfaga, pasa a continua) |
+| `STOP` | `OK STOP` | Desactiva la salida (nivel bajo); cancela una ráfaga |
+| `BURST <n>` | `OK BURST <n>` | Exactamente n pulsos (1 a 4294967295) con la frecuencia y el duty actuales; luego, nivel bajo |
+| `STATUS` | `STATUS FREQ=.. DUTY=.. RUNNING=.. BITS=.. BURST=.. PULSES=..` | Estado real: resolución de duty en bits, pulsos que le faltan a la ráfaga y pulsos que lleva (o que sacó la última), leídos del propio pin |
+| `COUNT` | `COUNT TOTAL=.. FREQ=.. DUTY=.. LEVEL=..` | Contador de GPIO35: flancos de subida desde el último borrado, frecuencia medida (0 sin señal), duty (`-` si no se mide) y nivel de la entrada |
+| `COUNT CLEAR` | `OK COUNT CLEAR` | Pone el total a 0 |
 | (verbo desconocido) | `ERR UNKNOWN <verbo>` | |
-| (args inválidos, `nan`, `inf`) | `ERR BADARGS <verbo>` | |
+| (args inválidos, `nan`, `inf`; `BURST` con duty 0 o 100 %) | `ERR BADARGS <verbo>` | |
+| (`FREQ` o `DUTY` durante una ráfaga) | `ERR BUSY <verbo>` | Hay que pararla antes (`STOP`) |
+| (`START` o `BURST`: el LEDC no cargó el duty a tiempo) | `ERR HW <verbo>` | No se ha visto nunca. La salida arranca igual, como mucho un periodo tarde; la ráfaga sigue siendo exacta |
 
-## Verificación con el analizador lógico
+**Al abrir el puerto, DTR y RTS en alto** (es lo que hace pyserial por defecto). El CH340 maneja con ellas el circuito de autorreinicio (EN y GPIO0): con las dos en alto no pasa nada, pero bajarlas una a una tras abrir, como hacían antes los scripts, reiniciaba la placa en cada apertura y una vez la dejó en modo descarga, muda. Con ellas en alto, abrir y cerrar el puerto no toca el generador: lo tendrá que respetar también la GUI.
 
-[`tools/verify_signal.py`](../tools/verify_signal.py) programa una batería de casos y mide cada uno con `sigrok-cli`. Cubre caudales del YF-S201 de 0,75 a 225 Hz, 1 kHz a varios duties y 10 a 40 kHz, además de los niveles con duty 0 y 100 % y tras `STOP`. Compara lo medido con lo pedido y con lo que dice el firmware.
+## Ráfagas: cómo salen exactas
+
+Una segunda unidad PCNT cuenta los flancos de subida de la propia salida, leída del pin por la matriz GPIO. Cuando empieza el pulso N, se escribe duty 0, que el LEDC aplica desde el periodo siguiente: el pulso N sale entero y el N+1 no llega a salir.
+
+- La interrupción del PCNT corre desde IRAM y escribe los registros del LEDC directamente. Las llamadas al driver tardaban de 12 a 20 µs desde la flash, y a 30–40 kHz el corte llegaba tarde: salía un pulso de más (medido el 09/12/2026).
+- Por encima de 10 kHz, la interrupción se arma unos pulsos antes de N (al menos 50 µs antes) y vigila el contador hasta que empieza el pulso N. Así su latencia, de 2 a 8 µs medidos, no entra en la cuenta. La lógica (cuándo armar, cuándo cortar, las vueltas del contador de 16 bits) está en `lib/BurstLogic` y tiene tests en el host.
+- Si el corte llegara tarde de todos modos, `PULSES` lo diría: es la cuenta leída del pin, no la pedida.
+- El primer pulso sale entero y en el acto, como con `START`.
+
+## Contador (GPIO35)
+
+- **Total:** PCNT, unidad 0, flancos de subida, con un filtro de 125 ns y una interrupción en cada vuelta de 30000 que lo extiende a 64 bits.
+- **Frecuencia y duty:** el MCPWM marca la hora de cada flanco a 80 MHz (12,5 ns). La frecuencia es recíproca, sobre ventanas de 1 s: periodos completos entre la hora del primer flanco y la del último. El duty solo se mide con los dos flancos, hasta 2000 capturas por segundo (unos 1–2 kHz); por encima, el contador divide los flancos por una potencia de 2 (hasta 256) y da la frecuencia sin duty.
+- **Sin señal:** la frecuencia vuelve a 0 tras 1,5 s, o tras tres intervalos de captura si la señal es más lenta (como mucho, 30 s).
+- **Protección:** si llega ruido de más de 4000 capturas en 100 ms, la interrupción de captura se apaga sola y el lazo principal la vuelve a encender.
+- **GPIO35 no tiene pull-up ni pull-down:** sin nada conectado, flota y puede contar ruido.
+
+## Verificación en la placa
+
+Tres scripts, en `tools/`:
+
+- [`verify_signal.py`](../tools/verify_signal.py), con el analizador lógico: programa una batería de casos y mide cada uno con `sigrok-cli`. Cubre caudales del YF-S201 de 0,75 a 225 Hz, 1 kHz a varios duties y 10 a 40 kHz, además de los niveles con duty 0 y 100 % y tras `STOP`. Compara lo medido con lo pedido y con lo que dice el firmware.
+- [`verify_bursts.py`](../tools/verify_bursts.py), con el analizador: ráfagas de 1 a 1.000.000 de pulsos, de 7,5 Hz a 40 kHz, con vueltas del contador de 16 bits. Cuenta los flancos, comprueba que el primer y el último pulso tienen el ancho que toca y compara con `PULSES`. Con `--lazo`, también con el contador de la placa.
+- [`verify_counter.py`](../tools/verify_counter.py), sin analizador: con un cable de GPIO22 a GPIO35, compara lo que mide el contador con lo que dice el generador (mismo cristal: 100 ppm de tolerancia), cuenta ráfagas exactas y prueba `LEVEL` y `COUNT CLEAR`.
 
 ```bash
 sudo apt install sigrok-cli     # una vez
 # Cableado (cables Dupont): canal 1 del analizador (D0) -> GPIO22, GND -> GND
 ~/.local/venvs/platformio/bin/python tools/verify_signal.py --port /dev/ttyUSB0
+~/.local/venvs/platformio/bin/python tools/verify_bursts.py
+# Con el cable de GPIO22 a GPIO35:
+~/.local/venvs/platformio/bin/python tools/verify_counter.py
 ```
 
 Si todo sale «sin flancos», el fallo es casi seguro el cableado: un canal sin cable, o con el cable suelto, lee en alto todo el rato. [`tools/diagnostico_canales.py`](../tools/diagnostico_canales.py) pone la salida a 1 kHz, captura los 8 canales y dice cuál ve la señal.
 
-**Resultado del 09/12/2026** (ideaspark pinchada en una MRD068A, el adaptador de bornas): todos los casos OK. La frecuencia sale entre −40 y −50 ppm, el duty exacto, y los niveles con duty 0, duty 100 y `STOP`, correctos.
+**Dos manías del analizador** (el clon fx2lafw con `sigrok-cli` 0.7.2; medidas el 09/12/2026 con una señal fija de 1 kHz), ya resueltas en los scripts:
+
+- cada captura empieza con unas 2000 muestras sobrantes de la anterior (el FX2 tiene 4 búferes de 512 bytes), con un salto en el tiempo detrás: se descartan las 8192 primeras;
+- tras algunas capturas a otra velocidad de muestreo, la siguiente entera sale a la velocidad anterior: antes de cada captura se hace una corta, que se tira, a la velocidad nueva, y si la frecuencia sale desviada más de un 5 % se repite el caso.
+
+Ninguna de las dos puede dar un OK falso: una velocidad equivocada desvía la frecuencia 1,3 veces o más, y las muestras sobrantes caen en el margen anterior a la ráfaga.
+
+**Resultados del 09/12/2026** (ideaspark pinchada en una MRD068A, el adaptador de bornas):
+
+- **Señal continua:** todos los casos OK. La frecuencia sale entre −40 y −50 ppm, el duty exacto, y los niveles con duty 0, duty 100 y `STOP`, correctos.
+- **Ráfagas:** todos los casos OK, dos pasadas seguidas: 1, 2, 10, 450, 1000, 30000, 30001, 100000 y 1.000.000 de pulsos, de 7,5 Hz a 40 kHz y con duty del 10 al 90 %. El analizador y `PULSES` dan exactamente N, y el primer y el último pulso salen enteros.
+- **Contador:** **sin verificar en la placa**. Tiene tests en el host, pero falta el cable de GPIO22 a GPIO35 para pasar `verify_counter.py`.
 
 ## Placa anterior: la CYD (ESP32-2432S028)
 

@@ -1,6 +1,6 @@
 # Generador de funciones
 
-Generador de pulsos de banco (ESP32 clásico en una placa ideaspark con pantalla de 1,14", manejable desde el móvil por WiFi, por MQTT y por USB, + GUI de escritorio) para probar circuitos mediante el método estímulo-respuesta: se inyecta una señal conocida a la entrada de un circuito y se compara con la salida. La parte analógica (seno, barridos, Bode) y el osciloscopio de banco los pone un ADALM2000 comprado, no construido.
+Generador de pulsos de banco (ESP32 clásico en una placa ideaspark con pantalla de 1,14", manejable por USB y por WiFi desde una app: GUI de escritorio y app del móvil) para probar circuitos mediante el método estímulo-respuesta: se inyecta una señal conocida a la entrada de un circuito y se compara con la salida. La parte analógica (seno, barridos, Bode) y el osciloscopio de banco los pone un ADALM2000 comprado, no construido.
 
 ## Objetivo
 
@@ -12,7 +12,7 @@ Herramienta propia para validar y depurar circuitos de otros proyectos personale
 
 ## Entorno
 
-Desarrollo en Debian Trixie. El generador se maneja por USB y por WiFi en la red local (con su propia red de respaldo), y habla MQTT con el broker del laboratorio, con el mismo esquema que [KiBarra](https://github.com/Wajalot/lab_Kiprim) (`lab/<alias>/state|cmd/...`). Sin broker, todo sigue funcionando por USB.
+Desarrollo en Debian Trixie. El generador se maneja por USB y por WiFi en la red local (con su propia red de respaldo), desde una app, como [KiBarra](https://github.com/Wajalot/lab_Kiprim): la GUI Qt en el PC y una app en el móvil. MQTT con el broker del laboratorio queda aparcado para más adelante. Sin red, todo sigue funcionando por USB.
 
 ## Alcance
 
@@ -20,18 +20,22 @@ Decidido el 09/12/2026. Detalle y motivos en `docs/especificacion.md`; materiale
 
 **Hecho**
 - Firmware del generador de pulsos para ESP32 clásico: frecuencia (0,1 Hz–40 kHz, con decimales) y ciclo de trabajo programables por puerto serie. Flasheado en la ideaspark y verificado con el analizador lógico el 09/12/2026: de 0,75 Hz a 40 kHz, con la frecuencia dentro de unas 50 partes por millón y el duty exacto.
+- Ráfagas de N pulsos exactos (`BURST`), verificadas con el analizador el 09/12/2026: de 1 a 1.000.000 de pulsos y de 7,5 Hz a 40 kHz, ni uno de más ni de menos.
+- Contador de pulsos y frecuencímetro en GPIO35 (`COUNT`): escrito y con tests en el PC; **falta verificarlo en la placa**, con un cable de GPIO22 a GPIO35.
 
 **Se construye**
 - El generador en la placa ideaspark (ESP32 clásico, pantalla de 1,14", pines Dupont).
-- Página web servida por el propio generador, para manejarlo desde el móvil, la tablet o el PC sin instalar nada. Incluye perfiles de caudalímetro (YF-S201 ≈ 7,5 Hz por L/min; FS400A según hoja de datos).
-- MQTT con el broker del laboratorio, para la GUI, los scripts de estímulo-respuesta y el histórico en InfluxDB/Grafana.
+- WiFi en el generador y una app para el móvil, con perfiles de caudalímetro (YF-S201 ≈ 7,5 Hz por L/min; FS400A según hoja de datos). Joseba prefiere app a página web (09/12/2026).
 - La pantalla de la placa, para el estado: en marcha o parado, frecuencia, cuenta y dirección IP.
-- Ráfagas de N pulsos, cuadratura (A/B) y contador de pulsos y frecuencímetro en GPIO35.
+- Cuadratura (A/B), cuando un uso la pida.
 - Adaptador de salida y entrada: niveles de 3,3 y 5 V, colector abierto hasta 24 V y entrada protegida.
 - GUI en Python + Qt (estilo [KiBarra](https://github.com/Wajalot/lab_Kiprim)), con perfiles guardables (ej. "caudal 5 L/min", "fuga 2 L/min"), que maneje el generador, el ADALM2000 y la Kiprim.
 
 **Se compra**
 - Un ADALM2000 (Analog Devices): generador de 2 canales, osciloscopio de 2 canales de 12 bits, analizador lógico de 16 canales y Bode, desde el PC con Scopy y libm2k. Aún no comprado.
+
+**Aparcado**
+- MQTT con el broker del laboratorio (para la GUI, los scripts y el histórico en InfluxDB/Grafana): Joseba no lo ve claro todavía.
 
 **Descartado**
 - Construir el instrumento completo (arquitectura de motor y panel, AD9833, ±15 V, PCB y caja propia). El diseño está en el commit `4713a06`.

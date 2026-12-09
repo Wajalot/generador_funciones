@@ -1,6 +1,6 @@
 # Generador de funciones
 
-Generador de pulsos de banco: ESP32 clásico en una placa ideaspark con pantalla de 1,14" (firmware PlatformIO), manejable desde el móvil por WiFi, por MQTT y por USB, + GUI de escritorio Python/Qt (estilo KiBarra, github.com/Wajalot/lab_Kiprim). La parte analógica y el osciloscopio de banco los pone un ADALM2000 comprado. Sirve para probar circuitos propios (nodos de humedad, caudalímetros YF-S201/FS400A) y para experimentos de física y química. Método: estímulo-respuesta.
+Generador de pulsos de banco: ESP32 clásico en una placa ideaspark con pantalla de 1,14" (firmware PlatformIO), manejable por USB y por WiFi desde una app: GUI de escritorio Python/Qt y app del móvil, como KiBarra (github.com/Wajalot/lab_Kiprim). La parte analógica y el osciloscopio de banco los pone un ADALM2000 comprado. Sirve para probar circuitos propios (nodos de humedad, caudalímetros YF-S201/FS400A) y para experimentos de física y química. Método: estímulo-respuesta.
 
 Estructura: `firmware/` (la ideaspark, ESP32 clásico), `gui/` (Python + Qt, por empezar), `tools/` (verificación con el analizador), `docs/` (especificación, lista de materiales, referencias).
 
@@ -24,17 +24,23 @@ cambian cómo se trabaja.
 
 ## Entorno y decisiones
 
-- Se trabaja en el PC con Debian Trixie; nada de Raspberry Pi. El generador habla por USB y **puede hablar por MQTT**
-  con el broker del laboratorio: Mosquitto 2.0.21 en el Proxmox, `10.30.0.31:1883`, sin credenciales al menos para
-  leer (comprobado el 09/12/2026). Mismo esquema que KiBarra: `lab/<alias>/state/...` y `lab/<alias>/cmd/...` (la
-  Kiprim publica en `lab/kiprim_dc605s/...`); los nombres de los topics no se traducen. MQTT es una vía más: sin
-  broker, todo tiene que seguir funcionando por USB. Joseba quitó la restricción «nada de Proxmox» el 09/12/2026.
+- Se trabaja en el PC con Debian Trixie; nada de Raspberry Pi. El generador habla por USB y por WiFi.
+- **Interfaz: app, no página web** (Joseba, 09/12/2026: no le gusta la idea de la web; prefiere app, como KiBarra,
+  que es Qt en el PC y app en el móvil). **MQTT, aparcado** («sigo sin verlo claro; lo dejamos para más adelante»).
+  Si se retoma: el broker del laboratorio es Mosquitto 2.0.21 en el Proxmox, `10.30.0.31:1883`, sin credenciales al
+  menos para leer (comprobado el 09/12/2026), con el esquema de KiBarra: `lab/<alias>/state/...` y
+  `lab/<alias>/cmd/...` (la Kiprim publica en `lab/kiprim_dc605s/...`); los nombres de los topics no se traducen.
+  Ojo: la app Android de KiBarra habla MQTT; la nuestra, mientras MQTT esté aparcado, irá directa por WiFi. Sin red,
+  todo tiene que seguir funcionando por USB. Joseba quitó la restricción «nada de Proxmox» el 09/12/2026.
+- **Red WiFi:** la lleva la instancia de Claude en la sesión «joseba-a4», que controla la WiFi y la red. Para dar de
+  alta el generador en la red, se le escribe por mensaje directo y se resuelve con ella (Joseba dio permiso total el
+  09/12/2026).
 - **Placa: ideaspark ESP32 con pantalla TFT de 1,14"** (135×240, ST7789; USB-C por CH340), elegida por Joseba el
   09/12/2026 en lugar de la CYD. El chip, leído con esptool, es un ESP32-D0WD-V3 con 8 MB de flash (la ficha dice 4).
   Motivos:
   - lleva ESP32 clásico, cuyo LEDC de 20 bits da frecuencias bajas exactas, incluso por debajo de 1 Hz (el S3, con 14 bits, no baja de unos 2,4 Hz con reloj de cristal);
   - tiene pines Dupont y bastantes libres; la CYD los tenía en conectores JST de 1,25 mm, y muy pocos;
-  - la interfaz es el móvil, y la pantalla solo enseña el estado;
+  - la interfaz es una app (en el móvil y en el PC), y la pantalla solo enseña el estado;
   - el USB va por CH340, sin los problemas del USB nativo del S3.
 
   Placas anteriores, en git: el S3 en el commit `ab77cec` y la CYD en el `3670e1d`. La CYD queda sin uso en este proyecto.
@@ -42,7 +48,7 @@ cambian cómo se trabaja.
   - **se construye**:
     - el generador de pulsos en la ideaspark, con ráfagas y cuadratura;
     - un contador de pulsos en GPIO35;
-    - tres formas de manejarlo: la página web para el móvil por WiFi (en la red local, con red propia de respaldo), MQTT y USB;
+    - dos formas de manejarlo: por WiFi desde la app (GUI Qt en el PC y app del móvil; en la red local, con red propia de respaldo) y por USB; MQTT, aparcado (ver arriba);
     - la pantalla para el estado;
     - un adaptador de salida y entrada (niveles de 3,3 y 5 V, colector abierto hasta 24 V, entrada protegida);
     - la GUI del PC con perfiles;
@@ -64,8 +70,10 @@ cambian cómo se trabaja.
 - **PlatformIO** en venv aislado (`~/.local/venvs/platformio`, symlink `pio` en `~/.local/bin`). Entorno `ideaspark` (board `esp32dev`), framework Arduino 2.0.17 (ESP-IDF 4.4), con `-std=gnu++17`.
 - **WiFi:** la contraseña de la red no va a git.
 - **LEDC:** el driver usa `ledc_timer_set()` de ESP-IDF con el divisor fraccionario que calcula `lib/LedcPlanner`, que es lógica pura y se testea en el PC. **No volver a `ledcSetup`/`ledcChangeFrequency`**: solo admiten frecuencias enteras y resolución fija. Rango de 0,1 Hz a 40 kHz; las respuestas dan el valor real tras el redondeo.
-- **Protocolo serie** de texto propio (`PING`, `FREQ`, `DUTY`, `START`, `STOP`, `STATUS`; errores `ERR UNKNOWN`/`ERR BADARGS`). `firmware/lib/SerialProtocol` es agnóstico de hardware y de transporte (recibe un `std::string`): mantenerlo así: el USB, la página web y MQTT tienen que ser clientes del mismo motor, sin reescribirlo.
-- **Tests:** `pio test -e native`, sin placa. **Verificación con hardware:** `tools/verify_signal.py`, que usa `sigrok-cli` (0.7.2, instalado el 09/12/2026) con el analizador en D0 → GPIO22, con cables Dupont. Un analizador sin cablear, o con el cable suelto, lee todo en alto: el script lo da como «sin flancos» y falla todo, y eso es cableado, no firmware. `tools/diagnostico_canales.py` dice qué canal ve la señal (el 09/12/2026, así se vio que el Dupont de la borna D22 estaba suelto). El 09/12/2026 la CYD se flasheó con el firmware actual y respondía a `PING` y `STATUS`. La ideaspark se flasheó el 09/12/2026, con permiso de Joseba (`pio run -e ideaspark -t upload --upload-port /dev/ttyUSB0`), y responde a `PING`, `FREQ`, `DUTY`, `STOP` y `STATUS`. El firmware aún no toca la pantalla, así que se queda apagada. **Pulsos verificados el 09/12/2026** con `tools/verify_signal.py`, con la placa pinchada en una MRD068A (adaptador de bornas para ESP32): todos los casos dan OK, de 0,75 Hz a 40 kHz. El duty sale exacto. La frecuencia se desvía siempre entre −40 y −50 ppm: es la diferencia entre el cristal del ESP32 y el del analizador, y con este banco no se sabe cuál de los dos se aparta.
+- **Protocolo serie** de texto propio (`PING`, `FREQ`, `DUTY`, `START`, `STOP`, `BURST`, `STATUS`, `COUNT`, `COUNT CLEAR`; errores `ERR UNKNOWN`, `ERR BADARGS`, `ERR BUSY` y `ERR HW`; tabla en `firmware/README.md`). `firmware/lib/SerialProtocol` es agnóstico de hardware y de transporte (recibe un `std::string`): mantenerlo así: el USB, la WiFi de la app y, si llega, MQTT tienen que ser clientes del mismo motor, sin reescribirlo.
+- **Puerto serie: abrirlo con DTR y RTS en alto** (lo que hace pyserial por defecto). Bajarlos tras abrir reinicia la placa en cada apertura por el circuito de autorreinicio del CH340, y una vez la dejó en modo descarga, muda (09/12/2026). Con los dos en alto, abrir y cerrar el puerto no toca el generador. La GUI tiene que hacerlo igual.
+- **LEDC, cosas comprobadas en la placa que no vienen en la documentación** (09/12/2026; detalle en `firmware/README.md`): un duty nuevo solo se carga en un desbordamiento del temporizador, no con un reset; el final del pulso se calcula al cargarlo, con la resolución de ese momento; un cambio de resolución espera al desbordamiento y uno de divisor va en el acto; y con `duty_num`/`duty_cycle` a 1 el hardware ignora el siguiente `duty_start`. Los registros que escribe el firmware son los mismos que el driver (sacados de su desensamblado).
+- **Tests:** `pio test -e native`, sin placa. **Verificación con hardware:** `tools/verify_signal.py`, que usa `sigrok-cli` (0.7.2, instalado el 09/12/2026) con el analizador en D0 → GPIO22, con cables Dupont. Un analizador sin cablear, o con el cable suelto, lee todo en alto: el script lo da como «sin flancos» y falla todo, y eso es cableado, no firmware. `tools/diagnostico_canales.py` dice qué canal ve la señal (el 09/12/2026, así se vio que el Dupont de la borna D22 estaba suelto). El 09/12/2026 la CYD se flasheó con el firmware actual y respondía a `PING` y `STATUS`. La ideaspark se flasheó el 09/12/2026, con permiso de Joseba (`pio run -e ideaspark -t upload --upload-port /dev/ttyUSB0`), y responde a `PING`, `FREQ`, `DUTY`, `STOP` y `STATUS`. El firmware aún no toca la pantalla, así que se queda apagada. **Pulsos verificados el 09/12/2026** con `tools/verify_signal.py`, con la placa pinchada en una MRD068A (adaptador de bornas para ESP32): todos los casos dan OK, de 0,75 Hz a 40 kHz. El duty sale exacto. La frecuencia se desvía siempre entre −40 y −50 ppm: es la diferencia entre el cristal del ESP32 y el del analizador, y con este banco no se sabe cuál de los dos se aparta. **Ráfagas verificadas el 09/12/2026** con `tools/verify_bursts.py`: de 1 a 1.000.000 de pulsos y de 7,5 Hz a 40 kHz, exactas en dos pasadas, con el primer y el último pulso enteros. **Contador sin verificar en la placa**: `tools/verify_counter.py` está listo, pero necesita un cable de GPIO22 a GPIO35. **El analizador tiene dos manías** (09/12/2026), ya resueltas en los scripts: cada captura empieza con unas 2000 muestras sobrantes de la anterior (se descartan las 8192 primeras), y tras algunas capturas a otra velocidad la siguiente entera sale a la velocidad anterior (se calienta a la velocidad nueva y se repite el caso si la frecuencia se desvía más de un 5 %). Ninguna de las dos da un OK falso.
 - **Caudalímetros:** YF-S201 ≈ 7,5 Hz por L/min; FS400A según su hoja de datos.
 - Feelman/FeelElec (GPLv3, zip `feelman_qt6.zip` en `.gitignore`) es solo referencia de funciones y arquitectura; protocolo y código son propios. Copiar código literal obligaría a GPLv3. Ver `docs/referencias/feelman.md`.
 - **Instrumentos** (decididos el 09/12/2026, con presupuesto ajustado):
