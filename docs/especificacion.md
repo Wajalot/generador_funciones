@@ -113,8 +113,8 @@ Una placa pequeña en una caja de plástico comprada. En el banco va unida al ge
 
 | Qué | Con qué | Cómo |
 |---|---|---|
-| Frecuencia y duty de los pulsos | Analizador lógico de 24 MHz | `tools/verify_signal.py`, con dos cables Dupont (GPIO22 y GND) |
-| Exactitud de la frecuencia | Analizador lógico | La da el cristal del ESP32, no el planificador: medir cuántas partes por millón se desvía |
+| Frecuencia y duty de los pulsos | Analizador lógico de 24 MHz | `tools/verify_signal.py`, con dos cables Dupont (GPIO22 y GND). **Hecho el 09/12/2026: todo OK de 0,75 Hz a 40 kHz** |
+| Exactitud de la frecuencia | Analizador lógico | La da el cristal del ESP32, no el planificador. Medido el 09/12/2026: entre −40 y −50 ppm frente al analizador, igual en todo el rango. Sin una referencia mejor no se sabe cuál de los dos cristales se aparta; para caudalímetros sobra |
 | Niveles del adaptador (3,3 V, 5 V, colector abierto) | ADALM2000 y el SZ02 en continua | Medir cada nivel. Con 24 V el ADALM2000 se queda sin margen (±25 V): ahí, el HDS242 o un divisor |
 | Flancos | ADALM2000 | Se acotan, no se miden: un flanco de pocos ns no cabe en el ancho de banda de un aparato de 25 MHz |
 | Ráfagas exactas | Analizador lógico, o las entradas digitales del ADALM2000 | Miles de ráfagas de N pulsos y contar: ni uno de más |

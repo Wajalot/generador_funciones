@@ -42,7 +42,8 @@ El LEDC del ESP32 genera `f = 80 MHz · 256 / (divisor · 2^bits)`, con un divis
 No se usa la API `ledcSetup`/`ledcChangeFrequency` de Arduino porque solo admite frecuencias enteras (37,5 Hz salía a 37 Hz) y una resolución fija.
 
 - **Rango:** de 0,1 Hz a 40 kHz; fuera de él se satura.
-- **Precisión calculada** (no medida aún, la da el test `test_ledc_planner`): error ≤ 0,01 % hasta 1 kHz, con 11 bits de duty o más; ≤ 0,06 % hasta 40 kHz, con 9 bits o más. A eso hay que sumar la tolerancia del cristal, del orden de 10 a 20 ppm.
+- **Precisión calculada** (la da el test `test_ledc_planner`): error ≤ 0,01 % hasta 1 kHz, con 11 bits de duty o más; ≤ 0,06 % hasta 40 kHz, con 9 bits o más. A eso hay que sumar la tolerancia del cristal, del orden de 10 a 20 ppm.
+- **Precisión medida** (09/12/2026, en la ideaspark, con el analizador lógico): la frecuencia se desvía entre −40 y −50 ppm en todo el rango, de 0,75 Hz a 40 kHz, y el duty sale exacto. Como la desviación es la misma en todas las frecuencias, viene de los relojes y no del planificador. Es la diferencia entre el cristal del ESP32 y el del analizador, y sin una referencia mejor no se sabe cuál de los dos se aparta.
 - **Las respuestas dan el valor real** que sale tras el redondeo, no el pedido.
 - **Comportamiento en el tiempo:**
   - un cambio de duty se aplica al acabar el periodo en curso;
@@ -73,6 +74,10 @@ sudo apt install sigrok-cli     # una vez
 # Cableado (cables Dupont): canal 1 del analizador (D0) -> GPIO22, GND -> GND
 ~/.local/venvs/platformio/bin/python tools/verify_signal.py --port /dev/ttyUSB0
 ```
+
+Si todo sale «sin flancos», el fallo es casi seguro el cableado: un canal sin cable, o con el cable suelto, lee en alto todo el rato. [`tools/diagnostico_canales.py`](../tools/diagnostico_canales.py) pone la salida a 1 kHz, captura los 8 canales y dice cuál ve la señal.
+
+**Resultado del 09/12/2026** (ideaspark pinchada en una MRD068A, el adaptador de bornas): todos los casos OK. La frecuencia sale entre −40 y −50 ppm, el duty exacto, y los niveles con duty 0, duty 100 y `STOP`, correctos.
 
 ## Placa anterior: la CYD (ESP32-2432S028)
 

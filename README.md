@@ -19,7 +19,7 @@ Desarrollo en Debian Trixie. El generador se maneja por USB y por WiFi en la red
 Decidido el 09/12/2026. Detalle y motivos en `docs/especificacion.md`; materiales en `docs/lista_de_materiales.md`.
 
 **Hecho**
-- Firmware del generador de pulsos para ESP32 clásico: frecuencia (0,1 Hz–40 kHz, con decimales) y ciclo de trabajo programables por puerto serie. Se probó en la CYD, donde respondía a `PING` y `STATUS`. Falta flashearlo en la ideaspark y verificar los pulsos reales con el analizador.
+- Firmware del generador de pulsos para ESP32 clásico: frecuencia (0,1 Hz–40 kHz, con decimales) y ciclo de trabajo programables por puerto serie. Flasheado en la ideaspark y verificado con el analizador lógico el 09/12/2026: de 0,75 Hz a 40 kHz, con la frecuencia dentro de unas 50 partes por millón y el duty exacto.
 
 **Se construye**
 - El generador en la placa ideaspark (ESP32 clásico, pantalla de 1,14", pines Dupont).
