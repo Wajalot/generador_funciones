@@ -1,5 +1,6 @@
 #pragma once
 
+#include <cstddef>
 #include <string>
 
 // Text line protocol for controlling the pulse generator over serial.
@@ -22,17 +23,32 @@
 //                            (counter input: rising edges since the last clear, measured
 //                            frequency, 0 without signal, and duty, "-" when not measured)
 //   COUNT CLEAR           -> OK COUNT CLEAR   (the total goes back to 0)
+//   WIFI [STATUS]         -> WIFI ... (one line of KEY=value fields, described in
+//                            firmware/README.md; the network name goes last, as it may have
+//                            spaces)
+//   WIFI SSID <name>      -> OK WIFI SSID     (everything after the single space, 1-32 bytes)
+//   WIFI PASS [<key>]     -> OK WIFI PASS     (empty for an open network; 8-63 characters, or 64
+//                                              hex digits; never echoed back)
+//   WIFI APPASS <key>     -> OK WIFI APPASS   (the board's own fallback network, 8-63 characters)
+//   WIFI CONNECT          -> OK WIFI CONNECT  (joins the stored network now;
+//                                              ERR NOCONFIG WIFI CONNECT if there is none)
+//   WIFI FORGET           -> OK WIFI FORGET   (drops the stored network; the fallback stays)
+//                            The settings are kept in flash (NVS) and used at power-up.
 //
 // Replies carry the values the hardware really produces after quantization,
 // which can differ slightly from the requested ones.
 //
 // Unknown verb   -> ERR UNKNOWN <verb>
 // Bad arguments  -> ERR BADARGS <verb>
-// Not now        -> ERR BUSY <verb>   (FREQ or DUTY during a burst; sent by the firmware,
-//                                       which knows the state; the parser does not)
+// Line too long  -> ERR TOOLONG   (over kMaxLineLength characters; the line is dropped)
+// Not now        -> ERR BUSY <verb>   (FREQ or DUTY during a burst, and the WIFI settings,
+//                                       which write to flash; sent by the firmware, which
+//                                       knows the state; the parser does not)
 // Hardware       -> ERR HW <verb>     (START or BURST: the LEDC did not load the duty in
 //                                       time; never seen. The output runs anyway, maybe
-//                                       one period late; a burst still counts exactly)
+//                                       one period late; a burst still counts exactly.
+//                                       WIFI settings: the flash write failed)
+// WIFI errors name the sub-command too (ERR BADARGS WIFI PASS) but never echo its text.
 //
 // Deliberately minimal for now; designed to grow (SWEEP, MOD, ...) without
 // breaking existing commands.
@@ -48,13 +64,23 @@ enum class CommandVerb {
     Count,       // COUNT: read the counter
     CountClear,  // COUNT CLEAR: reset its total
     Burst,       // BURST <n>: exactly n pulses
+    WifiStatus,
+    WifiSsid,
+    WifiPassword,
+    WifiApPassword,
+    WifiConnect,
+    WifiForget,
 };
+
+// Longest command line accepted, without the newline.
+constexpr std::size_t kMaxLineLength = 200;
 
 struct Command {
     CommandVerb verb = CommandVerb::Unknown;
     std::string rawVerb;   // as received, for error messages
     double numericArg = 0.0;
     bool argValid = false; // true if the arguments were valid (numeric or word)
+    std::string textArg;   // WIFI SSID / PASS / APPASS: the text, spaces included
 };
 
 // Parses a single line (without trailing newline) into a Command.

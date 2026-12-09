@@ -1,0 +1,69 @@
+#pragma once
+
+#include <Arduino.h>
+
+#include <string>
+
+#include "WifiPolicy.h"
+
+// The board's WiFi: joins the lab network (stored in flash, in NVS) and,
+// when that fails, raises its own fallback network, as WifiPolicy decides.
+// The command server listens on both.
+//
+// Settings arrive through the protocol (WIFI SSID / PASS / APPASS), over USB
+// or over the network itself. Passwords are stored, never printed.
+//
+// Changes that drop links (CONNECT, FORGET, a new fallback key) wait a
+// moment, so the reply reaches whoever asked before their link goes.
+class WifiLink {
+public:
+    static constexpr const char* kHostname = "generador";
+
+    // Loads the settings and starts the radio. Call once, from setup().
+    void begin();
+    // Call from loop(); it only acts every few tens of milliseconds.
+    void update();
+
+    // Store a setting; false if the flash write failed. The lab network's
+    // name and key take effect with connect() or at power-up, so a join
+    // never mixes a new name with an old key; the fallback's key, at once
+    // (if it is up, it restarts).
+    bool setSsid(const std::string& ssid);
+    bool setPassword(const std::string& password);
+    bool setApPassword(const std::string& password);
+
+    // Joins the stored network now; false if there is none.
+    bool connect();
+    // Drops the stored network; false if the flash write failed.
+    bool forget();
+
+    // One line: WIFI STA=... (see firmware/README.md). No password.
+    void printStatus(Print& out, uint16_t port, unsigned tcpClients) const;
+
+    // The radio is on (so a server can listen).
+    bool radioOn() const;
+
+private:
+    bool joined() const;
+    void apply(const WifiDecision& d);
+    void startAp();
+    void join();
+    void runPending(uint32_t nowMs);
+
+    struct Network {
+        std::string ssid;
+        std::string password;
+    };
+
+    WifiPolicy policy_;
+    Network stored_;  // what is in flash
+    Network active_;  // what the radio uses: stored_ as of power-up or the last connect()
+    std::string apPassword_;
+    char apSsid_[24] = {};
+    bool apUp_ = false;
+    bool pendingConnect_ = false;
+    bool pendingForget_ = false;
+    bool pendingApRestart_ = false;
+    uint32_t pendingSinceMs_ = 0;
+    uint32_t lastStepMs_ = 0;
+};

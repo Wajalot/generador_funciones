@@ -1,0 +1,183 @@
+#include "WifiLink.h"
+
+#include <WiFi.h>
+#include <nvs.h>
+
+namespace {
+
+constexpr const char* kNamespace = "wifi";  // NVS namespace of our settings
+constexpr const char* kKeySsid = "ssid";
+constexpr const char* kKeyPassword = "pass";
+constexpr const char* kKeyApPassword = "appass";
+
+constexpr uint32_t kStepMs = 50;           // how often the policy runs
+constexpr uint32_t kPendingDelayMs = 300;  // time for a reply to leave before a link drops
+constexpr int kApChannel = 1;              // while joined, the fallback follows the lab network's
+constexpr int kApMaxStations = 4;
+
+std::string readString(nvs_handle_t handle, const char* key) {
+    size_t length = 0;
+    if (nvs_get_str(handle, key, nullptr, &length) != ESP_OK || length == 0) return {};
+    std::string value(length, '\0');
+    if (nvs_get_str(handle, key, &value[0], &length) != ESP_OK) return {};
+    value.resize(length - 1);  // the length counts the terminator
+    return value;
+}
+
+// Writes one key, or erases it when the value is empty. False if the flash
+// write failed.
+bool storeString(const char* key, const std::string& value) {
+    nvs_handle_t handle;
+    if (nvs_open(kNamespace, NVS_READWRITE, &handle) != ESP_OK) return false;
+    esp_err_t err = value.empty() ? nvs_erase_key(handle, key) : nvs_set_str(handle, key, value.c_str());
+    if (err == ESP_ERR_NVS_NOT_FOUND) err = ESP_OK;  // erasing what was not there
+    if (err == ESP_OK) err = nvs_commit(handle);
+    nvs_close(handle);
+    return err == ESP_OK;
+}
+
+} // namespace
+
+void WifiLink::begin() {
+    nvs_handle_t handle;
+    if (nvs_open(kNamespace, NVS_READONLY, &handle) == ESP_OK) {  // fails if nothing was ever stored
+        stored_.ssid = readString(handle, kKeySsid);
+        stored_.password = readString(handle, kKeyPassword);
+        apPassword_ = readString(handle, kKeyApPassword);
+        nvs_close(handle);
+    }
+    active_ = stored_;
+
+    uint8_t mac[6];
+    WiFi.macAddress(mac);  // the factory MAC, read from the efuses while the radio is off
+    snprintf(apSsid_, sizeof(apSsid_), "%s-%02x%02x", kHostname, mac[4], mac[5]);
+
+    WiFi.persistent(false);        // the settings live in our namespace, not the driver's
+    WiFi.setAutoReconnect(false);  // WifiPolicy paces the retries
+    WiFi.setSleep(false);          // modem sleep delays replies; applied when the STA starts
+    WiFi.setHostname(kHostname);   // DHCP name; applied when the STA starts
+
+    const uint32_t now = millis();
+    policy_.restart(now);
+    lastStepMs_ = now - kStepMs;
+    update();
+}
+
+void WifiLink::update() {
+    const uint32_t now = millis();
+    if (now - lastStepMs_ < kStepMs) return;
+    lastStepMs_ = now;
+
+    if (pendingConnect_ || pendingForget_ || pendingApRestart_) {
+        if (now - pendingSinceMs_ < kPendingDelayMs) return;  // the reply is still leaving
+        runPending(now);
+    }
+
+    WifiSnapshot s;
+    s.nowMs = now;
+    s.haveNetwork = !active_.ssid.empty();
+    s.haveApKey = !apPassword_.empty();
+    s.joined = joined();
+    s.apStations = apUp_ ? WiFi.softAPgetStationNum() : 0;
+    apply(policy_.step(s));
+}
+
+void WifiLink::runPending(uint32_t nowMs) {
+    if (pendingForget_) {
+        WiFi.disconnect(false, true);  // also drops the driver's copy of the network
+        policy_.restart(nowMs);
+    }
+    if (pendingConnect_) {
+        active_ = stored_;
+        policy_.restart(nowMs);  // the policy joins at its next step
+    }
+    if (pendingApRestart_ && apUp_) {
+        startAp();  // same name, new key: whoever is on it has to join again
+    }
+    pendingConnect_ = pendingForget_ = pendingApRestart_ = false;
+}
+
+void WifiLink::apply(const WifiDecision& d) {
+    const bool sta = !active_.ssid.empty();
+    const wifi_mode_t want = sta ? (d.apOn ? WIFI_AP_STA : WIFI_STA) : (d.apOn ? WIFI_AP : WIFI_OFF);
+    if (WiFi.getMode() != want) {
+        // Note: the first time the fallback comes up, the driver starts it with
+        // its default (open) settings and startAp() changes them right after,
+        // a few milliseconds later. It is the framework's own path for softAP().
+        WiFi.mode(want);
+        apUp_ = false;
+    }
+    if (d.apOn && !apUp_) startAp();
+    if (d.joinNow && sta) join();
+}
+
+void WifiLink::startAp() {
+    apUp_ = WiFi.softAP(apSsid_, apPassword_.c_str(), kApChannel, 0, kApMaxStations);
+}
+
+void WifiLink::join() {
+    WiFi.disconnect(false, false);  // drop a half-made attempt; keeps the radio on
+    WiFi.begin(active_.ssid.c_str(), active_.password.empty() ? nullptr : active_.password.c_str());
+}
+
+bool WifiLink::joined() const {
+    return (WiFi.getMode() & WIFI_MODE_STA) && WiFi.status() == WL_CONNECTED;
+}
+
+bool WifiLink::radioOn() const {
+    return WiFi.getMode() != WIFI_OFF;
+}
+
+bool WifiLink::setSsid(const std::string& ssid) {
+    if (!storeString(kKeySsid, ssid)) return false;
+    stored_.ssid = ssid;
+    return true;
+}
+
+bool WifiLink::setPassword(const std::string& password) {
+    if (!storeString(kKeyPassword, password)) return false;
+    stored_.password = password;
+    return true;
+}
+
+bool WifiLink::setApPassword(const std::string& password) {
+    if (!storeString(kKeyApPassword, password)) return false;
+    apPassword_ = password;
+    pendingApRestart_ = true;
+    pendingSinceMs_ = millis();
+    return true;
+}
+
+bool WifiLink::connect() {
+    if (stored_.ssid.empty()) return false;
+    pendingConnect_ = true;
+    pendingSinceMs_ = millis();
+    return true;
+}
+
+bool WifiLink::forget() {
+    if (!storeString(kKeySsid, std::string()) || !storeString(kKeyPassword, std::string())) return false;
+    stored_ = Network();
+    active_ = Network();
+    pendingConnect_ = false;
+    pendingForget_ = true;
+    pendingSinceMs_ = millis();
+    return true;
+}
+
+void WifiLink::printStatus(Print& out, uint16_t port, unsigned tcpClients) const {
+    const bool on = joined();
+    const char* sta = active_.ssid.empty() ? "OFF" : on ? "JOINED" : "JOINING";
+    String ip = on ? WiFi.localIP().toString() : String("-");
+    String rssi = on ? String(WiFi.RSSI()) : String("-");
+    const char* ap = apPassword_.empty() ? "NOKEY" : apUp_ ? "ON" : "OFF";
+    String apIp = apUp_ ? WiFi.softAPIP().toString() : String("-");
+    const unsigned stations = apUp_ ? WiFi.softAPgetStationNum() : 0;
+    uint8_t mac[6];
+    WiFi.macAddress(mac);
+    out.printf("WIFI STA=%s IP=%s RSSI=%s AP=%s APIP=%s APSTATIONS=%u PORT=%u CLIENTS=%u "
+               "MAC=%02X:%02X:%02X:%02X:%02X:%02X APSSID=%s SSID=%s\n",
+               sta, ip.c_str(), rssi.c_str(), ap, apIp.c_str(), stations, static_cast<unsigned>(port),
+               tcpClients, mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], apSsid_,
+               active_.ssid.empty() ? "-" : active_.ssid.c_str());
+}

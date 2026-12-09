@@ -102,8 +102,83 @@ void test_burst_rejects_bad_counts() {
     TEST_ASSERT_FALSE(parseCommand("BURST nan").argValid);
 }
 
+int verbOf(const char* line) {
+    return static_cast<int>(parseCommand(line).verb);
+}
+
+void test_wifi_status_connect_forget() {
+    TEST_ASSERT_EQUAL(static_cast<int>(CommandVerb::WifiStatus), verbOf("WIFI STATUS"));
+    TEST_ASSERT_TRUE(parseCommand("wifi status").argValid);
+    TEST_ASSERT_EQUAL(static_cast<int>(CommandVerb::WifiStatus), verbOf("WIFI"));
+    TEST_ASSERT_TRUE(parseCommand("WIFI").argValid);
+    TEST_ASSERT_TRUE(parseCommand("WIFI   ").argValid);
+    TEST_ASSERT_TRUE(parseCommand("WIFI STATUS  ").argValid);
+    TEST_ASSERT_EQUAL(static_cast<int>(CommandVerb::WifiConnect), verbOf("WIFI CONNECT"));
+    TEST_ASSERT_TRUE(parseCommand("Wifi Connect").argValid);
+    TEST_ASSERT_EQUAL(static_cast<int>(CommandVerb::WifiForget), verbOf("WIFI FORGET"));
+    TEST_ASSERT_TRUE(parseCommand("WIFI FORGET").argValid);
+    TEST_ASSERT_EQUAL(static_cast<int>(CommandVerb::WifiForget), verbOf("wifi forget"));
+}
+
+void test_wifi_bad_sub_commands() {
+    Command other = parseCommand("WIFI SCAN");
+    TEST_ASSERT_EQUAL(static_cast<int>(CommandVerb::WifiStatus), static_cast<int>(other.verb));
+    TEST_ASSERT_FALSE(other.argValid);
+    TEST_ASSERT_FALSE(parseCommand("WIFI STATUS NOW").argValid);
+    TEST_ASSERT_FALSE(parseCommand("WIFI CONNECT now").argValid);
+    TEST_ASSERT_FALSE(parseCommand("WIFI FORGET all").argValid);
+}
+
+void test_wifi_ssid_keeps_spaces_and_case() {
+    Command cmd = parseCommand("WIFI SSID Mi Red 2.4");
+    TEST_ASSERT_EQUAL(static_cast<int>(CommandVerb::WifiSsid), static_cast<int>(cmd.verb));
+    TEST_ASSERT_TRUE(cmd.argValid);
+    TEST_ASSERT_EQUAL_STRING("Mi Red 2.4", cmd.textArg.c_str());
+
+    // Only the single space after the sub-command is a separator.
+    Command spaced = parseCommand("wifi ssid  lead");
+    TEST_ASSERT_TRUE(spaced.argValid);
+    TEST_ASSERT_EQUAL_STRING(" lead", spaced.textArg.c_str());
+
+    TEST_ASSERT_TRUE(parseCommand("WIFI SSID 12345678901234567890123456789012").argValid);   // 32
+    TEST_ASSERT_FALSE(parseCommand("WIFI SSID 123456789012345678901234567890123").argValid); // 33
+    TEST_ASSERT_FALSE(parseCommand("WIFI SSID").argValid);
+    TEST_ASSERT_FALSE(parseCommand("WIFI SSID ").argValid);
+    TEST_ASSERT_FALSE(parseCommand("WIFI SSID bad\tname").argValid);
+}
+
+void test_wifi_passwords() {
+    Command cmd = parseCommand("WIFI PASS a b c d e");
+    TEST_ASSERT_EQUAL(static_cast<int>(CommandVerb::WifiPassword), static_cast<int>(cmd.verb));
+    TEST_ASSERT_TRUE(cmd.argValid);
+    TEST_ASSERT_EQUAL_STRING("a b c d e", cmd.textArg.c_str());
+
+    TEST_ASSERT_TRUE(parseCommand("WIFI PASS").argValid);   // open network
+    TEST_ASSERT_TRUE(parseCommand("WIFI PASS ").argValid);  // the same
+    TEST_ASSERT_TRUE(parseCommand("WIFI PASS 12345678").argValid);
+    TEST_ASSERT_FALSE(parseCommand("WIFI PASS 1234567").argValid);
+    const std::string max63(63, 'x');
+    const std::string too64(64, 'x');
+    const std::string hex64(64, 'a');
+    TEST_ASSERT_TRUE(parseCommand("WIFI PASS " + max63).argValid);
+    TEST_ASSERT_FALSE(parseCommand("WIFI PASS " + too64).argValid);
+    TEST_ASSERT_TRUE(parseCommand("WIFI PASS " + hex64).argValid);
+    TEST_ASSERT_FALSE(parseCommand("WIFI PASS bad\x01pass").argValid);
+
+    Command ap = parseCommand("WIFI APPASS 12345678");
+    TEST_ASSERT_EQUAL(static_cast<int>(CommandVerb::WifiApPassword), static_cast<int>(ap.verb));
+    TEST_ASSERT_TRUE(ap.argValid);
+    TEST_ASSERT_FALSE(parseCommand("WIFI APPASS").argValid);  // the fallback is never open
+    TEST_ASSERT_FALSE(parseCommand("WIFI APPASS 1234567").argValid);
+    TEST_ASSERT_FALSE(parseCommand("WIFI APPASS " + hex64).argValid);
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
+    RUN_TEST(test_wifi_status_connect_forget);
+    RUN_TEST(test_wifi_bad_sub_commands);
+    RUN_TEST(test_wifi_ssid_keeps_spaces_and_case);
+    RUN_TEST(test_wifi_passwords);
     RUN_TEST(test_burst_valid);
     RUN_TEST(test_burst_rejects_bad_counts);
     RUN_TEST(test_count_read_and_clear);

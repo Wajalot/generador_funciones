@@ -1,6 +1,6 @@
 # Firmware — ESP32 clásico en la placa ideaspark de 1,14"
 
-Generador de pulsos por LEDC, con ráfagas exactas y un contador de pulsos, controlado por un protocolo de texto simple sobre USB serie. Diseñado para crecer sin romper lo que ya funciona: WiFi para la app (GUI Qt en el PC y app del móvil), pantalla de estado, cuadratura y, más adelante, MQTT. El alcance completo está en `docs/`, en la raíz del repo.
+Generador de pulsos por LEDC, con ráfagas exactas y un contador de pulsos, controlado por un protocolo de texto simple, el mismo por USB serie y por WiFi (TCP, puerto 5025). Diseñado para crecer sin romper lo que ya funciona: la app (GUI Qt en el PC y app del móvil), pantalla de estado, cuadratura y, más adelante, MQTT. El alcance completo está en `docs/`, en la raíz del repo.
 
 ## Hardware
 
@@ -27,7 +27,7 @@ python3 -m venv ~/.local/venvs/platformio
 ~/.local/venvs/platformio/bin/pip install platformio
 ln -sf ~/.local/venvs/platformio/bin/pio ~/.local/bin/pio
 
-# Tests en el host, sin placa (protocolo y cálculo de frecuencias):
+# Tests en el host, sin placa (protocolo, líneas, frecuencias, ráfagas, contador y WiFi):
 pio test -e native
 
 # Compilar y flashear:
@@ -57,9 +57,9 @@ No se usa la API `ledcSetup`/`ledcChangeFrequency` de Arduino porque solo admite
 
   Por eso el arranque se hace en dos pasos: con el pin desenganchado del LEDC (a nivel bajo, como GPIO normal), el temporizador cuenta a 80 MHz con su propia resolución hasta que un desbordamiento carga el duty; luego recupera su divisor, se queda parado en 0 y, con las interrupciones cortadas, el pin vuelve al LEDC y el temporizador arranca.
 
-## Protocolo serie
+## Protocolo (USB y WiFi)
 
-Texto plano, un comando por línea (`\n`), a 115200 baudios. La referencia autoritativa es [`lib/SerialProtocol/SerialProtocol.h`](lib/SerialProtocol/SerialProtocol.h).
+Texto plano, un comando por línea (`\n`; un `\r` delante se ignora) y una respuesta por comando, que acaba en `\n`. Es el mismo por el USB (115200 baudios) y por TCP en el puerto 5025: los dos transportes pasan por el mismo código (`handleLine` en `src/main.cpp`), que trocea las líneas con `lib/LineAssembler`. Una línea de más de 200 caracteres se descarta entera. La referencia autoritativa es [`lib/SerialProtocol/SerialProtocol.h`](lib/SerialProtocol/SerialProtocol.h).
 
 | Comando | Respuesta | Descripción |
 |---|---|---|
@@ -72,10 +72,19 @@ Texto plano, un comando por línea (`\n`), a 115200 baudios. La referencia autor
 | `STATUS` | `STATUS FREQ=.. DUTY=.. RUNNING=.. BITS=.. BURST=.. PULSES=..` | Estado real: resolución de duty en bits, pulsos que le faltan a la ráfaga y pulsos que lleva (o que sacó la última), leídos del propio pin |
 | `COUNT` | `COUNT TOTAL=.. FREQ=.. DUTY=.. LEVEL=..` | Contador de GPIO35: flancos de subida desde el último borrado, frecuencia medida (0 sin señal), duty (`-` si no se mide) y nivel de la entrada |
 | `COUNT CLEAR` | `OK COUNT CLEAR` | Pone el total a 0 |
+| `WIFI` o `WIFI STATUS` | `WIFI STA=.. IP=.. RSSI=.. AP=.. APIP=.. APSTATIONS=.. PORT=.. CLIENTS=.. MAC=.. APSSID=.. SSID=..` | Estado de la WiFi (ver la sección WiFi). `SSID` va al final porque puede llevar espacios |
+| `WIFI SSID <nombre>` | `OK WIFI SSID` | Guarda la red del laboratorio: todo lo que va tras el espacio, espacios incluidos (1–32 bytes) |
+| `WIFI PASS [<clave>]` | `OK WIFI PASS` | Guarda su clave: de 8 a 63 caracteres, 64 hexadecimales, o nada para una red abierta |
+| `WIFI APPASS <clave>` | `OK WIFI APPASS` | Clave de la red propia de respaldo (8–63; sin ella, la red de respaldo no se levanta). Se aplica en el acto |
+| `WIFI CONNECT` | `OK WIFI CONNECT` | Entra ahora en la red guardada (la red y la clave nuevas solo se usan desde aquí o desde el siguiente arranque) |
+| `WIFI FORGET` | `OK WIFI FORGET` | Borra la red del laboratorio; la de respaldo sigue |
 | (verbo desconocido) | `ERR UNKNOWN <verbo>` | |
-| (args inválidos, `nan`, `inf`; `BURST` con duty 0 o 100 %) | `ERR BADARGS <verbo>` | |
-| (`FREQ` o `DUTY` durante una ráfaga) | `ERR BUSY <verbo>` | Hay que pararla antes (`STOP`) |
-| (`START` o `BURST`: el LEDC no cargó el duty a tiempo) | `ERR HW <verbo>` | No se ha visto nunca. La salida arranca igual, como mucho un periodo tarde; la ráfaga sigue siendo exacta |
+| (args inválidos, `nan`, `inf`; `BURST` con duty 0 o 100 %) | `ERR BADARGS <verbo>` | En los `WIFI`, con el subcomando: `ERR BADARGS WIFI PASS`. Ninguna respuesta repite el texto recibido, que puede ser una clave |
+| (línea de más de 200 caracteres) | `ERR TOOLONG` | Se descarta entera, hasta su `\n` |
+| (`FREQ` o `DUTY` durante una ráfaga; los `WIFI` que escriben en la flash) | `ERR BUSY <verbo>` | Hay que pararla antes (`STOP`) |
+| (`START` o `BURST`: el LEDC no cargó el duty a tiempo) | `ERR HW <verbo>` | No se ha visto nunca. La salida arranca igual, como mucho un periodo tarde; la ráfaga sigue siendo exacta. En los `WIFI`: falló la escritura en la flash |
+| (`WIFI CONNECT` sin red guardada) | `ERR NOCONFIG WIFI CONNECT` | |
+| (quinto cliente TCP a la vez) | `ERR FULL` | Y se cierra la conexión |
 
 **Al abrir el puerto, DTR y RTS en alto** (es lo que hace pyserial por defecto). El CH340 maneja con ellas el circuito de autorreinicio (EN y GPIO0): con las dos en alto no pasa nada, pero bajarlas una a una tras abrir, como hacían antes los scripts, reiniciaba la placa en cada apertura y una vez la dejó en modo descarga, muda. Con ellas en alto, abrir y cerrar el puerto no toca el generador: lo tendrá que respetar también la GUI.
 
@@ -95,6 +104,19 @@ Una segunda unidad PCNT cuenta los flancos de subida de la propia salida, leída
 - **Sin señal:** la frecuencia vuelve a 0 tras 1,5 s, o tras tres intervalos de captura si la señal es más lenta (como mucho, 30 s).
 - **Protección:** si llega ruido de más de 4000 capturas en 100 ms, la interrupción de captura se apaga sola y el lazo principal la vuelve a encender.
 - **GPIO35 no tiene pull-up ni pull-down:** sin nada conectado, flota y puede contar ruido.
+
+## WiFi
+
+- **Red del laboratorio:** la VLAN 50 (10.50.0.0/24, 2,4 GHz, WPA2). El router le reserva la **10.50.0.11** por la MAC (7C:87:CE:D7:42:38), con el nombre DHCP `generador`. Las apps se conectan a la IP, no por mDNS. El cortafuegos deja llegar al puerto 5025 desde el PC (10.20.0.10), el móvil y la tablet de Joseba y la VPN. Desde la VLAN 50, la placa no puede abrir conexiones hacia las redes internas, salvo DNS, NTP, las webs del proxy, Navidrome y MQTT (10.30.0.31:1883); a internet, sí. Lo da de alta en la red la sesión de Claude que lleva la red (ver `CLAUDE.md`).
+- **Red propia de respaldo:** `generador-4238` (los dos últimos bytes de la MAC), WPA2, canal 1, con la placa en 192.168.4.1 y el mismo puerto 5025. Nunca es abierta: sin `WIFI APPASS`, no se levanta.
+- **Cuándo se usa cada una** (`lib/WifiPolicy`, con tests en el host): al arrancar y tras cada caída, la placa entra en la red guardada. Si en 20 s no ha entrado, levanta la de respaldo y sigue probando cada 30 s, o cada 5 min mientras haya alguien conectado a la de respaldo, porque cada intento saca la radio de su canal y lo desconecta unos segundos. Cuando entra, la de respaldo se apaga en cuanto no queda nadie en ella: así, quien la usó para configurarla puede leer el resultado. Sin red guardada, solo queda la de respaldo.
+- **Ajustes:** van en la NVS de la placa (espacio `wifi`), no en git ni en el firmware, y sobreviven a los reflasheos. Se cargan por USB con [`tools/wifi_alta.py`](../tools/wifi_alta.py), que los lee de `~/.config/generador-funciones/wifi.env` (modo 600: `WIFI_SSID`, `WIFI_PASSWORD` y `AP_PASSWORD`) y no escribe ninguna clave ni en pantalla ni en los errores. También se pueden mandar por TCP desde la app (decisión 9 de la especificación).
+- **Servidor TCP** (`lib/CommandServer`): sockets de lwIP, hasta 4 clientes a la vez. Si un cliente cuelga, su hueco queda libre en el acto; si desaparece sin colgar (un móvil que sale de cobertura), tarda unos 45 s, lo que tarda el keepalive. Si un cliente deja de leer sus respuestas, se le echa, para no bloquear el lazo.
+- **Puerto USB limpio:** los registros de ESP-IDF y del framework van apagados (`esp_log_level_set` y `CORE_DEBUG_LEVEL=0`), porque el USB lleva el protocolo. Al reiniciarse, sigue saliendo el mensaje de arranque de la ROM del chip.
+- **Sin autenticación en el puerto 5025:** lo protegen el cortafuegos de la VLAN 50 y el WPA2 de la red de respaldo. Las claves que se manden por TCP viajan en claro dentro de esas redes.
+- **Detalle del framework:** la primera vez que se levanta la red de respaldo, el driver arranca unos milisegundos con su configuración por defecto (abierta) antes de recibir la buena. Es el camino normal de `softAP()` en Arduino; no se ha intentado evitar.
+- **La radio y el generador:** la WiFi y lwIP corren en el núcleo 0, y el lazo y la interrupción de las ráfagas en el 1. La interrupción y todo lo que llama están en IRAM, así que también aguantan una escritura en la flash; aun así, los `WIFI` que escriben en la flash responden `ERR BUSY` durante una ráfaga.
+- **Flash:** el programa ocupa unos 983 KB, el 75 % de la partición de 1,25 MB de `esp32dev`. La pantalla cabe, pero si llega OTA o algo grande, hay que pasar a la tabla de 8 MB (`default_8MB.csv`, con dos particiones de unos 3,2 MB), que deja la NVS en el mismo sitio.
 
 ## Verificación en la placa
 
@@ -127,6 +149,14 @@ Ninguna de las dos puede dar un OK falso: una velocidad equivocada desvía la fr
 - **Señal continua:** todos los casos OK. La frecuencia sale entre −40 y −50 ppm, el duty exacto, y los niveles con duty 0, duty 100 y `STOP`, correctos.
 - **Ráfagas:** todos los casos OK, dos pasadas seguidas: 1, 2, 10, 450, 1000, 30000, 30001, 100000 y 1.000.000 de pulsos, de 7,5 Hz a 40 kHz y con duty del 10 al 90 %. El analizador y `PULSES` dan exactamente N, y el primer y el último pulso salen enteros.
 - **Contador:** **sin verificar en la placa**. Tiene tests en el host, pero falta el cable de GPIO22 a GPIO35 para pasar `verify_counter.py`.
+
+**Con la WiFi** (09–10/12/2026, mismo banco):
+
+- **Generador con la radio encendida:** `verify_signal.py` todo OK con la red de respaldo levantada (de −42 a −54 ppm, como sin radio). `verify_bursts.py` todo OK dos veces: con la red de respaldo, y dentro de la red del laboratorio con un cliente TCP pidiendo `STATUS` cada 20 ms durante toda la prueba (2284 respuestas, ninguna mala; la típica en unos 10 ms y la peor en 232 ms).
+- **Red del laboratorio:** entra con la 10.50.0.11 (confirmado también en el DHCP del router), unos −44 dBm. Desde el PC, `PING`, `STATUS` y `WIFI STATUS` por TCP responden en 7–17 ms. Tras un reinicio, vuelve a entrar sola, con lo guardado en la NVS, en 2–3,5 s.
+- **Servidor TCP:** cuatro clientes a la vez; el quinto recibe `ERR FULL`; al colgar uno, su hueco se libera; una línea de 300 caracteres da `ERR TOOLONG` y el comando siguiente funciona.
+- **Respaldo:** con una red inexistente guardada, `generador-4238` se levanta a los 21,6 s y el PC la ve (WPA2, canal 1); al volver a la red buena, se apaga sola. **Sin probar:** que un móvil entre en `generador-4238` y hable por TCP con 192.168.4.1.
+- **Un fallo que encontró la prueba en la placa:** `WIFI CONNECT` estando ya en una red no hacía nada, porque la lógica lo daba por hecho al ver la conexión vieja. Corregido en `lib/WifiPolicy`, con un test que lo reproduce.
 
 ## Placa anterior: la CYD (ESP32-2432S028)
 

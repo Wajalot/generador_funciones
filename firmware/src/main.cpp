@@ -1,8 +1,12 @@
 #include <Arduino.h>
+#include <esp_log.h>
 
+#include "CommandServer.h"
+#include "LineAssembler.h"
 #include "PulseCounter.h"
 #include "PulseGenerator.h"
 #include "SerialProtocol.h"
+#include "WifiLink.h"
 
 namespace {
 // ideaspark ESP32 board: GPIO22 is free (the display uses 23, 18, 15, 2, 4
@@ -11,94 +15,159 @@ constexpr uint8_t kPulseOutputPin = 22;
 // Counter input: GPIO35 is input only, with no internal pull resistors, so
 // it floats (and may count noise) with nothing connected.
 constexpr uint8_t kCounterInputPin = 35;
+// TCP port of the protocol: 5025 is the usual one for instruments that take
+// text commands over a raw socket (SCPI). The lab firewall lets it through.
+constexpr uint16_t kCommandPort = 5025;
+
+void handleLine(const std::string& line, Print& out);
 
 PulseGenerator generator(kPulseOutputPin);
 PulseCounter counter(kCounterInputPin);
+WifiLink wifi;
+CommandServer server(kCommandPort, kMaxLineLength, handleLine);
+LineAssembler usbLines(kMaxLineLength);
 
-void printStatus() {
+void printStatus(Print& out) {
     // Reports what the hardware really outputs (quantized), not what was asked.
-    Serial.printf("STATUS FREQ=%.4f DUTY=%.3f RUNNING=%d BITS=%u BURST=%llu PULSES=%llu\n",
+    out.printf("STATUS FREQ=%.4f DUTY=%.3f RUNNING=%d BITS=%u BURST=%llu PULSES=%llu\n",
                   generator.frequencyHz(), generator.dutyPercent(), generator.running() ? 1 : 0,
                   generator.dutyBits(), static_cast<unsigned long long>(generator.burstRemaining()),
                   static_cast<unsigned long long>(generator.burstEmitted()));
 }
 
-void printCount() {
+void printCount(Print& out) {
     const CounterMeasurement& m = counter.measurement();
     const unsigned long long total = counter.total();
     char duty[16] = "-";
     if (m.valid && m.dutyValid) {
         snprintf(duty, sizeof(duty), "%.3f", m.dutyPercent);
     }
-    Serial.printf("COUNT TOTAL=%llu FREQ=%.8g DUTY=%s LEVEL=%d\n", total, m.valid ? m.frequencyHz : 0.0,
+    out.printf("COUNT TOTAL=%llu FREQ=%.8g DUTY=%s LEVEL=%d\n", total, m.valid ? m.frequencyHz : 0.0,
                   duty, counter.level() ? 1 : 0);
 }
 
-void handleCommand(const Command& cmd) {
+const char* wifiSubCommand(CommandVerb verb) {
+    switch (verb) {
+        case CommandVerb::WifiSsid: return "SSID";
+        case CommandVerb::WifiPassword: return "PASS";
+        case CommandVerb::WifiApPassword: return "APPASS";
+        case CommandVerb::WifiConnect: return "CONNECT";
+        case CommandVerb::WifiForget: return "FORGET";
+        default: return nullptr;  // STATUS, or a sub-command that does not exist
+    }
+}
+
+// WIFI ...: replies name the sub-command and never echo its text (it may be
+// a password).
+void handleWifi(const Command& cmd, Print& out) {
+    const char* sub = wifiSubCommand(cmd.verb);
+    if (!cmd.argValid) {
+        out.printf("ERR BADARGS WIFI%s%s\n", sub ? " " : "", sub ? sub : "");
+        return;
+    }
+    const bool writesFlash = cmd.verb == CommandVerb::WifiSsid || cmd.verb == CommandVerb::WifiPassword ||
+                             cmd.verb == CommandVerb::WifiApPassword || cmd.verb == CommandVerb::WifiForget;
+    // A flash write stops both cores' caches for a few milliseconds. The burst
+    // interrupt runs from IRAM and would survive it, but there is no need to
+    // test that during a burst.
+    if (writesFlash && generator.burstActive()) {
+        out.printf("ERR BUSY WIFI %s\n", sub);
+        return;
+    }
+    bool ok = true;
+    switch (cmd.verb) {
+        case CommandVerb::WifiStatus:
+            wifi.printStatus(out, server.port(), server.clients());
+            return;
+        case CommandVerb::WifiSsid:
+            ok = wifi.setSsid(cmd.textArg);
+            break;
+        case CommandVerb::WifiPassword:
+            ok = wifi.setPassword(cmd.textArg);
+            break;
+        case CommandVerb::WifiApPassword:
+            ok = wifi.setApPassword(cmd.textArg);
+            break;
+        case CommandVerb::WifiConnect:
+            if (!wifi.connect()) {
+                out.print("ERR NOCONFIG WIFI CONNECT\n");
+                return;
+            }
+            break;
+        case CommandVerb::WifiForget:
+            ok = wifi.forget();
+            break;
+        default:
+            break;
+    }
+    out.printf(ok ? "OK WIFI %s\n" : "ERR HW WIFI %s\n", sub);
+}
+
+void handleCommand(const Command& cmd, Print& out) {
     switch (cmd.verb) {
         case CommandVerb::Ping:
-            Serial.println("PONG");
+            out.print("PONG\n");
             break;
 
         case CommandVerb::SetFrequency:
             if (!cmd.argValid) {
-                Serial.println("ERR BADARGS FREQ");
+                out.print("ERR BADARGS FREQ\n");
                 break;
             }
             if (generator.burstActive()) {
-                Serial.println("ERR BUSY FREQ");
+                out.print("ERR BUSY FREQ\n");
                 break;
             }
             if (!generator.setFrequencyHz(cmd.numericArg)) {
-                Serial.println("ERR BADARGS FREQ");
+                out.print("ERR BADARGS FREQ\n");
                 break;
             }
-            Serial.printf("OK FREQ %.4f\n", generator.frequencyHz());
+            out.printf("OK FREQ %.4f\n", generator.frequencyHz());
             break;
 
         case CommandVerb::SetDuty:
             if (!cmd.argValid) {
-                Serial.println("ERR BADARGS DUTY");
+                out.print("ERR BADARGS DUTY\n");
                 break;
             }
             if (generator.burstActive()) {
-                Serial.println("ERR BUSY DUTY");
+                out.print("ERR BUSY DUTY\n");
                 break;
             }
             generator.setDutyPercent(cmd.numericArg);
-            Serial.printf("OK DUTY %.3f\n", generator.dutyPercent());
+            out.printf("OK DUTY %.3f\n", generator.dutyPercent());
             break;
 
         case CommandVerb::Start:
             // ERR HW: running anyway, but maybe one period late (never seen).
-            Serial.println(generator.start() ? "OK START" : "ERR HW START");
+            out.print(generator.start() ? "OK START\n" : "ERR HW START\n");
             break;
 
         case CommandVerb::Stop:
             generator.stop();
-            Serial.println("OK STOP");
+            out.print("OK STOP\n");
             break;
 
         case CommandVerb::Status:
-            printStatus();
+            printStatus(out);
             break;
 
         case CommandVerb::Burst: {
             if (!cmd.argValid) {
-                Serial.println("ERR BADARGS BURST");
+                out.print("ERR BADARGS BURST\n");
                 break;
             }
             const uint32_t pulses = static_cast<uint32_t>(cmd.numericArg);
             switch (generator.startBurst(pulses)) {
                 case BurstStart::Ok:
-                    Serial.printf("OK BURST %lu\n", static_cast<unsigned long>(pulses));
+                    out.printf("OK BURST %lu\n", static_cast<unsigned long>(pulses));
                     break;
                 case BurstStart::NoEdges:
-                    Serial.println("ERR BADARGS BURST");  // duty at 0 or 100 %: no pulses to count
+                    out.print("ERR BADARGS BURST\n");  // duty at 0 or 100 %: no pulses to count
                     break;
                 case BurstStart::DutyNotLoaded:
                     // Running anyway, maybe one period late; the count stays exact.
-                    Serial.println("ERR HW BURST");
+                    out.print("ERR HW BURST\n");
                     break;
             }
             break;
@@ -106,53 +175,68 @@ void handleCommand(const Command& cmd) {
 
         case CommandVerb::Count:
             if (!cmd.argValid) {
-                Serial.println("ERR BADARGS COUNT");
+                out.print("ERR BADARGS COUNT\n");
                 break;
             }
-            printCount();
+            printCount(out);
             break;
 
         case CommandVerb::CountClear:
             counter.clear();
-            Serial.println("OK COUNT CLEAR");
+            out.print("OK COUNT CLEAR\n");
+            break;
+
+        case CommandVerb::WifiStatus:
+        case CommandVerb::WifiSsid:
+        case CommandVerb::WifiPassword:
+        case CommandVerb::WifiApPassword:
+        case CommandVerb::WifiConnect:
+        case CommandVerb::WifiForget:
+            handleWifi(cmd, out);
             break;
 
         case CommandVerb::Unknown:
         default:
-            Serial.printf("ERR UNKNOWN %s\n", cmd.rawVerb.c_str());
+            out.printf("ERR UNKNOWN %s\n", cmd.rawVerb.c_str());
             break;
     }
+}
+
+void handleLine(const std::string& line, Print& out) {
+    handleCommand(parseCommand(line), out);
 }
 } // namespace
 
 void setup() {
     Serial.begin(115200);
+    // The USB port carries the protocol: driver logs on it would break it.
+    esp_log_level_set("*", ESP_LOG_NONE);
     if (!generator.begin()) {
-        Serial.println("ERR INIT LEDC");
+        Serial.print("ERR INIT LEDC\n");
     }
     if (!counter.begin()) {
-        Serial.println("ERR INIT COUNTER");
+        Serial.print("ERR INIT COUNTER\n");
     }
+    wifi.begin();
 }
 
 void loop() {
-    static std::string lineBuffer;
-
     counter.update();
     generator.update();
 
     while (Serial.available() > 0) {
-        const char c = static_cast<char>(Serial.read());
-        if (c == '\n') {
-            if (!lineBuffer.empty() && lineBuffer.back() == '\r') {
-                lineBuffer.pop_back();
-            }
-            if (!lineBuffer.empty()) {
-                handleCommand(parseCommand(lineBuffer));
-            }
-            lineBuffer.clear();
-        } else {
-            lineBuffer += c;
+        switch (usbLines.feed(static_cast<char>(Serial.read()))) {
+            case LineAssembler::Result::Line:
+                handleLine(usbLines.line(), Serial);
+                break;
+            case LineAssembler::Result::TooLong:
+                Serial.print("ERR TOOLONG\n");
+                break;
+            case LineAssembler::Result::None:
+                break;
         }
     }
+
+    wifi.update();
+    server.update(wifi.radioOn());
 }
