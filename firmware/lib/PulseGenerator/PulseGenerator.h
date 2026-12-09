@@ -2,36 +2,45 @@
 
 #include <cstdint>
 
-// Wraps the ESP32-S3 LEDC peripheral to output a configurable pulse train
-// (frequency + duty cycle) on a single GPIO. Logic level is 3.3V — any
-// level shifting/amplification to reach the circuit under test happens
-// outside the board.
+#include "LedcPlanner.h"
+
+// Pulse train (frequency + duty cycle) on one GPIO, using the LEDC peripheral
+// of the classic ESP32 in high-speed mode. Logic level is 3.3 V — any level
+// shifting/amplification to reach the circuit under test happens off-board.
+//
+// The divider and duty resolution are computed by LedcPlanner for every
+// frequency, so fractional frequencies are honoured (37.5 Hz is 37.5 Hz) and
+// it goes below 1 Hz with the crystal-derived APB clock.
 class PulseGenerator {
 public:
-    // resolutionBits controls duty cycle granularity (e.g. 10 -> 1024 steps).
-    // Higher resolution caps the max achievable frequency (LEDC trade-off).
-    explicit PulseGenerator(uint8_t outputPin, uint8_t ledcChannel = 0, uint8_t resolutionBits = 10);
+    static constexpr double kMinFrequencyHz = 0.1;
+    static constexpr double kMaxFrequencyHz = 40000.0;
 
-    void begin();
+    explicit PulseGenerator(uint8_t outputPin);
 
-    // Clamped to the board's practical range; see .cpp for limits.
-    void setFrequencyHz(double hz);
+    // Returns false if the LEDC driver could not be configured.
+    bool begin();
+
+    // Clamped to [kMinFrequencyHz, kMaxFrequencyHz]. Returns false (and keeps
+    // the previous frequency) if it cannot be programmed, e.g. NaN.
+    bool setFrequencyHz(double hz);
+    // Clamped to 0..100. While running, takes effect at the end of the current period.
     void setDutyPercent(double percent);
 
-    void start();
-    void stop();
+    void start();  // starts a fresh period immediately
+    void stop();   // output goes low immediately, even mid-period
 
-    double frequencyHz() const { return frequencyHz_; }
-    double dutyPercent() const { return dutyPercent_; }
+    // What the hardware actually outputs after quantization, not what was asked.
+    double frequencyHz() const { return plan_.actualHz; }
+    double dutyPercent() const;
+    uint8_t dutyBits() const { return plan_.bits; }
     bool running() const { return running_; }
 
 private:
     void applyDuty();
 
     uint8_t outputPin_;
-    uint8_t ledcChannel_;
-    uint8_t resolutionBits_;
-    double frequencyHz_ = 1000.0;
-    double dutyPercent_ = 50.0;
+    LedcPlan plan_;
+    double requestedDutyPercent_ = 50.0;
     bool running_ = false;
 };

@@ -26,6 +26,12 @@ void test_freq_garbage_arg() {
     TEST_ASSERT_FALSE(cmd.argValid);
 }
 
+void test_freq_rejects_nan_and_inf() {
+    TEST_ASSERT_FALSE(parseCommand("FREQ nan").argValid);
+    TEST_ASSERT_FALSE(parseCommand("FREQ inf").argValid);
+    TEST_ASSERT_FALSE(parseCommand("DUTY -inf").argValid);
+}
+
 void test_duty_valid() {
     Command cmd = parseCommand("DUTY 33.3");
     TEST_ASSERT_EQUAL(static_cast<int>(CommandVerb::SetDuty), static_cast<int>(cmd.verb));
@@ -61,6 +67,7 @@ int main(int, char**) {
     RUN_TEST(test_freq_valid);
     RUN_TEST(test_freq_missing_arg);
     RUN_TEST(test_freq_garbage_arg);
+    RUN_TEST(test_freq_rejects_nan_and_inf);
     RUN_TEST(test_duty_valid);
     RUN_TEST(test_start_stop_status);
     RUN_TEST(test_case_insensitive);

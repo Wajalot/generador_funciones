@@ -4,14 +4,16 @@
 #include "SerialProtocol.h"
 
 namespace {
-// GPIO chosen to avoid strapping pins and the octal PSRAM pins (26-32 on N16R8).
-constexpr uint8_t kPulseOutputPin = 4;
+// CYD (ESP32-2432S028): IO22 is free and exposed on connector CN1
+// (GND, IO22, IO27, 3V3). IO27 stays free for a second channel/sync output.
+constexpr uint8_t kPulseOutputPin = 22;
 
 PulseGenerator generator(kPulseOutputPin);
 
 void printStatus() {
-    Serial.printf("STATUS FREQ=%.2f DUTY=%.2f RUNNING=%d\n",
-                  generator.frequencyHz(), generator.dutyPercent(), generator.running() ? 1 : 0);
+    // Reports what the hardware really outputs (quantized), not what was asked.
+    Serial.printf("STATUS FREQ=%.4f DUTY=%.3f RUNNING=%d BITS=%u\n", generator.frequencyHz(),
+                  generator.dutyPercent(), generator.running() ? 1 : 0, generator.dutyBits());
 }
 
 void handleCommand(const Command& cmd) {
@@ -25,8 +27,11 @@ void handleCommand(const Command& cmd) {
                 Serial.println("ERR BADARGS FREQ");
                 break;
             }
-            generator.setFrequencyHz(cmd.numericArg);
-            Serial.printf("OK FREQ %.2f\n", generator.frequencyHz());
+            if (!generator.setFrequencyHz(cmd.numericArg)) {
+                Serial.println("ERR BADARGS FREQ");
+                break;
+            }
+            Serial.printf("OK FREQ %.4f\n", generator.frequencyHz());
             break;
 
         case CommandVerb::SetDuty:
@@ -35,7 +40,7 @@ void handleCommand(const Command& cmd) {
                 break;
             }
             generator.setDutyPercent(cmd.numericArg);
-            Serial.printf("OK DUTY %.2f\n", generator.dutyPercent());
+            Serial.printf("OK DUTY %.3f\n", generator.dutyPercent());
             break;
 
         case CommandVerb::Start:
@@ -62,7 +67,9 @@ void handleCommand(const Command& cmd) {
 
 void setup() {
     Serial.begin(115200);
-    generator.begin();
+    if (!generator.begin()) {
+        Serial.println("ERR INIT LEDC");
+    }
 }
 
 void loop() {

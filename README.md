@@ -1,6 +1,6 @@
 # Generador de funciones
 
-Generador de señales de banco (ESP32-S3 + GUI de escritorio) para probar circuitos mediante el método estímulo-respuesta: se inyecta una señal conocida a la entrada de un circuito y se compara con la salida.
+Generador de señales de banco (ESP32 en una placa con pantalla táctil + GUI de escritorio) para probar circuitos mediante el método estímulo-respuesta: se inyecta una señal conocida a la entrada de un circuito y se compara con la salida.
 
 ## Objetivo
 
@@ -17,7 +17,7 @@ Desarrollo y uso en Debian Trixie, conexión por USB al ESP32. Sin Proxmox ni Ra
 ## Alcance
 
 **Fase 1 (actual)**
-- Generador de pulsos en ESP32-S3: frecuencia y ciclo de trabajo programables por puerto serie.
+- Generador de pulsos en la CYD (ESP32-2432S028: ESP32 clásico con pantalla táctil de 2,8"): frecuencia (0,1 Hz–40 kHz, con decimales) y ciclo de trabajo programables por puerto serie. Portátil con una power bank; la interfaz en pantalla, más adelante.
 - GUI en Python + Qt (estilo [KiBarra](https://github.com/Wajalot/lab_Kiprim)), con perfiles guardables (ej. "caudal 5 L/min", "fuga 2 L/min").
 - Constantes de sensores: YF-S201 ≈ 7,5 Hz por L/min; FS400A según hoja de datos.
 

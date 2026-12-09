@@ -6,11 +6,14 @@
 // One command per line, verb first, arguments space-separated:
 //
 //   PING                 -> PONG
-//   FREQ <hz>             -> OK FREQ <hz>
-//   DUTY <percent 0-100>  -> OK DUTY <percent>
+//   FREQ <hz>             -> OK FREQ <actual hz>   (0.1-40000, clamped; decimals allowed)
+//   DUTY <percent 0-100>  -> OK DUTY <actual percent>
 //   START                 -> OK START
 //   STOP                  -> OK STOP
-//   STATUS                -> STATUS FREQ=<hz> DUTY=<percent> RUNNING=<0|1>
+//   STATUS                -> STATUS FREQ=<hz> DUTY=<percent> RUNNING=<0|1> BITS=<duty bits>
+//
+// Replies carry the values the hardware really produces after quantization,
+// which can differ slightly from the requested ones.
 //
 // Unknown verb   -> ERR UNKNOWN <verb>
 // Bad arguments  -> ERR BADARGS <verb>

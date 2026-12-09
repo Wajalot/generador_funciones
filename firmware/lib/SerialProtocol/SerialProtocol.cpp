@@ -1,6 +1,7 @@
 #include "SerialProtocol.h"
 
 #include <cctype>
+#include <cmath>
 #include <cstdlib>
 #include <sstream>
 
@@ -29,6 +30,7 @@ bool parseDouble(const std::string& token, double& out) {
     char* end = nullptr;
     const double value = std::strtod(token.c_str(), &end);
     if (end == token.c_str() || *end != '\0') return false;
+    if (!std::isfinite(value)) return false;  // strtod accepts "nan" and "inf"
     out = value;
     return true;
 }
