@@ -1,6 +1,6 @@
 # Firmware — ESP32 clásico en la CYD (ESP32-2432S028)
 
-Generador de pulsos por LEDC controlado por un protocolo de texto simple sobre USB serie. Diseñado para crecer (sweep, modulación, ondas arbitrarias, pantalla táctil) sin romper lo que ya funciona; ver `docs/` en la raíz del repo para el alcance completo del proyecto.
+Generador de pulsos por LEDC controlado por un protocolo de texto simple sobre USB serie. Diseñado para crecer (ráfagas, cuadratura, contador de pulsos, pantalla táctil) sin romper lo que ya funciona; ver `docs/` en la raíz del repo para el alcance completo del proyecto.
 
 ## Hardware
 
@@ -8,10 +8,10 @@ Generador de pulsos por LEDC controlado por un protocolo de texto simple sobre U
 - **USB:** por CH340, aparece como `/dev/ttyUSB*`.
 - **Salida de pulsos:** IO22, en el conector **CN1** (GND, IO22, IO27, 3V3; JST de 1,25 mm y 4 pines). Nivel de 3,3 V. **Los pines del ESP32 no toleran 5 V.**
 - **Pines libres:**
-  - IO27 (CN1), para un segundo canal o una salida de sincronismo;
-  - IO35, solo entrada (conector P3: GND, IO35, IO22, IO21), para un frecuencímetro. IO21 es la retroiluminación de la pantalla: no usar.
-  - Si faltan, el zócalo microSD da 4 más (5, 18, 19, 23) con un adaptador TF→pines, renunciando a la tarjeta. Es justo un bus SPI, válido para el AD9833.
-- **Ocupados por la placa** (según la documentación de la comunidad de la CYD; sin comprobar uno a uno en esta unidad): pantalla (2, 12, 13, 14, 15, 21), táctil (25, 32, 33, 36, 39), SD (5, 18, 19, 23), LED RGB (4, 16, 17), LDR (34) y altavoz (26). Los dos pines de DAC (25 y 26) están cogidos, así que para senoidales hace falta el AD9833.
+  - IO27 (CN1), para la segunda salida: cuadratura o sincronismo;
+  - IO35, solo entrada (conector P3: GND, IO35, IO22, IO21), para el contador y frecuencímetro. IO21 es la retroiluminación de la pantalla: no usar.
+  - Si faltan, el zócalo microSD da 4 más (5, 18, 19, 23) con un adaptador TF→pines, renunciando a la tarjeta. Es justo un bus SPI.
+- **Ocupados por la placa** (según la documentación de la comunidad de la CYD; sin comprobar uno a uno en esta unidad): pantalla (2, 12, 13, 14, 15, 21), táctil (25, 32, 33, 36, 39), SD (5, 18, 19, 23), LED RGB (4, 16, 17), LDR (34) y altavoz (26). Los dos pines de DAC (25 y 26) están cogidos, así que la CYD no saca señales analógicas: de eso se encarga el ADALM2000.
 - La versión con dos USB (micro y C) puede llevar el controlador de pantalla ST7789 en vez del ILI9341. Está por confirmar cuando se use la pantalla.
 
 ## Compilar, testear y flashear
