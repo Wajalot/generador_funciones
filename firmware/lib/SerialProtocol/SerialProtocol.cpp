@@ -22,6 +22,8 @@ CommandVerb verbFromString(const std::string& upperVerb) {
     if (upperVerb == "START") return CommandVerb::Start;
     if (upperVerb == "STOP") return CommandVerb::Stop;
     if (upperVerb == "STATUS") return CommandVerb::Status;
+    if (upperVerb == "COUNT") return CommandVerb::Count;
+    if (upperVerb == "BURST") return CommandVerb::Burst;
     return CommandVerb::Unknown;
 }
 
@@ -51,6 +53,25 @@ Command parseCommand(const std::string& line) {
         std::string argToken;
         if (stream >> argToken) {
             cmd.argValid = parseDouble(argToken, cmd.numericArg);
+        } else {
+            cmd.argValid = false;
+        }
+    } else if (cmd.verb == CommandVerb::Burst) {
+        // A whole number of pulses, 1 .. 2^32 - 1, and nothing after it.
+        std::string argToken;
+        std::string extra;
+        cmd.argValid = (stream >> argToken) && !(stream >> extra) && parseDouble(argToken, cmd.numericArg) &&
+                       cmd.numericArg >= 1.0 && cmd.numericArg <= 4294967295.0 &&
+                       cmd.numericArg == std::floor(cmd.numericArg);
+    } else if (cmd.verb == CommandVerb::Count) {
+        // COUNT alone reads; COUNT CLEAR resets. Anything else is a bad argument.
+        std::string argToken;
+        std::string extra;
+        if (!(stream >> argToken)) {
+            cmd.argValid = true;
+        } else if (toUpper(argToken) == "CLEAR" && !(stream >> extra)) {
+            cmd.verb = CommandVerb::CountClear;
+            cmd.argValid = true;
         } else {
             cmd.argValid = false;
         }

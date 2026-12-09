@@ -86,17 +86,50 @@ class Board:
         return float(m[1]), float(m[2]), int(m[3]), int(m[4])
 
 
+_last_rate = None
+
+
+def warm_up(args, rate, force=False):
+    """Throwaway capture at `rate`. With sigrok-cli 0.7.2 and this fx2lafw clone,
+    a capture has sometimes come out at the sample rate of the previous one
+    (seen on 09/12/2026, after a capture had to be killed). Warming up at the
+    new rate first makes the real capture use it. A wrong rate can't turn into
+    a false OK here: it changes the measured frequency by a factor of 1.3 or more."""
+    global _last_rate
+    if rate == _last_rate and not force:
+        return
+    _last_rate = None
+    # 10 ms at the new rate; even if it runs at the slowest rate (20 kHz) it
+    # takes 12 s at most.
+    samples = max(rate // 100, 1000)
+    with tempfile.TemporaryDirectory() as tmp:
+        try:
+            subprocess.run(["sigrok-cli", "-d", args.driver, "-C", args.channel,
+                            "--config", f"samplerate={rate}", "--samples", str(samples),
+                            "-O", "binary", "-o", os.path.join(tmp, "warm.bin")],
+                           capture_output=True, text=True, timeout=30)
+        except subprocess.TimeoutExpired:
+            sys.exit("sigrok-cli no terminó la captura de calentamiento: "
+                     "desenchufa y enchufa el analizador y repite")
+    _last_rate = rate
+
+
 def capture(args, freq):
     want = min(2000 * freq, args.max_rate)  # ~2000 samples per period, capped
     rate = next(r for r in RATES if r >= want)
     duration = max(6.0 / freq, 0.5)         # at least 6 periods or half a second
     samples = int(rate * duration)
+    warm_up(args, rate)
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "cap.bin")
         cmd = ["sigrok-cli", "-d", args.driver, "-C", args.channel,
                "--config", f"samplerate={rate}", "--samples", str(samples),
                "-O", "binary", "-o", out]
-        res = subprocess.run(cmd, capture_output=True, text=True, timeout=duration + 30)
+        try:
+            res = subprocess.run(cmd, capture_output=True, text=True, timeout=duration + 30)
+        except subprocess.TimeoutExpired:
+            sys.exit("sigrok-cli no terminó a tiempo: el analizador ha muestreado a otra "
+                     "velocidad (fallo conocido). Repite; si sigue, desenchufa y enchufa el analizador")
         if res.returncode != 0 or not os.path.exists(out):
             sys.exit(f"sigrok-cli falló:\n{res.stderr.strip()}")
         with open(out, "rb") as f:
