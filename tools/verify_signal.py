@@ -8,7 +8,7 @@ con lo que el firmware dice que está generando.
 Uso (desde la raíz del repo):
     ~/.local/venvs/platformio/bin/python tools/verify_signal.py [--port /dev/ttyUSB0]
 
-Cableado: canal 1 del analizador (D0 en sigrok) -> IO22 (conector CN1), GND -> GND.
+Cableado: canal 1 del analizador (D0 en sigrok) -> GPIO22 de la placa, GND -> GND.
 Requiere pyserial (está en el venv de PlatformIO) y sigrok-cli (sudo apt install sigrok-cli).
 """
 

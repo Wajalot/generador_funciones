@@ -1,18 +1,23 @@
-# Firmware — ESP32 clásico en la CYD (ESP32-2432S028)
+# Firmware — ESP32 clásico en la placa ideaspark de 1,14"
 
-Generador de pulsos por LEDC controlado por un protocolo de texto simple sobre USB serie. Diseñado para crecer (ráfagas, cuadratura, contador de pulsos, pantalla táctil) sin romper lo que ya funciona; ver `docs/` en la raíz del repo para el alcance completo del proyecto.
+Generador de pulsos por LEDC controlado por un protocolo de texto simple sobre USB serie. Diseñado para crecer sin romper lo que ya funciona: ráfagas, cuadratura, contador de pulsos, página web para el móvil por WiFi, MQTT y una pantalla de estado. El alcance completo está en `docs/`, en la raíz del repo.
 
 ## Hardware
 
-- **Placa:** ESP32-2432S028, la «Cheap Yellow Display» (CYD): ESP32-WROOM clásico, 4 MB de flash, sin PSRAM, pantalla táctil resistiva de 2,8" y 320×240 (aún sin usar), microSD, LED RGB y altavoz.
-- **USB:** por CH340, aparece como `/dev/ttyUSB*`.
-- **Salida de pulsos:** IO22, en el conector **CN1** (GND, IO22, IO27, 3V3; JST de 1,25 mm y 4 pines). Nivel de 3,3 V. **Los pines del ESP32 no toleran 5 V.**
-- **Pines libres:**
-  - IO27 (CN1), para la segunda salida: cuadratura o sincronismo;
-  - IO35, solo entrada (conector P3: GND, IO35, IO22, IO21), para el contador y frecuencímetro. IO21 es la retroiluminación de la pantalla: no usar.
-  - Si faltan, el zócalo microSD da 4 más (5, 18, 19, 23) con un adaptador TF→pines, renunciando a la tarjeta. Es justo un bus SPI.
-- **Ocupados por la placa** (según la documentación de la comunidad de la CYD; sin comprobar uno a uno en esta unidad): pantalla (2, 12, 13, 14, 15, 21), táctil (25, 32, 33, 36, 39), SD (5, 18, 19, 23), LED RGB (4, 16, 17), LDR (34) y altavoz (26). Los dos pines de DAC (25 y 26) están cogidos, así que la CYD no saca señales analógicas: de eso se encarga el ADALM2000.
-- La versión con dos USB (micro y C) puede llevar el controlador de pantalla ST7789 en vez del ILI9341. Está por confirmar cuando se use la pantalla.
+- **Placa:** ideaspark ESP32 con pantalla TFT de 1,14" (135×240, ST7789). Elegida el 09/12/2026 en lugar de la CYD. Según ideaspark, sus pines tienen los mismos nombres y funciones que los del ESP32 DEVKIT V1.
+- **Lo que dice el propio chip** (`esptool.py flash_id`, 09/12/2026): ESP32-D0WD-V3 (revisión 3.0) en un módulo ESP-WROOM-32, cristal de 40 MHz y 8 MB de flash (la ficha de ideaspark dice 4 MB; vale lo que dice el chip). La definición `esp32dev` usa 4 MB, y de momento sobra. Pantalla IPS con un LED blanco de retroiluminación; según la ficha, gasta unos 20 mA.
+- **USB:** USB-C por CH340; aparece como `/dev/ttyUSB*`. Botones EN (reinicio) y BOOT (GPIO0).
+- **Pines del generador:**
+  - **GPIO22: salida A de pulsos**, a 3,3 V. **Los pines del ESP32 no toleran 5 V.**
+  - **GPIO27:** segunda salida, para cuadratura o sincronismo.
+  - **GPIO35:** entrada del contador y frecuencímetro. Es solo de entrada y no tiene resistencias internas de pull-up ni de pull-down.
+- **Pines de la pantalla** (ficha de ideaspark; un proyecto público para la placa usa los mismos; aún sin probar en esta unidad): 23 (MOSI), 18 (SCLK), 15 (CS), 2 (DC), 4 (RST) y 32 (retroiluminación). Salen a las tiras de pines, pero **no se usan para otra cosa**. El GPIO2 también lleva el LED de la placa.
+- **Libres para más adelante:** 13, 14, 16, 17, 19, 21, 25, 26 y 33. Los pines 34, 36 (VP) y 39 (VN) son solo de entrada. Los dos DAC (25 y 26) quedan libres, pero lo analógico sigue siendo cosa del ADALM2000.
+- **Pines que conviene evitar:**
+  - **12:** es de arranque. Si está alto al encender, el ESP32 pone la flash a 1,8 V y no arranca.
+  - **0** (BOOT) y **5:** también son de arranque.
+  - **1 y 3:** son el puerto serie del USB.
+- **Conector blanco de 2 pines e interruptor**, en la cara de atrás: parecen de batería, pero la ficha de ideaspark no los menciona (ni en las características ni en el contenido del paquete). **Sin comprobar** si cargan una LiPo y con qué polaridad: no conectar nada ahí hasta medirlo.
 
 ## Compilar, testear y flashear
 
@@ -26,8 +31,8 @@ ln -sf ~/.local/venvs/platformio/bin/pio ~/.local/bin/pio
 pio test -e native
 
 # Compilar y flashear:
-pio run -e cyd
-pio run -e cyd -t upload --upload-port /dev/ttyUSB0
+pio run -e ideaspark
+pio run -e ideaspark -t upload --upload-port /dev/ttyUSB0
 ```
 
 ## Frecuencia y duty: cómo se calculan
@@ -65,9 +70,18 @@ Texto plano, un comando por línea (`\n`), a 115200 baudios. La referencia autor
 
 ```bash
 sudo apt install sigrok-cli     # una vez
-# Cableado: canal 1 del analizador (D0) -> IO22 (CN1), GND -> GND
+# Cableado (cables Dupont): canal 1 del analizador (D0) -> GPIO22, GND -> GND
 ~/.local/venvs/platformio/bin/python tools/verify_signal.py --port /dev/ttyUSB0
 ```
+
+## Placa anterior: la CYD (ESP32-2432S028)
+
+Se usó el 09/12/2026: se flasheó, y respondía a `PING` y `STATUS`. Se dejó ese mismo día, por varios motivos:
+- sus pines libres salen por conectores JST de 1,25 mm, que no encajaban con los cables que había;
+- le quedaban pocos pines libres;
+- la interfaz pasó a ser el móvil.
+
+Sus pines y notas están en el commit `3670e1d`.
 
 ## Versión anterior: ESP32-S3
 

@@ -4,8 +4,8 @@
 #include "SerialProtocol.h"
 
 namespace {
-// CYD (ESP32-2432S028): IO22 is free and exposed on connector CN1
-// (GND, IO22, IO27, 3V3). IO27 stays free for a second channel/sync output.
+// ideaspark ESP32 board: GPIO22 is free (the display uses 23, 18, 15, 2, 4
+// and 32). GPIO27 stays free for a second channel/sync output.
 constexpr uint8_t kPulseOutputPin = 22;
 
 PulseGenerator generator(kPulseOutputPin);

@@ -1,8 +1,8 @@
 # Generador de funciones
 
-Generador de pulsos de banco: ESP32 clásico en la CYD, ESP32-2432S028 (firmware PlatformIO) + GUI de escritorio Python/Qt (estilo KiBarra, github.com/Wajalot/lab_Kiprim). La parte analógica y el osciloscopio de banco los pone un ADALM2000 comprado. Sirve para probar circuitos propios (nodos de humedad, caudalímetros YF-S201/FS400A) y para experimentos de física y química. Método: estímulo-respuesta.
+Generador de pulsos de banco: ESP32 clásico en una placa ideaspark con pantalla de 1,14" (firmware PlatformIO), manejable desde el móvil por WiFi, por MQTT y por USB, + GUI de escritorio Python/Qt (estilo KiBarra, github.com/Wajalot/lab_Kiprim). La parte analógica y el osciloscopio de banco los pone un ADALM2000 comprado. Sirve para probar circuitos propios (nodos de humedad, caudalímetros YF-S201/FS400A) y para experimentos de física y química. Método: estímulo-respuesta.
 
-Estructura: `firmware/` (la CYD, ESP32 clásico), `gui/` (Python + Qt, por empezar), `tools/` (verificación con el analizador), `docs/` (especificación, lista de materiales, referencias).
+Estructura: `firmware/` (la ideaspark, ESP32 clásico), `gui/` (Python + Qt, por empezar), `tools/` (verificación con el analizador), `docs/` (especificación, lista de materiales, referencias).
 
 ## Estado del proyecto: en Flujo Proyectos
 
@@ -29,38 +29,52 @@ cambian cómo se trabaja.
   leer (comprobado el 09/12/2026). Mismo esquema que KiBarra: `lab/<alias>/state/...` y `lab/<alias>/cmd/...` (la
   Kiprim publica en `lab/kiprim_dc605s/...`); los nombres de los topics no se traducen. MQTT es una vía más: sin
   broker, todo tiene que seguir funcionando por USB. Joseba quitó la restricción «nada de Proxmox» el 09/12/2026.
-- **Placa: la CYD (ESP32-2432S028)**, elegida el 09/12/2026. Motivos:
-  - es portátil, con pantalla táctil de 2,8" y microSD;
+- **Placa: ideaspark ESP32 con pantalla TFT de 1,14"** (135×240, ST7789; USB-C por CH340), elegida por Joseba el
+  09/12/2026 en lugar de la CYD. El chip, leído con esptool, es un ESP32-D0WD-V3 con 8 MB de flash (la ficha dice 4).
+  Motivos:
   - lleva ESP32 clásico, cuyo LEDC de 20 bits da frecuencias bajas exactas, incluso por debajo de 1 Hz (el S3, con 14 bits, no baja de unos 2,4 Hz con reloj de cristal);
+  - tiene pines Dupont y bastantes libres; la CYD los tenía en conectores JST de 1,25 mm, y muy pocos;
+  - la interfaz es el móvil, y la pantalla solo enseña el estado;
   - el USB va por CH340, sin los problemas del USB nativo del S3.
 
-  El firmware del S3 está en el commit `ab77cec`.
+  Placas anteriores, en git: el S3 en el commit `ab77cec` y la CYD en el `3670e1d`. La CYD queda sin uso en este proyecto.
 - **Alcance decidido por Joseba el 09/12/2026** (borrador con rangos, motivos y decisiones abiertas en `docs/especificacion.md`; materiales en `docs/lista_de_materiales.md`):
-  - **se construye** la CYD como generador de pulsos portátil (pantalla táctil, ráfagas, cuadratura), un contador de pulsos en IO35, un adaptador de salida y entrada (niveles de 3,3 y 5 V, colector abierto hasta 24 V, entrada protegida) en una caja comprada, y la GUI del PC con perfiles;
+  - **se construye**:
+    - el generador de pulsos en la ideaspark, con ráfagas y cuadratura;
+    - un contador de pulsos en GPIO35;
+    - tres formas de manejarlo: la página web para el móvil por WiFi (en la red local, con red propia de respaldo), MQTT y USB;
+    - la pantalla para el estado;
+    - un adaptador de salida y entrada (niveles de 3,3 y 5 V, colector abierto hasta 24 V, entrada protegida);
+    - la GUI del PC con perfiles;
   - **se compra** la parte analógica y el osciloscopio de banco: un **ADALM2000** (ver Instrumentos);
-  - **se descartó** construir el instrumento completo: arquitectura de motor (ESP32 DevKit) y panel (CYD), AD9833, ±15 V, PCB y caja propia. El DevKit queda sin uso en este proyecto. El diseño anterior está en el commit `4713a06`.
-- **Pines de la CYD:**
-  - salida de pulsos en IO22 (conector CN1: GND, IO22, IO27, 3V3);
-  - IO27, segunda salida (cuadratura o sincronismo);
-  - IO35 solo entrada (conector P3: GND, IO35, IO22, IO21), para el contador;
-  - IO21 es la retroiluminación, no usar;
-  - más pines con el zócalo microSD (5, 18, 19, 23) y un adaptador TF→pines;
-  - los dos DAC (25 y 26) están ocupados por el táctil y el altavoz: nada analógico en la CYD, para eso está el ADALM2000.
+  - **se descartó**:
+    - construir el instrumento completo: arquitectura de motor y panel, AD9833, ±15 V, PCB y caja propia; el diseño está en el commit `4713a06`;
+    - la CYD con interfaz táctil.
+- **Pines de la ideaspark:**
+  - **GPIO22**, salida A de pulsos;
+  - **GPIO27**, segunda salida (cuadratura o sincronismo);
+  - **GPIO35**, entrada del contador: solo entrada y sin pull-up interno;
+  - la pantalla usa 23 (MOSI), 18 (SCLK), 15 (CS), 2 (DC, compartido con el LED de la placa), 4 (RST) y 32 (retroiluminación): no usarlos aunque salgan a las tiras;
+  - libres para más adelante: 13, 14, 16, 17, 19, 21, 25, 26 y 33; solo de entrada, 34, 36 y 39;
+  - evitar el 12 (si está alto al arrancar, el ESP32 pone la flash a 1,8 V y no arranca), el 0 y el 5 (también de arranque), y el 1 y el 3 (puerto serie);
+  - los DAC (25 y 26) quedan libres, pero lo analógico sigue siendo cosa del ADALM2000;
+  - el conector blanco de 2 pines y el interruptor de atrás parecen de batería, pero la ficha no los menciona: sin comprobar.
 
   Detalle en `firmware/README.md`.
-- **PlatformIO** en venv aislado (`~/.local/venvs/platformio`, symlink `pio` en `~/.local/bin`). Entorno `cyd` (board `esp32dev`), framework Arduino 2.0.17 (ESP-IDF 4.4), con `-std=gnu++17`.
+- **PlatformIO** en venv aislado (`~/.local/venvs/platformio`, symlink `pio` en `~/.local/bin`). Entorno `ideaspark` (board `esp32dev`), framework Arduino 2.0.17 (ESP-IDF 4.4), con `-std=gnu++17`.
+- **WiFi:** la contraseña de la red no va a git.
 - **LEDC:** el driver usa `ledc_timer_set()` de ESP-IDF con el divisor fraccionario que calcula `lib/LedcPlanner`, que es lógica pura y se testea en el PC. **No volver a `ledcSetup`/`ledcChangeFrequency`**: solo admiten frecuencias enteras y resolución fija. Rango de 0,1 Hz a 40 kHz; las respuestas dan el valor real tras el redondeo.
-- **Protocolo serie** de texto propio (`PING`, `FREQ`, `DUTY`, `START`, `STOP`, `STATUS`; errores `ERR UNKNOWN`/`ERR BADARGS`). `firmware/lib/SerialProtocol` es agnóstico de hardware y de transporte (recibe un `std::string`): mantenerlo así para poder añadir MQTT, o la pantalla táctil como cliente, sin reescribir.
-- **Tests:** `pio test -e native`, sin placa. **Verificación con hardware:** `tools/verify_signal.py`, que usa `sigrok-cli` (0.7.2, instalado el 09/12/2026) con el analizador en D0 → IO22. Hace falta un cable JST de 1,25 mm y 4 pines para el CN1 (compra pendiente). Un analizador sin cablear lee todo en alto: el script lo da como «sin flancos» y falla todo, y eso es cableado, no firmware. El 09/12/2026 la CYD se flasheó con el firmware actual (`pio run -e cyd -t upload --upload-port /dev/ttyUSB0`) y responde a `PING` y `STATUS`; los pulsos reales siguen sin verificar.
+- **Protocolo serie** de texto propio (`PING`, `FREQ`, `DUTY`, `START`, `STOP`, `STATUS`; errores `ERR UNKNOWN`/`ERR BADARGS`). `firmware/lib/SerialProtocol` es agnóstico de hardware y de transporte (recibe un `std::string`): mantenerlo así: el USB, la página web y MQTT tienen que ser clientes del mismo motor, sin reescribirlo.
+- **Tests:** `pio test -e native`, sin placa. **Verificación con hardware:** `tools/verify_signal.py`, que usa `sigrok-cli` (0.7.2, instalado el 09/12/2026) con el analizador en D0 → GPIO22, con cables Dupont. Un analizador sin cablear lee todo en alto: el script lo da como «sin flancos» y falla todo, y eso es cableado, no firmware. El 09/12/2026 la CYD se flasheó con el firmware actual y respondía a `PING` y `STATUS`. La ideaspark aún no se ha flasheado: trae un programa que no escribe nada por el puerto serie, y **no se borra sin permiso de Joseba**. Los pulsos reales siguen sin verificar.
 - **Caudalímetros:** YF-S201 ≈ 7,5 Hz por L/min; FS400A según su hoja de datos.
 - Feelman/FeelElec (GPLv3, zip `feelman_qt6.zip` en `.gitignore`) es solo referencia de funciones y arquitectura; protocolo y código son propios. Copiar código literal obligaría a GPLv3. Ver `docs/referencias/feelman.md`.
 - **Instrumentos** (decididos el 09/12/2026, con presupuesto ajustado):
-  - analizador lógico USB de 24 MHz y 8 canales (Sigrok/PulseView): verifica los pulsos de la CYD;
+  - analizador lógico USB de 24 MHz y 8 canales (Sigrok/PulseView): verifica los pulsos del generador. Necesita el PC: su USB es el canal de datos, y ningún ESP32 puede leerlo;
   - **ADALM2000** (Analog Devices), para el banco: USB, sin pantalla, se maneja desde el PC con Scopy (Linux: AppImage y Flatpak) y se automatiza con libm2k (Python). Según el manual de ADI: osciloscopio de 2 canales diferenciales de 12 bits a 100 MS/s con ±25 V; generador de 2 canales de 12 bits a 150 MS/s con ±5 V; 16 E/S digitales a 100 MS/s; fuentes de ±5 V con 50 mA; analizador de redes (Bode) y de espectro. ADI no da el ancho de banda (RS lo anuncia de 25 MHz). Precio: 298 € con IVA y envío gratis en Farnell España (visto por Joseba, sin comprobar por mí) o 305,69 € en DigiKey España. **Aún no comprado.** Sin comprobar: libm2k en Debian 13, el uso con tablet o móvil por OTG (Scopy tiene versión para Android) y las rampas lentas del generador;
   - **OWON HDS242**, de mano, para fuera: batería, 2 canales, 40 MHz, multímetro de 20.000 cuentas. Se compra cuando se instale el riego; hasta entonces todo se hace en el despacho-lab;
   - **fuente Kiprim** programable, con KiBarra, y un multímetro **SZ02**.
 
-  El ADALM2000 sustituye al Hantek 6022BE y al generador analógico que se iba a construir: cuesta unos 60 € más que 6022BE + OWON DGE2035, pero trae el Bode hecho y soporte oficial en Linux. Límites aceptados: sin mandos ni pantalla (hace falta el PC), ±5 V de salida, cables sueltos sin BNC (el adaptador oficial, unos 65–75 €, solo cuando haga falta), entradas de ±25 V (los 24 VAC de las electroválvulas no caben) y flancos de pocos ns, que se acotan en vez de medirse. La CYD **no** hace de osciloscopio; como mucho, contador y frecuencímetro en IO35.
+  El ADALM2000 sustituye al Hantek 6022BE y al generador analógico que se iba a construir: cuesta unos 60 € más que 6022BE + OWON DGE2035, pero trae el Bode hecho y soporte oficial en Linux. Límites aceptados: sin mandos ni pantalla (hace falta el PC), ±5 V de salida, cables sueltos sin BNC (el adaptador oficial, unos 65–75 €, solo cuando haga falta), entradas de ±25 V (los 24 VAC de las electroválvulas no caben) y flancos de pocos ns, que se acotan en vez de medirse. El generador **no** hace de osciloscopio ni de analizador lógico; como mucho, contador y frecuencímetro en GPIO35.
 - Fuera de alcance por ahora: PCB de los nodos de humedad y filtrado de ruido del cargador solar.
 - La referencia de verdad del alcance es la decisión de Joseba; si una conversación compartida antigua la contradice, prevalece ella.
 
