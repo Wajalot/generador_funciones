@@ -24,7 +24,11 @@ cambian cómo se trabaja.
 
 ## Entorno y decisiones
 
-- Todo en el PC con Debian Trixie, por USB. Nada de Proxmox ni Raspberry Pi.
+- Se trabaja en el PC con Debian Trixie; nada de Raspberry Pi. El generador habla por USB y **puede hablar por MQTT**
+  con el broker del laboratorio: Mosquitto 2.0.21 en el Proxmox, `10.30.0.31:1883`, sin credenciales al menos para
+  leer (comprobado el 09/12/2026). Mismo esquema que KiBarra: `lab/<alias>/state/...` y `lab/<alias>/cmd/...` (la
+  Kiprim publica en `lab/kiprim_dc605s/...`); los nombres de los topics no se traducen. MQTT es una vía más: sin
+  broker, todo tiene que seguir funcionando por USB. Joseba quitó la restricción «nada de Proxmox» el 09/12/2026.
 - **Placa: la CYD (ESP32-2432S028)**, elegida el 09/12/2026. Motivos:
   - es portátil, con pantalla táctil de 2,8" y microSD;
   - lleva ESP32 clásico, cuyo LEDC de 20 bits da frecuencias bajas exactas, incluso por debajo de 1 Hz (el S3, con 14 bits, no baja de unos 2,4 Hz con reloj de cristal);
