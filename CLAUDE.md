@@ -30,7 +30,13 @@ cambian cómo se trabaja.
   - lleva ESP32 clásico, cuyo LEDC de 20 bits da frecuencias bajas exactas, incluso por debajo de 1 Hz (el S3, con 14 bits, no baja de unos 2,4 Hz con reloj de cristal);
   - el USB va por CH340, sin los problemas del USB nativo del S3.
 
-  El firmware del S3 está en el commit `ab77cec`; los S3 quedan para otros proyectos o como motor si la CYD se queda corta de pines (el protocolo es el mismo).
+  El firmware del S3 está en el commit `ab77cec`.
+- **Arquitectura, pendiente de la especificación del instrumento (fase en Flujo).** La recomendación es separar:
+  - un **motor**: un ESP32 clásico DevKit, que genera las señales y lleva la etapa de salida; tiene los DAC libres, el LEDC de 20 bits y el firmware actual corre en él tal cual;
+  - un **panel**: la CYD, con pantalla, táctil y encoder;
+  - unidos por un cable de 4 hilos (GND, 5 V, TX, RX) y el mismo protocolo de texto.
+
+  Motivo: un instrumento completo pide del orden de 15 pines y la CYD da 7 limpios. La alternativa, una sola placa S3 con pantalla SPI suelta, se descartó (sin DAC, LEDC flojo en frecuencias bajas).
 - **Pines de la CYD:**
   - salida de pulsos en IO22 (conector CN1: GND, IO22, IO27, 3V3);
   - IO27 libre;
@@ -46,7 +52,11 @@ cambian cómo se trabaja.
 - **Tests:** `pio test -e native`, sin placa. **Verificación con hardware:** `tools/verify_signal.py`, que usa `sigrok-cli` con el analizador en D0 → IO22.
 - **Caudalímetros:** YF-S201 ≈ 7,5 Hz por L/min; FS400A según su hoja de datos.
 - Feelman/FeelElec (GPLv3, zip `feelman_qt6.zip` en `.gitignore`) es solo referencia de funciones y arquitectura; protocolo y código son propios. Copiar código literal obligaría a GPLv3. Ver `docs/referencias/feelman.md`.
-- Instrumentos: analizador lógico USB 24 MHz/8 canales (Sigrok/PulseView). Hantek 6022BE solo si hace falta algo analógico (OpenHantek6022, con regla udev; si se usó antes con otro software, reenchufar para recargar firmware).
+- Instrumentos:
+  - analizador lógico USB de 24 MHz y 8 canales (Sigrok/PulseView);
+  - **osciloscopio de verdad**: Joseba lo va a comprar (decisión del 09/12/2026; el modelo está por decidir). Es la referencia para validar la etapa de salida analógica.
+
+  El generador **no** hace de osciloscopio; como mucho, entrada de frecuencímetro. Al elegir el osciloscopio importan, para este proyecto, el control remoto por USB/LAN (SCPI), para automatizar estímulo-respuesta con el generador, y si trae generador integrado, porque solaparía.
 - Fuera de alcance por ahora: PCB de los nodos de humedad y filtrado de ruido del cargador solar.
 - La referencia de verdad del alcance es la decisión de Joseba; si una conversación compartida antigua la contradice, prevalece ella.
 
