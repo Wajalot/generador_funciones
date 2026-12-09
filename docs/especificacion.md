@@ -26,7 +26,7 @@ Un generador de señales de banco propio, completo y verificado con instrumentos
 | Caudalímetros de riego (YF-S201, FS400A) | Pulsos de 0,1 Hz a unos cientos de Hz, exactos; ráfagas de N pulsos («un litro exacto»); perfiles en L/min |
 | Nodos de humedad | Tensión continua programable y rampas lentas, para simular un sensor analógico que se seca |
 | Electrónica general (filtros, amplificadores, Schmitt, lógica) | Seno, cuadrada y triángulo con amplitud y offset; barridos; sincronismo para el osciloscopio |
-| Estímulo-respuesta automático | Control por script; con el osciloscopio por LAN, diagramas de Bode |
+| Estímulo-respuesta automático | Control por script; con el 6022BE por sigrok, diagramas de Bode |
 | Sistemas de 12/24 V (coche, moto, automatización) | Salida en colector abierto hasta 30 V; entradas protegidas |
 | Motores y encoders | Dos señales en cuadratura (A/B a 90°) |
 | Experimentos de física y química | Seno de audio, dos canales con desfase (Lissajous), barridos |
@@ -67,7 +67,7 @@ Un generador de señales de banco propio, completo y verificado con instrumentos
 | Impedancia de salida | 50 Ω | Estándar; adapta cables coaxiales | Resistencia en serie |
 | Protección | Cortocircuito permanente y tensión externa de hasta ±15 V sin daño (*objetivo*) | El fallo típico es conectar la salida donde no toca | Resistencia de potencia, limitación de corriente y diodos de enclavamiento a las tensiones de alimentación |
 | Dos canales coherentes | Reloj común, desfase de 0 a 360° con resolución de 0,1° | Lissajous, circuitos sensibles a la fase, cuadratura analógica | Los dos AD9833 comparten reloj y arrancan con una orden simultánea; registro de fase de 12 bits |
-| Pureza del seno | Armónicos ≤ −40 dBc hasta 1 MHz (*objetivo*) | Suficiente para filtros y audio, y medible con un osciloscopio de 12 bits | Filtro de reconstrucción |
+| Pureza del seno | Armónicos ≤ −40 dBc hasta 1 MHz (*objetivo*) | Suficiente para filtros y audio. Con un osciloscopio de 8 bits se mide justo: ver la sección 9 | Filtro de reconstrucción |
 | Precisión de amplitud | ±2 % a 1 kHz; planitud ±1 dB hasta 1 MHz (*objetivo*) | | Calibración guardada en la placa |
 
 **Por qué ±10 V y no más.** Para llegar a ±10 V hacen falta tensiones de ±15 V, unos 100 mA por canal y disipar unos vatios: es asumible y es lo normal en un generador de banco. Ir más allá pide tensiones de ±18 V o más, otra etapa de potencia y otra caja. Para tensiones de 12/24 V ya está la salida en colector abierto.
@@ -131,19 +131,25 @@ Los mismos pulsos pueden salir también por CH1 o CH2, con los niveles alto y ba
 - **Conectores:**
   - BNC para CH1, CH2, SYNC, CONTADOR y DISPARO;
   - bornas o un conector para A y B, para ir a la protoboard.
-- **Construcción:** prototipo de cada módulo en perforada y versión final en PCB (diseño en KiCad). Por encima de unos cientos de kHz, la perforada mete acoplamientos y ruido que un osciloscopio de 12 bits enseña.
+- **Construcción:** prototipo de cada módulo en perforada y versión final en PCB (diseño en KiCad). Por encima de unos cientos de kHz, la perforada mete acoplamientos y ruido que el osciloscopio enseña.
 
 ## 9. Cómo se verifica
 
+**Instrumentos del banco** (decididos el 09/12/2026):
+- Hantek 6022BE: USB, 2 canales, 20 MHz, 48 MS/s, 8 bits; funciona con sigrok y OpenHantek6022;
+- OWON HDS242 de mano: 2 canales, 40 MHz, 250 MS/s, 8 bits, con multímetro;
+- analizador lógico de 24 MHz;
+- fuente Kiprim programable.
+
 | Qué | Con qué | Cómo |
 |---|---|---|
-| Frecuencia y duty de los pulsos | Analizador lógico y osciloscopio | `tools/verify_signal.py`, ampliado al osciloscopio por LAN |
-| Amplitud, offset y planitud | Osciloscopio y multímetro | Barrido automático: lo programado frente a lo medido |
-| Pureza del seno | FFT del osciloscopio (12 bits) | Armónicos por frecuencia |
-| Flancos | Osciloscopio de 100 MHz (unos 3,5 ns de tiempo de subida propio) | Medida directa, en vacío y con carga |
-| Desfase entre CH1 y CH2 | Osciloscopio | Medida de fase |
-| Protecciones | Cortocircuito y tensión externa provocados | Con fuente limitada en corriente; la salida debe seguir funcionando después |
-| Contador | El propio generador y el osciloscopio | Lazo cerrado: salida a entrada |
+| Frecuencia y duty de los pulsos | Analizador lógico y 6022BE | `tools/verify_signal.py`, ampliado al 6022BE con sigrok |
+| Amplitud, offset y planitud | 6022BE y el multímetro del HDS242 | Barrido automático: lo programado frente a lo medido |
+| Pureza del seno | FFT del 6022BE; en audio, la tarjeta de sonido del PC, si tiene entrada de línea | Armónicos por frecuencia. Con 8 bits, −40 dBc se mide justo; la tarjeta de sonido mide mucho más fino en su banda |
+| Flancos | HDS242 (unos 9 ns de tiempo de subida propio) | Se acotan, no se miden: el flanco real sale de restar en cuadratura el tiempo de subida del osciloscopio. Medir flancos de pocos ns pediría un osciloscopio de 100 MHz o más |
+| Desfase entre CH1 y CH2 | 6022BE | Medida de fase |
+| Protecciones | Cortocircuito y tensión externa provocados | Con la Kiprim limitada en corriente; la salida debe seguir funcionando después |
+| Contador | El propio generador y el 6022BE | Lazo cerrado: salida a entrada |
 | Deriva | Horas de funcionamiento | Repetir las medidas en frío y en caliente |
 
 ## 10. Fuera de alcance
@@ -167,4 +173,4 @@ Los mismos pulsos pueden salir también por CH1 o CH2, con los niveles alto y ba
 5. **Caja:** impresa en 3D o metálica. ¿Hay impresora 3D?
 6. **Arquitectura motor + panel:** confirmarla.
 
-**Coste orientativo:** del orden de 100-200 € en componentes y PCB, sin contar las placas que ya hay. Es una estimación gruesa; se afinará con la lista de materiales.
+**Coste orientativo:** unos 200 € en componentes, PCB y caja, sin contar las placas que ya hay, repartidos por fases. El detalle está en `docs/lista_de_materiales.md`.

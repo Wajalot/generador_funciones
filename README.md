@@ -21,19 +21,22 @@ Desarrollo y uso en Debian Trixie, conexión por USB al ESP32. Sin Proxmox ni Ra
 - GUI en Python + Qt (estilo [KiBarra](https://github.com/Wajalot/lab_Kiprim)), con perfiles guardables (ej. "caudal 5 L/min", "fuga 2 L/min").
 - Constantes de sensores: YF-S201 ≈ 7,5 Hz por L/min; FS400A según hoja de datos.
 
-**Fase 2 (opcional, más adelante)**
-- Módulo AD9833 por SPI para senoidal/triángulo/cuadrada, con etapa de amplificador operacional para nivel y offset.
+**Después**
+- El instrumento completo: salidas analógicas CH1 y CH2 con AD9833, salidas lógicas, entradas y panel. Borrador en `docs/especificacion.md`, y lista de materiales por fases en `docs/lista_de_materiales.md`.
 
 ## Instrumentos de banco
 
 - Analizador lógico USB, 24 MHz / 8 canales, usado con Sigrok/PulseView.
-- Osciloscopio Hantek 6022BE: pendiente de compra, solo si hace falta ver algo analógico (redondeo de flancos, rizado en 3V3, etc.) que el analizador lógico no pueda mostrar.
+- Osciloscopio Hantek 6022BE para el banco: USB, 2 canales, 20 MHz; con sigrok y OpenHantek6022.
+- Osciloscopio de mano OWON HDS242 para fuera: batería, 2 canales, 40 MHz y multímetro.
+- Fuente Kiprim programable, con [KiBarra](https://github.com/Wajalot/lab_Kiprim).
 
 ## Reglas de banco
 
 - Masas del generador, circuito e instrumentos siempre unidas.
 - Resistencia de 330 Ω a 1 kΩ en serie en sondas hacia cables largos.
 - Nunca conectar el analizador lógico a los 24 VAC de las electroválvulas.
+- La pinza de masa del 6022BE va a tierra a través del PC: nunca a un punto que no pueda ir a tierra. Para lo flotante, el HDS242 con batería.
 - Los pulsos del generador no deben superar 5 V.
 
 ## Estructura del repo

@@ -31,7 +31,7 @@ cambian cómo se trabaja.
   - el USB va por CH340, sin los problemas del USB nativo del S3.
 
   El firmware del S3 está en el commit `ab77cec`.
-- **Arquitectura, pendiente de la especificación del instrumento** (fase en Flujo; borrador con rangos, motivos y decisiones abiertas en `docs/especificacion.md`). La recomendación es separar:
+- **Arquitectura, pendiente de la especificación del instrumento** (fase en Flujo; borrador con rangos, motivos y decisiones abiertas en `docs/especificacion.md`, y lista de materiales por fases en `docs/lista_de_materiales.md`). La recomendación es separar:
   - un **motor**: un ESP32 clásico DevKit, que genera las señales y lleva la etapa de salida; tiene los DAC libres, el LEDC de 20 bits y el firmware actual corre en él tal cual;
   - un **panel**: la CYD, con pantalla, táctil y encoder;
   - unidos por un cable de 4 hilos (GND, 5 V, TX, RX) y el mismo protocolo de texto.
@@ -52,11 +52,13 @@ cambian cómo se trabaja.
 - **Tests:** `pio test -e native`, sin placa. **Verificación con hardware:** `tools/verify_signal.py`, que usa `sigrok-cli` con el analizador en D0 → IO22.
 - **Caudalímetros:** YF-S201 ≈ 7,5 Hz por L/min; FS400A según su hoja de datos.
 - Feelman/FeelElec (GPLv3, zip `feelman_qt6.zip` en `.gitignore`) es solo referencia de funciones y arquitectura; protocolo y código son propios. Copiar código literal obligaría a GPLv3. Ver `docs/referencias/feelman.md`.
-- Instrumentos:
+- **Instrumentos** (los osciloscopios se decidieron el 09/12/2026, con presupuesto ajustado):
   - analizador lógico USB de 24 MHz y 8 canales (Sigrok/PulseView);
-  - **osciloscopio de verdad**: Joseba lo va a comprar (decisión del 09/12/2026; el modelo está por decidir). Es la referencia para validar la etapa de salida analógica.
+  - **Hantek 6022BE**, para el banco: USB, 2 canales, 20 MHz, 8 bits. Funciona con sigrok (su firmware viene en `sigrok-firmware-fx2lafw`, ya instalado) y con OpenHantek6022. Es la referencia para validar la etapa de salida analógica y el camino para automatizar el estímulo-respuesta;
+  - **OWON HDS242**, de mano, para fuera: batería, 2 canales, 40 MHz, multímetro de 20.000 cuentas;
+  - **fuente Kiprim** programable, con KiBarra.
 
-  El generador **no** hace de osciloscopio; como mucho, entrada de frecuencímetro. Al elegir el osciloscopio importan, para este proyecto, el control remoto por USB/LAN (SCPI), para automatizar estímulo-respuesta con el generador, y si trae generador integrado, porque solaparía.
+  El generador **no** hace de osciloscopio; como mucho, entrada de frecuencímetro. Los osciloscopios con generador integrado se descartaron porque solapan con este proyecto. Límites aceptados: 2 canales por aparato, 8 bits (los armónicos a −40 dBc se miden justo) y flancos de pocos ns, que se acotan en vez de medirse.
 - Fuera de alcance por ahora: PCB de los nodos de humedad y filtrado de ruido del cargador solar.
 - La referencia de verdad del alcance es la decisión de Joseba; si una conversación compartida antigua la contradice, prevalece ella.
 
@@ -74,4 +76,5 @@ Solo aplican si se vuelve a usar un S3:
 - Unir siempre las masas del generador, del circuito y de los instrumentos.
 - 330 Ω a 1 kΩ en serie en sondas hacia cables largos.
 - Nunca conectar el analizador lógico a los 24 VAC de las electroválvulas.
+- La pinza de masa del 6022BE va a tierra a través del PC: nunca a un punto que no pueda ir a tierra. Para medir algo flotante (el jardín, las electroválvulas), el HDS242 con batería y desenchufado del cargador.
 - Los pulsos del generador no deben superar 5 V.
