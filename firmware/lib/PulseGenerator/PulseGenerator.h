@@ -4,6 +4,13 @@
 
 #include "LedcPlanner.h"
 
+enum class BurstStart {
+    Ok,
+    NoEdges,        // n = 0, or duty 0 or 100 %: nothing to count
+    DutyNotLoaded,  // the LEDC did not load the duty in time (never seen): it is
+                    // running anyway, maybe one period late; the count stays exact
+};
+
 // Pulse train (frequency + duty cycle) on one GPIO, using the LEDC peripheral
 // of the classic ESP32 in high-speed mode. Logic level is 3.3 V — any level
 // shifting/amplification to reach the circuit under test happens off-board.
@@ -27,19 +34,26 @@ public:
     // Clamped to 0..100. While running, takes effect at the end of the current period.
     void setDutyPercent(double percent);
 
-    void start();  // starts a fresh period immediately (and cancels a burst)
+    // Stopped: starts on a fresh period, first pulse at once and whole (it
+    // may take up to 13 ms to get ready, at 0.1 Hz). Already running
+    // (continuous or a burst): keeps the phase and goes on as continuous.
+    // False if the LEDC did not load the duty in time (never seen; the output
+    // runs anyway, maybe one period late).
+    bool start();
     void stop();   // output goes low immediately, even mid-period (and cancels a burst)
 
     // Exactly `pulses` pulses at the current frequency and duty, starting
     // now; then the output stays low. A second PCNT unit counts the rising
-    // edges read back from the output pin, and on the N-th one an interrupt
-    // latches duty 0 for the next period: pulse N comes out whole and there
-    // is no pulse N+1, with a whole period (25 us at 40 kHz) of margin for the
-    // interrupt. Frequency and duty may change during a burst; the count stays
-    // exact. Returns false if the duty is 0 or 100 % (no edges to count).
-    bool startBurst(uint32_t pulses);
+    // edges read back from the output pin; an interrupt watches it and, as
+    // soon as pulse N starts, writes duty 0 for the next period: pulse N comes
+    // out whole and there is no pulse N+1 (details in BurstLogic.h). The first
+    // pulse starts at once and whole, as with start(). While a burst runs,
+    // change neither frequency nor duty: main answers ERR BUSY (the early
+    // arming depends on the frequency).
+    BurstStart startBurst(uint32_t pulses);
     // Ends the burst once its last pulse is out. Call it often from loop().
     void update();
+    bool burstActive() const;          // a burst is running, its last pulse included
     uint64_t burstRemaining() const;  // pulses still to go; 0 without a burst
     uint64_t burstEmitted() const;    // pulses of the current or last burst, read back from the pin
 

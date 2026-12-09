@@ -45,6 +45,10 @@ void handleCommand(const Command& cmd) {
                 Serial.println("ERR BADARGS FREQ");
                 break;
             }
+            if (generator.burstActive()) {
+                Serial.println("ERR BUSY FREQ");
+                break;
+            }
             if (!generator.setFrequencyHz(cmd.numericArg)) {
                 Serial.println("ERR BADARGS FREQ");
                 break;
@@ -57,13 +61,17 @@ void handleCommand(const Command& cmd) {
                 Serial.println("ERR BADARGS DUTY");
                 break;
             }
+            if (generator.burstActive()) {
+                Serial.println("ERR BUSY DUTY");
+                break;
+            }
             generator.setDutyPercent(cmd.numericArg);
             Serial.printf("OK DUTY %.3f\n", generator.dutyPercent());
             break;
 
         case CommandVerb::Start:
-            generator.start();
-            Serial.println("OK START");
+            // ERR HW: running anyway, but maybe one period late (never seen).
+            Serial.println(generator.start() ? "OK START" : "ERR HW START");
             break;
 
         case CommandVerb::Stop:
@@ -81,11 +89,18 @@ void handleCommand(const Command& cmd) {
                 break;
             }
             const uint32_t pulses = static_cast<uint32_t>(cmd.numericArg);
-            if (!generator.startBurst(pulses)) {
-                Serial.println("ERR BADARGS BURST");  // duty at 0 or 100 %: no pulses to count
-                break;
+            switch (generator.startBurst(pulses)) {
+                case BurstStart::Ok:
+                    Serial.printf("OK BURST %lu\n", static_cast<unsigned long>(pulses));
+                    break;
+                case BurstStart::NoEdges:
+                    Serial.println("ERR BADARGS BURST");  // duty at 0 or 100 %: no pulses to count
+                    break;
+                case BurstStart::DutyNotLoaded:
+                    // Running anyway, maybe one period late; the count stays exact.
+                    Serial.println("ERR HW BURST");
+                    break;
             }
-            Serial.printf("OK BURST %lu\n", static_cast<unsigned long>(pulses));
             break;
         }
 

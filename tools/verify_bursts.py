@@ -3,8 +3,10 @@
 
 Para cada caso arranca una captura larga con sigrok-cli, pide `BURST N` cuando la
 captura ya está en marcha y cuenta los flancos de subida: tienen que ser N, ni uno
-más ni uno menos. Comprueba además que la captura empezó antes que la ráfaga y
-acabó después (si no, el caso no vale y se dice), que el firmware dice haber
+más ni uno menos. Comprueba además que el primer y el último pulso tienen el
+ancho que toca (el corte no puede recortar el pulso N), que la captura empezó
+antes que la ráfaga y acabó después (si no, el caso no vale y se dice), que el
+analizador muestreó a la velocidad pedida, que el firmware dice haber
 sacado N pulsos (`PULSES` de `STATUS`) y, con --lazo, que el contador de la
 placa (GPIO35, con un cable desde GPIO22) también ha contado N.
 
@@ -25,13 +27,15 @@ import tempfile
 import time
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from verify_signal import BIT0, RATES, Board, warm_up  # noqa: E402
+from verify_signal import BIT0, RATES, STALE_SAMPLES, Board, warm_up  # noqa: E402
 
 # (frecuencia Hz, duty %, pulsos, nota)
 CASES = [
     (1000, 50, 1, "un solo pulso"),
     (7.5, 50, 10, "YF-S201 a 1 L/min"),
     (1000, 50, 450, "un litro de YF-S201"),
+    (40000, 50, 1, "lo corta startBurst, no la interrupción"),
+    (40000, 50, 2, "ídem, con espera de un pulso"),
     (33333, 33.3, 1000, "frecuencia 'fea'"),
     (40000, 50, 30000, "justo una vuelta del contador de 16 bits"),
     (40000, 90, 30001, "una vuelta y uno; tramo bajo de 2,5 us"),
@@ -65,7 +69,7 @@ def run_case(board, args, freq, duty, pulses):
     rate = pick_rate(freq, duty, args.max_rate)
     burst_s = pulses / freq
     duration = PRE_S + burst_s + POST_S + 1 / freq
-    samples = int(rate * duration)
+    samples = int(rate * duration) + STALE_SAMPLES  # the first ones are left over (see verify_signal)
     # Each case is a fresh sigrok-cli run; warm up every time (see warm_up).
     warm_up(args, rate, force=True)
     timed_out = False
@@ -106,7 +110,8 @@ def run_case(board, args, freq, duty, pulses):
     if args.lazo:
         counted = int(COUNT_RE.search(board.cmd("COUNT", "COUNT"))[1]) - total_before
 
-    bits = raw.translate(BIT0)
+    complete = len(raw) >= samples * 0.99
+    bits = raw[STALE_SAMPLES:].translate(BIT0)
     rises = [m.start() + 1 for m in re.finditer(b"\x00\x01", bits)]
     problems = []
     # A capture at the right rate lasts `duration` plus about a second of start-up.
@@ -116,7 +121,7 @@ def run_case(board, args, freq, duty, pulses):
     elif not (0.8 * duration <= elapsed <= 1.25 * duration + 4):
         problems.append(f"la captura duró {elapsed:.1f} s y debía durar unos {duration:.1f} s: "
                         "muestreó a otra velocidad (no vale: repetir)")
-    if len(raw) < samples * 0.99:
+    if not complete:
         problems.append(f"captura incompleta ({len(raw)} de {samples} muestras)")
     if not rises:
         problems.append("sin flancos: ¿cable suelto?")
@@ -125,6 +130,15 @@ def run_case(board, args, freq, duty, pulses):
             problems.append("la captura empezó tarde (no vale: repetir)")
         if bits[-1] != 0 or len(bits) - rises[-1] < rate / freq:
             problems.append("la captura acabó antes que la ráfaga (no vale: repetir)")
+        else:
+            # The first and last pulses must be as wide as the rest: the cut may
+            # not clip pulse N. Tolerance: 2 samples plus 1 %.
+            expected = duty / 100 / freq * rate
+            for name, rise in (("primer", rises[0]), ("último", rises[-1])):
+                width = bits.find(0, rise) - rise
+                if abs(width - expected) > 2 + 0.01 * expected:
+                    problems.append(f"{name} pulso de {width / rate * 1e6:.2f} us, "
+                                    f"esperado {expected / rate * 1e6:.2f} us")
     return rate, len(rises), emitted, running, counted, problems
 
 

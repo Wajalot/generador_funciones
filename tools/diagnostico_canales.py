@@ -53,11 +53,9 @@ def main():
     if not port:
         sys.exit("No hay ningún /dev/ttyUSB*: ¿está la placa conectada?")
 
-    s = serial.Serial()
-    s.port, s.baudrate, s.timeout = port, 115200, 1
-    s.dtr = False  # sin tocar DTR/RTS al abrir: no reinicia la placa
-    s.rts = False
-    s.open()
+    # DTR y RTS en alto, como los deja pyserial: así abrir el puerto no
+    # reinicia la placa (ver Board en verify_signal.py).
+    s = serial.Serial(port, 115200, timeout=1)
     time.sleep(1.0)
     s.reset_input_buffer()
 

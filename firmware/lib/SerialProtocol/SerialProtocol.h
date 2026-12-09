@@ -8,11 +8,13 @@
 //   PING                 -> PONG
 //   FREQ <hz>             -> OK FREQ <actual hz>   (0.1-40000, clamped; decimals allowed)
 //   DUTY <percent 0-100>  -> OK DUTY <actual percent>
-//   START                 -> OK START
-//   STOP                  -> OK STOP
+//   START                 -> OK START   (stopped: starts on a fresh period; running or in a
+//                            burst: goes on as continuous, keeping the phase)
+//   STOP                  -> OK STOP    (also cancels a burst)
 //   BURST <n>             -> OK BURST <n>   (exactly n pulses at the current FREQ and DUTY,
 //                            then the output stays low; n = 1..4294967295; needs a duty
-//                            strictly between 0 and 100 %, or ERR BADARGS BURST)
+//                            strictly between 0 and 100 %, or ERR BADARGS BURST. While it
+//                            runs, FREQ and DUTY answer ERR BUSY: STOP it first)
 //   STATUS                -> STATUS FREQ=<hz> DUTY=<percent> RUNNING=<0|1> BITS=<duty bits>
 //                            BURST=<pulses still to go, 0 if none> PULSES=<pulses emitted by the
 //                            current or last burst, read back from the output pin>
@@ -26,6 +28,11 @@
 //
 // Unknown verb   -> ERR UNKNOWN <verb>
 // Bad arguments  -> ERR BADARGS <verb>
+// Not now        -> ERR BUSY <verb>   (FREQ or DUTY during a burst; sent by the firmware,
+//                                       which knows the state; the parser does not)
+// Hardware       -> ERR HW <verb>     (START or BURST: the LEDC did not load the duty in
+//                                       time; never seen. The output runs anyway, maybe
+//                                       one period late; a burst still counts exactly)
 //
 // Deliberately minimal for now; designed to grow (SWEEP, MOD, ...) without
 // breaking existing commands.

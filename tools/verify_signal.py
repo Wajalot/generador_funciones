@@ -50,22 +50,38 @@ STATUS_RE = re.compile(r"FREQ=([\d.]+) DUTY=([\d.]+) RUNNING=(\d) BITS=(\d+)")
 
 
 class Board:
+    """The board on its serial port.
+
+    The CH340's DTR and RTS drive the auto-reset circuit (EN and GPIO0). Linux
+    raises both when the port opens; with both up, EN and GPIO0 stay high and
+    nothing happens. Taking them down one by one (what dtr=False/rts=False does
+    after opening) went through "one up, one down": it reset the board on
+    every open and, once, left it in download mode, silent (09/12/2026). So
+    they stay up, as pyserial leaves them by default, and reopening the port
+    does not touch the generator."""
+
     def __init__(self, port):
-        self.ser = serial.Serial()
-        self.ser.port = port
-        self.ser.baudrate = 115200
-        self.ser.timeout = 1
-        # Don't toggle the CH340 auto-reset lines on open.
+        self.ser = serial.Serial(port, 115200, timeout=1)   # DTR and RTS up
+        if self._ping(tries=6):
+            return
+        # Silent: maybe in download mode from an earlier open. Clean reset:
+        # EN low with DTR down and RTS up (GPIO0 stays high), then both up.
         self.ser.dtr = False
-        self.ser.rts = False
-        self.ser.open()
-        for _ in range(15):
+        time.sleep(0.1)
+        self.ser.dtr = True
+        if self._ping(tries=15):
+            print("(La placa no respondía: se ha reiniciado.)")
+            return
+        sys.exit(f"La placa no responde a PING en {port}")
+
+    def _ping(self, tries):
+        for _ in range(tries):
             time.sleep(0.3)
             self.ser.reset_input_buffer()
             self.ser.write(b"PING\n")
             if self._readline() == "PONG":
-                return
-        sys.exit(f"La placa no responde a PING en {port}")
+                return True
+        return False
 
     def _readline(self):
         return self.ser.readline().decode(errors="replace").strip()
@@ -86,15 +102,24 @@ class Board:
         return float(m[1]), float(m[2]), int(m[3]), int(m[4])
 
 
+# Two quirks of this fx2lafw clone with sigrok-cli 0.7.2 (measured on 09/12/2026
+# with a steady 1 kHz signal):
+# - Each capture starts with some 2,000 samples left over from the previous
+#   one (the FX2 buffers are 4 x 512 bytes), with a time jump after them. They
+#   are dropped: STALE_SAMPLES, four times what was seen.
+# - After some captures at another rate, the whole next capture comes out at
+#   the previous rate. A throwaway capture at the new rate first (warm_up)
+#   avoids it; if it happens anyway, the frequency is off by 1.3x or more and
+#   the case is repeated (RATE_GLITCH). Neither quirk can give a false OK.
+STALE_SAMPLES = 8192
+RATE_GLITCH = 0.05   # a frequency error this big is the analyzer's rate, not the generator
+RETRIES = 2
+
 _last_rate = None
 
 
 def warm_up(args, rate, force=False):
-    """Throwaway capture at `rate`. With sigrok-cli 0.7.2 and this fx2lafw clone,
-    a capture has sometimes come out at the sample rate of the previous one
-    (seen on 09/12/2026, after a capture had to be killed). Warming up at the
-    new rate first makes the real capture use it. A wrong rate can't turn into
-    a false OK here: it changes the measured frequency by a factor of 1.3 or more."""
+    """Throwaway capture at `rate`, so the real capture runs at it (see above)."""
     global _last_rate
     if rate == _last_rate and not force:
         return
@@ -118,7 +143,7 @@ def capture(args, freq):
     want = min(2000 * freq, args.max_rate)  # ~2000 samples per period, capped
     rate = next(r for r in RATES if r >= want)
     duration = max(6.0 / freq, 0.5)         # at least 6 periods or half a second
-    samples = int(rate * duration)
+    samples = int(rate * duration) + STALE_SAMPLES
     warm_up(args, rate)
     with tempfile.TemporaryDirectory() as tmp:
         out = os.path.join(tmp, "cap.bin")
@@ -136,7 +161,7 @@ def capture(args, freq):
             raw = f.read()
     if len(raw) < samples * 0.99:
         sys.exit(f"Captura incompleta ({len(raw)} de {samples} muestras): baja --max-rate")
-    return raw, rate
+    return raw[STALE_SAMPLES:], rate
 
 
 def measure(raw, rate):
@@ -174,7 +199,16 @@ def main():
         board.cmd("START", "OK START")
         time.sleep(max(2.0 / freq, 0.2))
         fw_freq, fw_duty, _, fw_bits = board.status()
-        m_freq, m_duty = measure(*capture(args, freq))
+        repeated = 0
+        while True:
+            m_freq, m_duty = measure(*capture(args, freq))
+            if m_freq is None or abs(m_freq - freq) / freq <= RATE_GLITCH or repeated == RETRIES:
+                break
+            repeated += 1   # the analyzer's rate, most likely: warm up again and repeat
+            warm_up(args, _last_rate, force=True)
+        if repeated:
+            times = "1 vez" if repeated == 1 else f"{repeated} veces"
+            note = f"{note} (repetida {times}: velocidad del analizador)".strip()
 
         if m_freq is None:
             ok, ferr_txt, derr_txt = False, "sin flancos", ""
