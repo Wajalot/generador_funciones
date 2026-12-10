@@ -116,5 +116,7 @@ QProgressBar {{
 }}
 QProgressBar::chunk {{ background-color: {CYAN}; border-radius: 5px; }}
 QPlainTextEdit {{ background-color: {FIELD}; border: 1px solid {LINE}; border-radius: 6px; color: {MUTED}; }}
-QCheckBox {{ background: transparent; spacing: 6px; }}
+QCheckBox {{ background: transparent; spacing: 8px; }}
+QCheckBox::indicator {{ width: 13px; height: 13px; border-radius: 3px; border: 2px solid {MUTED}; background: {FIELD}; }}
+QCheckBox::indicator:checked {{ border-color: {CYAN}; background: {CYAN}; }}
 """

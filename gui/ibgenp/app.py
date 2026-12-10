@@ -116,9 +116,15 @@ class MainWindow(QMainWindow):
 
         self.messages = MessageBar()
         col.addWidget(self.messages)
+        bottom = QHBoxLayout()
         self.footer = QLabel()
+        self.footer.setWordWrap(True)
         self.footer.setStyleSheet(f"color: {st.DIM}; font-size: 9pt;")
-        col.addWidget(self.footer)
+        bottom.addWidget(self.footer, 1)
+        self.update_button = button("Actualizar firmware…", slot=self._open_ota)
+        self.update_button.setToolTip("Compila el firmware y lo manda a la placa por la WiFi")
+        bottom.addWidget(self.update_button)
+        col.addLayout(bottom)
 
         self.profiles = ProfilesPanel(self.book, lambda: self.controller.snapshot.output)
         self.profiles.start_requested.connect(self.controller.start_profile)
@@ -284,6 +290,11 @@ class MainWindow(QMainWindow):
             elif s.wifi.fallback == "ON":
                 parts.append(f"con su red propia ({FALLBACK_SSID})")
         return "   ·   ".join(parts)
+
+    def _open_ota(self) -> None:
+        from .ota_dialog import OtaDialog
+        dialog = OtaDialog(self, self.controller, self.settings)
+        dialog.show()
 
     def _notify(self, text: str) -> None:
         self.messages.show_message(text)

@@ -39,7 +39,7 @@ def settle(app, condition, timeout=3.0):
 @pytest.fixture
 def window(app, tmp_path):
     model = GeneratorModel()
-    fake = FakeTcpGenerator(model)
+    fake = FakeTcpGenerator(model, clients=10)   # one after another: the window may reconnect
     settings = QSettings(str(tmp_path / "ibgenp.conf"), QSettings.IniFormat)
     settings.setValue("target", "OTHER")
     settings.setValue("other_host", "127.0.0.1")
@@ -121,3 +121,25 @@ def test_a_new_profile_is_saved(window):
     saved = w.book.user[0]
     assert (saved.frequency_hz, saved.pulses) == (37.5, 225)
     assert "guardado" in w.messages.text()
+
+
+def test_the_update_dialog_holds_the_generator_and_explains_failures(window, tmp_path, monkeypatch):
+    from ibgenp import ota
+    from ibgenp.ota_dialog import OtaDialog
+    app, w, _ = window
+    monkeypatch.setattr(ota, "ENV_FILE", tmp_path / "no.env")     # no key: the job fails at once
+    dialog = OtaDialog(w, w.controller, w.settings)
+    assert dialog.host.text() == "127.0.0.1"
+    firmware = tmp_path / "firmware"
+    firmware.mkdir()
+    (firmware / "platformio.ini").write_text("")
+    dialog.firmware_dir.setText(str(firmware))
+    dialog.compile_first.setChecked(False)
+    dialog.show()
+    dialog.go.click()
+    assert settle(app, lambda: dialog.result.isVisible())
+    assert "No existe" in dialog.result.text()
+    assert dialog.go.isEnabled() and dialog.close_button.text() == "Cerrar"
+    # The window let the generator go while it ran, and takes it again after.
+    assert settle(app, lambda: w.state_pill.text() == "Conectado")
+    dialog.close()
