@@ -1,0 +1,71 @@
+from ibgenp import profiles as pr
+from ibgenp.profiles import BUILT_IN_PROFILES, Profile, ProfileStore
+from ibgenp.protocol import MAX_BURST_PULSES
+
+
+def test_yf_s201_factors():
+    k = pr.YF_S201_HZ_PER_LPM
+    assert pr.flow_frequency_hz(1.0, k) == 7.5
+    assert pr.flow_frequency_hz(30.0, k) == 225.0
+    assert pr.pulses_per_litre(k) == 450.0
+    assert pr.flow_pulses(1.0, k) == 450
+    assert pr.flow_pulses(0.25, k) == 113   # 112,5 rounds up, as on the phone
+    assert pr.burst_seconds(450, 75.0) == 6.0
+
+
+def test_built_in_profiles():
+    [litre] = [p for p in BUILT_IN_PROFILES if p.pulses is not None]
+    assert litre.pulses == 450
+    assert litre.frequency_hz == 75.0
+    assert all(p.built_in and p.problem() is None for p in BUILT_IN_PROFILES)
+
+
+def test_descriptions():
+    assert Profile("a", 7.5, 50.0).description() == "7,50000 Hz · 50,00 % · continua"
+    assert Profile("b", 75.0, 50.0, 450).description() == "450 pulsos a 75,0000 Hz · 50,00 % · 6 s"
+    assert Profile("c", 0.1, 50.0, 1).description() == "1 pulso a 0,10000 Hz · 50,00 % · 10 s"
+
+
+def test_settings_the_generator_refuses():
+    assert pr.check_setting(0.1, 0.0, None) is None
+    assert pr.check_setting(40000.0, 100.0, None) is None
+    assert pr.check_setting(0.05, 50.0, None) is not None
+    assert pr.check_setting(40001.0, 50.0, None) is not None
+    assert pr.check_setting(float("nan"), 50.0, None) is not None
+    assert pr.check_setting(10.0, 101.0, None) is not None
+    assert pr.check_setting(10.0, 50.0, 0) is not None
+    assert pr.check_setting(10.0, 50.0, MAX_BURST_PULSES + 1) is not None
+    assert pr.check_setting(10.0, 50.0, MAX_BURST_PULSES) is None
+    # A burst needs pulses to count: never at 0 or 100 %.
+    assert pr.check_setting(10.0, 0.0, 10) is not None
+    assert pr.check_setting(10.0, 100.0, 10) is not None
+
+
+def test_only_the_user_profiles_are_stored():
+    mine = [Profile("Mío", 12.5, 30.0), Profile("Ráfaga", 75.0, 50.0, 900)]
+    text = pr.encode(list(BUILT_IN_PROFILES) + mine)
+    assert pr.decode(text) == mine
+
+
+def test_broken_storage_does_not_lose_the_rest():
+    assert pr.decode(None) == []
+    assert pr.decode("no es json") == []
+    assert pr.decode('{"name": "no es una lista"}') == []
+    text = '[{"name":"Bueno","frequencyHz":5,"dutyPercent":50},{"name":"Roto"},7]'
+    assert pr.decode(text) == [Profile("Bueno", 5.0, 50.0)]
+
+
+def test_the_phone_json_reads_the_same():
+    # What the phone writes (org.json): no spaces, whole doubles without decimals.
+    phone = '[{"name":"Mío","frequencyHz":12.5,"dutyPercent":30},' \
+            '{"name":"Ráfaga","frequencyHz":75,"dutyPercent":50,"pulses":900}]'
+    assert pr.decode(phone) == [Profile("Mío", 12.5, 30.0), Profile("Ráfaga", 75.0, 50.0, 900)]
+
+
+def test_the_store_survives_a_round_trip(tmp_path):
+    store = ProfileStore(tmp_path / "ibgenp" / "perfiles.json")
+    assert store.load() == []
+    mine = [Profile("Caudal", 37.5, 50.0), Profile("Medio litro", 75.0, 50.0, 225)]
+    store.save(mine)
+    assert ProfileStore(store.path).load() == mine
+    assert not store.path.with_suffix(".tmp").exists()

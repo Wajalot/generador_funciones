@@ -1,0 +1,13 @@
+[project]
+name = "ibgenp"
+description = "iBGenP: the bench pulse generator's desktop app"
+dynamic = ["version"]
+requires-python = ">=3.11"
+dependencies = ["PySide6>=6.5", "pyserial>=3.5"]
+
+[tool.setuptools.dynamic]
+version = { attr = "ibgenp.VERSION" }
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
