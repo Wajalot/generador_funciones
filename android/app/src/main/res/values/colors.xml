@@ -1,0 +1,5 @@
+<resources>
+    <!-- iBDoe's palette (AK550-APP, Ui.java): the logo's colours on a night background. -->
+    <color name="ib_night">#FF0B1220</color>
+    <color name="ib_nav">#FF0F1828</color>
+</resources>

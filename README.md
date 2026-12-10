@@ -24,10 +24,10 @@ Decidido el 09/12/2026. Detalle y motivos en `docs/especificacion.md`; materiale
 - Contador de pulsos y frecuencímetro en GPIO35 (`COUNT`), verificado en la placa el 10/12/2026 con un cable de GPIO22 a GPIO35: de 0,75 Hz a 40 kHz, a menos de 4 ppm del generador, y cuenta exactas las ráfagas de hasta un millón de pulsos.
 - Pantalla de estado (10/12/2026): arriba, lo que sale, sobre verde si está en marcha y rojo si está parado; en medio, lo que lee el contador; abajo, la IP.
 - WiFi en el generador (09–10/12/2026): el mismo protocolo que por USB, por TCP en el puerto 5025, en la red del laboratorio con IP fija (10.50.0.11), y su propia red de respaldo si no la encuentra. Verificado en la placa: las ráfagas siguen exactas con la radio encendida y con tráfico TCP.
+- App del móvil **iBGenP** (iBarra Generador de Pulsos), en `android/` (10/12/2026): Kotlin + Jetpack Compose, con el aspecto de iBDoe. Hace control y estado en vivo, ráfagas, perfiles (los del YF-S201 de serie) y una calculadora de caudalímetro. Probada en el emulador contra la placa de verdad; falta probarla en el móvil. Detalle en `android/README.md`.
 
 **Se construye**
 - El generador en la placa ideaspark (ESP32 clásico, pantalla de 1,14", pines Dupont).
-- Una app para el móvil, con perfiles de caudalímetro (YF-S201 ≈ 7,5 Hz por L/min; FS400A según hoja de datos). Joseba prefiere app a página web (09/12/2026).
 - Cuadratura (A/B), cuando un uso la pida.
 - Adaptador de salida y entrada: niveles de 3,3 y 5 V, colector abierto hasta 24 V y entrada protegida.
 - GUI en Python + Qt (estilo [KiBarra](https://github.com/Wajalot/lab_Kiprim)), con perfiles guardables (ej. "caudal 5 L/min", "fuga 2 L/min"), que maneje el generador, el ADALM2000 y la Kiprim.

@@ -1,0 +1,8 @@
+<resources>
+    <style name="Theme.IbGenP" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/ib_night</item>
+        <item name="android:statusBarColor">@color/ib_night</item>
+        <item name="android:navigationBarColor">@color/ib_nav</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

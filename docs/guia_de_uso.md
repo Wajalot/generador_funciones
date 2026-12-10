@@ -126,7 +126,12 @@ El generador se queda como **herramienta portátil**: en el banco para desarroll
    - **en medio, lo que lee la entrada**, medido;
    - **abajo, la IP**.
 
-Con la app vendrá lo mismo con botones y **perfiles con nombre** («caudal 5 L/min», «fuga», «1 litro»). Y con un pequeño programa en el PC se pueden encadenar pruebas solas.
+Con la app del móvil, **iBGenP**, se hace lo mismo con botones:
+- arriba ves lo que sale, en verde o rojo como en la pantalla de la placa;
+- debajo, lo que lee la entrada;
+- luego los mandos: frecuencia, ciclo de trabajo, Marcha, Paro y ráfaga.
+
+En «Perfiles» guardas ajustes con nombre («caudal 5 L/min», «fuga», «1 litro») y los arrancas con un toque. La calculadora del caudalímetro te dice cuántos Hz son 5 L/min, o cuántos pulsos son 2 litros, para tu sensor. La app solo se conecta mientras la tienes en pantalla. Y con un pequeño programa en el PC se pueden encadenar pruebas solas.
 
 ## ¿Hace falta el analizador lógico?
 
