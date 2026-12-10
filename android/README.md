@@ -47,7 +47,7 @@ Sin ventana: `-no-window -no-audio -gpu swiftshader_indirect`, y capturas con `a
 El aspecto es el de iBDoe (`AK550-APP`, `Ui.java`), para que las apps de Joseba se parezcan:
 - los colores del logo «iB» sobre fondo noche: cian `#00A9FF`, magenta `#FF04E1` y noche `#0B1220`;
 - tarjetas con un borde fino y títulos de sección en mayúsculas;
-- números grandes en letra condensada;
+- números grandes en letra condensada: Noto Sans Display Condensed Bold, metida en la app (`res/font`, licencia OFL 1.1 en `fonts/OFL.txt`), porque no todos los móviles traen una. El realme de Joseba no la trae, y los números salían anchos y partidos en dos líneas. Si aun así no caben, `FitText` (`Widgets.kt`) los encoge para que quepan en una línea. Lo calcula en píxeles: desde Android 14, con la letra del sistema grande, el tamaño no crece en proporción;
 - botón principal cian;
 - barra de abajo con iconos de línea.
 
@@ -87,10 +87,9 @@ python3 icono/make_icon.py icono/logo-ib.png app/src/main/res pulse
   - la calculadora;
   - guardar perfiles;
   - una medida de un minuto sin cortes.
+- **Probado el 10/12/2026 en el móvil de Joseba** (realme GT 7 Pro, Android 17), en la WiFi del laboratorio: conectada, con una ráfaga de 1.000.000 de pulsos a 40 kHz contando en directo y el contador a la par; la pantalla de la placa y el móvil iban sincronizados. El firmware con `MODE` y `REQUESTED` está flasheado y comprobado el mismo día: en una ráfaga de 2 pulsos a 0,5 Hz, `BURST` vale 0 durante el último pulso y `MODE` sigue en `BURST`.
+- **La letra condensada y `FitText`:** probados en el emulador con la letra del sistema al 130 % y al 200 %; todo cabe en su línea. En el móvil de Joseba, la versión anterior salía con letra ancha y líneas partidas; la nueva aún no está instalada en él.
 - **Sin probar:**
-  - en un móvil de verdad;
   - dentro de la red propia del generador (el atado a la WiFi de `NetworkPicker`);
   - con la VPN.
-
-  Instalada en el móvil de Joseba (realme GT 7 Pro, Android 17) el 10/12/2026. El firmware con `MODE` y `REQUESTED` está flasheado y comprobado el mismo día: en una ráfaga de 2 pulsos a 0,5 Hz, `BURST` vale 0 durante el último pulso y `MODE` sigue en `BURST`.
 - **Fuera de esta versión:** configurar la WiFi del generador desde la app (los `WIFI`), OTA y MQTT.

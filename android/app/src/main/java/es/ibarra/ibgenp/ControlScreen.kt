@@ -128,12 +128,12 @@ private fun OutputBlock(output: OutputStatus?) {
         Text(label.uppercase(), color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
             letterSpacing = 0.06.em)
         if (output == null) {
-            Text("Sin datos del generador", color = Color.White, fontFamily = Condensed, fontSize = 30.sp)
+            FitText("Sin datos del generador", 30.sp, Color.White)
             return@Column
         }
         val t = describeOutput(output)
-        Text(t.frequency, color = Color.White, fontFamily = Condensed, fontSize = 48.sp)
-        Text(t.detail, color = Color.White, fontFamily = Condensed, fontSize = 22.sp)
+        FitText(t.frequency, 48.sp, Color.White)
+        FitText(t.detail, 22.sp, Color.White)
     }
 }
 
@@ -147,7 +147,7 @@ private fun InputCard(counter: CounterStatus?, enabled: Boolean, onClear: () -> 
         }
         val t = describeInput(counter)
         Column {
-            Text(t.frequency, fontFamily = Condensed, fontSize = 30.sp, color = TextColour)
+            FitText(t.frequency, 30.sp, TextColour)
             if (t.duty.isNotEmpty()) Text(t.duty, fontSize = 17.sp, color = TextColour)
             Text(t.total, fontSize = 17.sp, color = TextColour)
         }

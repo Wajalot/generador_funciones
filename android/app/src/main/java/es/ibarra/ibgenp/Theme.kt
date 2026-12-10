@@ -1,9 +1,10 @@
 package es.ibarra.ibgenp
 
-import android.graphics.Typeface
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.font.Font
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 
 // The look of iBDoe (AK550-APP, Ui.java), so that Joseba's apps feel the same:
 // the colours of the iB logo on a night background.
@@ -32,8 +33,13 @@ val OutputGreen = Color(0xFF008232)
 val OutputRed = Color(0xFFAA1414)
 val OfflineGrey = Color(0xFF2A3346)
 
-/** Big numbers, read at a glance (iBDoe's "big" text). */
-val Condensed = FontFamily(Typeface.create("sans-serif-condensed", Typeface.BOLD))
+/**
+ * Big numbers, read at a glance (iBDoe's "big" text). Carried inside the app:
+ * Android's sans-serif-condensed is missing on some phones (Joseba's realme
+ * fell back to its own wide, regular font). Noto Sans Display Condensed Bold,
+ * OFL 1.1 (android/fonts/OFL.txt).
+ */
+val Condensed = FontFamily(Font(R.font.noto_sans_display_condensed_bold, FontWeight.Bold))
 
 val IbColorScheme = darkColorScheme(
     primary = Cyan,
