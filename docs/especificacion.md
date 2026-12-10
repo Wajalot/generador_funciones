@@ -142,7 +142,7 @@ Una placa pequeña en una caja de plástico comprada. En el banco va unida al ge
 
 ## 7. Decisiones abiertas
 
-1. ~~**De dónde sale el 5 V del adaptador.**~~ Resuelto el 10/12/2026: del pin VIN de la ideaspark, que con USB da 4,65 V (medido). El 74HCT125 pide al menos 4,5 V: vale, con poco margen. Ver `docs/adaptador.md`.
+1. ~~**De dónde sale el 5 V del adaptador.**~~ Resuelto el 10/12/2026: del pin VIN de la ideaspark, que con USB da 4,65 V (medido). El 74AHCT125 pide al menos 4,5 V: vale, con poco margen. Ver `docs/adaptador.md`.
 2. ~~**Entrada del contador:** dos rangos con puente, o un comparador con umbral fijo.~~ Resuelto el 10/12/2026: un solo rango, con resistencia, diodos de enclavamiento y disparador Schmitt (74HC14). Ver `docs/adaptador.md`.
 3. ~~**Biblioteca de la pantalla:** Adafruit_ST7789 (la que usa el ejemplo de ideaspark), TFT_eSPI o LovyanGFX. Para una pantalla de estado basta la más sencilla.~~ Resuelto el 10/12/2026: Adafruit_ST7789, con las fuentes de U8g2 (tienen tildes).
 4. ~~**Ráfagas:** PCNT con parada del LEDC, o RMT.~~ Resuelto el 09/12/2026: PCNT que lee la salida y corte por duty 0, verificado.

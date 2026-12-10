@@ -280,10 +280,10 @@ class Placed:
 FP_R = "Resistor_THT:R_Axial_DIN0207_L6.3mm_D2.5mm_P10.16mm_Horizontal"
 FP_C = "Capacitor_THT:C_Disc_D5.0mm_W2.5mm_P5.00mm"
 FP_CP = "Capacitor_THT:CP_Radial_D6.3mm_P2.50mm"
-FP_DIP = "Package_DIP:DIP-14_W7.62mm_Socket"
+FP_DIP = "Package_DIP:DIP-14_W7.62mm"   # soldered, no socket
 FP_TO220 = "Package_TO_SOT_THT:TO-220-3_Vertical"
 FP_1N5819 = "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal"
-FP_BAT85 = "Diode_THT:D_DO-34_SOD68_P7.62mm_Horizontal"
+FP_1N4148 = "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal"
 FP_TVS = "Diode_THT:D_DO-15_P10.16mm_Horizontal"
 FP_PTC = "Fuse:Fuse_BelFuse_0ZRE0012FF_L8.3mm_W3.8mm"   # radial, like the MF-R010
 FP_T2 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
@@ -337,13 +337,13 @@ def build():
     s.text("Bajan A y B mientras\nel ESP32 arranca", (48.26, 127.0), 1.27)
 
     # The chips' power units.
-    u1p = s.symbol("U1", "74xx:74LS125", "74HCT125", 30.48, 162.56, unit=5, footprint=FP_DIP)
+    u1p = s.symbol("U1", "74xx:74LS125", "74AHCT125", 30.48, 162.56, unit=5, footprint=FP_DIP)
     u1p.to_power("14", "+5V")
     u1p.to_power("7", "GND")
     u2p = s.symbol("U2", "74xx:74HC14", "74HC14", 55.88, 162.56, unit=7, footprint=FP_DIP)
     u2p.to_power("14", "+3V3")
     u2p.to_power("7", "GND")
-    s.text("U1: 74HCT125 a 5 V\nU2: 74HC14 a 3,3 V\nLos dos, en zócalo", (66.04, 160.02), 1.27)
+    s.text("U1: 74AHCT125 a 5 V\nU2: 74HC14 a 3,3 V\nSoldados, sin zócalo", (66.04, 160.02), 1.27)
 
     # ---------------------------------------------------------------- 2. 3.3 V logic outputs
     s.text("2. Salidas lógicas de 3,3 V", (124.46, 27.94), 2.5, True)
@@ -357,7 +357,7 @@ def build():
     s.text("3. Salidas lógicas de 5 V", (124.46, 106.68), 2.5, True)
     clamp_chain(s, "U1", "74xx:74LS125", (1,), "A", "OUT_A5V", "+5V", "R5", "D5", "D6", 129.54, oe="1")
     clamp_chain(s, "U1", "74xx:74LS125", (3,), "B", "OUT_B5V", "+5V", "R6", "D7", "D8", 157.48, oe="10")
-    s.text("74HCT125: entradas TTL, entiende los 3,3 V del ESP32 y saca 5 V. OE a GND (activo en bajo).",
+    s.text("74AHCT125: entradas TTL, entiende los 3,3 V del ESP32 y saca 5 V. OE a GND (activo en bajo).",
            (124.46, 175.26), 1.27)
 
     # ---------------------------------------------------------------- 4. Open drain
@@ -372,17 +372,17 @@ def build():
     s.text("5. Entrada del contador (3,3 a 24 V; aguanta ±30 V; nunca 24 VAC)", (124.46, 198.12), 2.5, True)
     y = 223.52
     s.label("IN", (129.54, y), (-1, 0))
-    r12 = s.symbol("R12", "Device:R", "4k7 0,6 W", 139.7, y, rot=90, footprint=FP_R)
+    r12 = s.symbol("R12", "Device:R", "10k", 139.7, y, rot=90, footprint=FP_R)
     s.wire((129.54, y), r12.pin("1"))
     node = (149.86, y)
     s.wire(r12.pin("2"), node)
-    d11 = s.symbol("D11", "Device:D_Schottky", "BAT85", node[0], r(y - 3.81), rot=270, footprint=FP_BAT85)
-    d12 = s.symbol("D12", "Device:D_Schottky", "BAT85", node[0], r(y + 3.81), rot=270, footprint=FP_BAT85)
+    d11 = s.symbol("D11", "Device:D", "1N4148", node[0], r(y - 3.81), rot=270, footprint=FP_1N4148)
+    d12 = s.symbol("D12", "Device:D", "1N4148", node[0], r(y + 3.81), rot=270, footprint=FP_1N4148)
     d11.to_power("1", "+3V3")
     d12.to_power("2", "GND")
     u5 = s.symbol("U2", "74xx:74HC14", "74HC14", 172.72, y, unit=5, footprint=FP_DIP)
     u6 = s.symbol("U2", "74xx:74HC14", "74HC14", 195.58, y, unit=6, footprint=FP_DIP)
-    tap = (160.02, y)   # the filter's branch, clear of D12 below the node
+    tap = (162.56, y)   # the filter's branch, clear of D12 below the node
     s.wire(node, tap)
     s.wire(tap, u5.pin("11"))
     s.junction(node)
@@ -392,10 +392,10 @@ def build():
     s.wire(u6.pin("12"), r13.pin("1"))
     r13.to_label("2", "CNT")
     # The filter hangs from the node through its jumper.
-    jp2 = s.symbol("JP2", "Jumper:Jumper_2_Open", "FILTRO", 167.64, 238.76, footprint=FP_PH2)
+    jp2 = s.symbol("JP2", "Jumper:Jumper_2_Open", "FILTRO", 170.18, 238.76, footprint=FP_PH2)
     s.wire(tap, (tap[0], 238.76), jp2.pin("1"))
-    c4 = s.symbol("C4", "Device:C", "100n", 177.8, 243.84, footprint=FP_C)
-    s.wire(jp2.pin("2"), (177.8, 238.76), c4.pin("1"))
+    c4 = s.symbol("C4", "Device:C", "100n", 180.34, 243.84, footprint=FP_C)
+    s.wire(jp2.pin("2"), (180.34, 238.76), c4.pin("1"))
     c4.to_power("2", "GND")
     # The pull-up, at the terminal side.
     jp1 = s.symbol("JP1", "Jumper:Jumper_2_Open", "PULL-UP", 137.16, 205.74, footprint=FP_PH2)
@@ -405,8 +405,8 @@ def build():
     p = r11.pin("2")
     s.wire(p, (r(p[0] + 3.81), p[1]))
     s.power("+3V3", (r(p[0] + 3.81), p[1]))
-    s.text("Un solo rango: R12 y los BAT85 dejan pasar como mucho 3,3 V; el Schmitt (U2) limpia los flancos.\n"
-           "PULL-UP: para sensores de colector abierto y contactos. FILTRO: para contactos que rebotan (≈150-300 Hz).",
+    s.text("Un solo rango: R12 y los 1N4148 dejan la entrada de U2 en unos 3,9 V como mucho (≈2,6 mA con 30 V); el Schmitt limpia los flancos.\n"
+           "PULL-UP: para sensores de colector abierto y contactos. FILTRO: para contactos que rebotan (≈100-200 Hz).",
            (124.46, 259.08), 1.27)
 
     # ---------------------------------------------------------------- 6. Terminals and the sensor's 5 V
@@ -440,7 +440,7 @@ def build():
     s.text("5 V para un sensor\n(el YF-S201 gasta ≈15 mA)", (345.44, 182.88), 1.27)
 
     title = ('(title_block (title "Adaptador de salida y entrada del generador de pulsos") (date "2026-12-10") '
-             '(rev "2 (sin montar)") (company "github.com/Wajalot/generador_funciones") '
+             '(rev "3 (sin montar)") (company "github.com/Wajalot/generador_funciones") '
              '(comment 1 "Detalle, piezas y motivos: docs/adaptador.md") '
              '(comment 2 "Para placa perforada: las huellas son orientativas") '
              '(comment 3 "Generado con hardware/adaptador/genera_esquema.py"))')
@@ -452,7 +452,7 @@ def clamp_chain(s, ref, lib_id, units, net_in, net_out, rail, rref, dtop, dbot, 
     x = 147.32
     gates = []
     for k, unit in enumerate(units):
-        gates.append(s.symbol(ref, lib_id, "74HC14" if "HC14" in lib_id else "74HCT125",
+        gates.append(s.symbol(ref, lib_id, "74HC14" if "HC14" in lib_id else "74AHCT125",
                               r(x + k * 22.86), y, unit=unit, footprint=FP_DIP))
     pins = {  # unit -> (in, out)
         "74xx:74HC14": {1: ("1", "2"), 2: ("3", "4"), 3: ("5", "6"), 4: ("9", "8")},
@@ -481,7 +481,7 @@ def clamp_chain(s, ref, lib_id, units, net_in, net_out, rail, rref, dtop, dbot, 
 
 def open_drain(s, unit, net_in, net_out, rgate, rpull, qref, fref, tref, y, oe):
     pins = {2: ("5", "6"), 4: ("12", "11")}[unit]
-    g = s.symbol("U1", "74xx:74LS125", "74HCT125", 254.0, y, unit=unit, footprint=FP_DIP)
+    g = s.symbol("U1", "74xx:74LS125", "74AHCT125", 254.0, y, unit=unit, footprint=FP_DIP)
     g.to_label(pins[0], net_in)
     g.to_power(oe, "GND")
     rg = s.symbol(rgate, "Device:R", "330", 274.32, y, rot=90, footprint=FP_R)

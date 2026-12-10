@@ -21,7 +21,7 @@ El cable JST de 1,25 mm para la CYD ya no hace falta (era la tarea #239 de Flujo
 
 ## 2. Adaptador de salida y entrada
 
-Diseño del 10/12/2026: el esquema, las piezas con su referencia y los motivos están en [`docs/adaptador.md`](adaptador.md). En resumen: un 74HCT125 y un 74HC14 en zócalo, dos MOSFET IRL510 para el colector abierto, fusibles rearmables MF-R010, TVS P6KE33A, diodos Schottky, resistencias, bornas, placa perforada y una caja. **Unos 13–25 €**, a ojo (los precios exactos, en el carrito); parte de lo pequeño (resistencias, cerámicos, pines) suele estar ya en el cajón. Los códigos de Farnell de cada pieza están en la lista de `docs/adaptador.md`.
+Diseño del 10/12/2026: el esquema, las piezas con su referencia y los motivos están en [`docs/adaptador.md`](adaptador.md). En resumen: un 74AHCT125 y un 74HC14 soldados (sin zócalo), dos MOSFET IRL510 para el colector abierto, fusibles rearmables MF-R010, TVS P6KE33A, diodos Schottky y 1N4148, resistencias, bornas, placa perforada y una caja. **Unos 13–25 €**, a ojo (los precios exactos, en el carrito); parte de lo pequeño (resistencias, cerámicos, pines) suele estar ya en el cajón. Los códigos de Farnell de cada pieza están en la lista de `docs/adaptador.md`.
 
 Sustituye al borrador anterior: 74LVC2T45 (solo en montaje superficial), BSS138 o 2N7000 (no aguantan un cortocircuito a 24 V hasta que salta el fusible) y la entrada con dos rangos.
 

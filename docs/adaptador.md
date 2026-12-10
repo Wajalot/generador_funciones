@@ -39,7 +39,7 @@ Dos puentes en la entrada:
 - **PULL-UP:** pone 10 kΩ de IN a 3,3 V. Hace falta con sensores de colector abierto o contactos secos (un interruptor
   de láminas). Se quita con señales que ya dan los dos niveles.
 - **FILTRO:** añade un condensador que se come los rebotes de un contacto mecánico. Limita la entrada a unos
-  150–300 Hz: quitarlo para todo lo demás.
+  100–200 Hz: quitarlo para todo lo demás.
 
 ## Cómo se une a la placa
 
@@ -59,14 +59,15 @@ del banco, mejor soldar la ideaspark y el adaptador en la misma placa perforada,
 
 Tres chips y dos transistores, todo de agujero pasante para soldarlo en placa perforada:
 
-- **U1, 74HCT125**, alimentado a 5 V: sus entradas entienden los 3,3 V de la placa, y saca 5 V. Lleva las dos salidas de
+- **U1, 74AHCT125**, alimentado a 5 V: sus entradas entienden los 3,3 V de la placa, y saca 5 V. Lleva las dos salidas de
   5 V y el mando de los dos transistores.
 - **U2, 74HC14**, alimentado a 3,3 V: seis inversores con disparador Schmitt. Van dos en cadena para cada salida de
   3,3 V, y dos para la entrada.
 - **Q1 y Q2, IRL510:** los transistores de colector abierto (MOSFET de canal N, 100 V).
 
-Los chips van en zócalo: si una conexión equivocada rompe algo, se cambia un chip de menos de un euro, y el ESP32
-queda detrás.
+Los chips van soldados, sin zócalo: el único que había en Farnell venía de Estados Unidos con recargo. Si una
+conexión equivocada rompe uno, el ESP32 queda detrás, protegido. El chip roto se desuelda (o se le cortan las patillas
+y se sacan una a una) y se pone el de repuesto.
 
 En los dibujos, `▲` es un diodo con el cátodo hacia arriba. En los diodos de verdad, el cátodo es el lado de la
 franja.
@@ -84,7 +85,7 @@ VIN de la placa ──●── +5V ── U1 (pin 14) y borna 5V (por F3)
 ```
 
 **VIN, medido el 10/12/2026:** 4,65 V entre VIN y GND con el USB enchufado y la placa en marcha (con el SZ02). Entre
-el USB y VIN hay un diodo, que se come unas décimas. El 74HCT125 está garantizado desde 4,5 V, así que vale, pero con
+el USB y VIN hay un diodo, que se come unas décimas. El 74AHCT125 está garantizado desde 4,5 V, así que vale, pero con
 poco margen. Un cable USB largo o un hub flojo pueden bajarla, y también los picos de corriente de la WiFi. Si en las
 pruebas se viera por debajo de 4,5 V, los 5 V saldrían de una fuente aparte (la Kiprim), unida por la masa.
 
@@ -111,14 +112,14 @@ GPIO22 ──●──▷o──▷o──────────────�
 
 ### 3. Salidas lógicas de 5 V (A y B, iguales)
 
-Igual que las de 3,3 V, pero con una puerta de U1 (74HCT125, con su OE a masa) y con los diodos a +5V:
+Igual que las de 3,3 V, pero con una puerta de U1 (74AHCT125, con su OE a masa) y con los diodos a +5V:
 
 ```
                               +5V
                                │
                                ▲ 1N5819
                                │
-GPIO22 ──▷ U1 (74HCT125) ──────●──[330 Ω]──○ A·5V
+GPIO22 ──▷ U1 (74AHCT125) ─────●──[330 Ω]──○ A·5V
                                │
                                ▲ 1N5819
                                │
@@ -136,7 +137,7 @@ GPIO22 ──▷ U1 (74HCT125) ──────●──[330 Ω]──○ A·5
                                    │              │
                                  D │              ▲ P6KE33A (TVS)
 GPIO22 ──▷ U1 ──[330 Ω]──●──── G  Q1 (IRL510)     │
-         (74HCT125)      │       S │              │
+        (74AHCT125)      │       S │              │
                       [100 kΩ]     │              │
                          │         │              │
                         GND       GND            GND
@@ -168,30 +169,37 @@ GPIO22 ──▷ U1 ──[330 Ω]──●──── G  Q1 (IRL510)     │
                  +3V3 ──[10 kΩ]──┐
                                  │           +3V3
                                  │            │
-                                 │            ▲ BAT85
+                                 │            ▲ 1N4148
                                  │            │
-IN ○─────────────────────────────●──[4,7 kΩ]──●──▷o──▷o──[330 Ω]──► GPIO35
+IN ○─────────────────────────────●──[10 kΩ]───●──▷o──▷o──[330 Ω]──► GPIO35
                                               │   dos inversores
-                                              ▲ BAT85   de U2 (74HC14)
+                                              ▲ 1N4148  de U2 (74HC14)
                                               │
                                              GND
                        FILTRO (puente): 100 nF del nodo a GND
 ```
 
-- **Un solo rango para todo.** La resistencia de 4,7 kΩ y los dos diodos dejan pasar como mucho 3,3 V. Una señal de
-  5, 12 o 24 V llega al chip como un 1 limpio, y lo que entra de más (6 mA con 30 V) se va a la alimentación de 3,3 V,
-  que lo absorbe. La resistencia, mejor de 0,6 W, para ir sobrado.
+- **Un solo rango para todo.** La resistencia de 10 kΩ y los dos diodos dejan la entrada del 74HC14 en unos 3,9 V
+  como mucho (3,3 V más lo que cae en el 1N4148). Una señal de 5, 12 o 24 V llega al chip como un 1 limpio, y lo que
+  entra de más (unos 2,6 mA con 30 V) se va a la alimentación de 3,3 V, que lo absorbe. Con 30 V, la resistencia
+  disipa unos 0,07 W: vale cualquiera.
+- **Por qué 1N4148 y no Schottky:** los Schottky pequeños de patillas (BAT85, BAT4x) ya no se fabrican. El 1N4148 cae
+  más (unos 0,65 V frente a 0,35 V), así que la entrada del chip llega a unos 3,9 V, algo por encima de su máximo de
+  3,8 V (3,3 + 0,5). La hoja de datos lo permite si la corriente por la patilla no pasa de 20 mA, y aquí, aunque el
+  chip se la reparta con el diodo, no llega a 3 mA.
+  Para eso se subió la resistencia de 4,7 a 10 kΩ.
 - **El disparador Schmitt** (74HC14) decide con histéresis: típicamente, sube a 1 hacia 1,8 V y no vuelve a 0 hasta
   bajar de 1,1 V. Así, una señal lenta o con ruido da un solo pulso por flanco, y no varios.
-- Va **hasta alrededor de 1 MHz** sin el filtro: la resistencia de 4,7 kΩ y unos 25 pF de los diodos y el chip
-  redondean los flancos. Es lo que pide la especificación, y está por medir con el ADALM2000.
+- Va **hasta alrededor de 1 MHz** sin el filtro, según el cálculo: la resistencia de 10 kΩ y unos 15–20 pF de los
+  diodos, el chip y el cableado redondean los flancos (unos 150–200 ns). Es lo que pide la especificación, y está por
+  medir con el ADALM2000.
 - Con dos inversores en cadena, la señal llega a GPIO35 sin invertir: el ciclo de trabajo que mide es el de verdad.
 - Los umbrales cambian de un chip a otro. Para ir sobrado, el nivel bajo de la señal tiene que quedar por debajo de
   medio voltio, como en casi toda la lógica y los colectores abiertos.
 
 ### Patillas de los chips
 
-**U1, 74HCT125** (patilla 14 a +5V, patilla 7 a GND). Sus cuatro OE (1, 4, 10 y 13) van a GND, porque se activan
+**U1, 74AHCT125** (patilla 14 a +5V, patilla 7 a GND). Sus cuatro OE (1, 4, 10 y 13) van a GND, porque se activan
 en bajo.
 
 | Puerta | Entrada | Salida | Para |
@@ -240,17 +248,15 @@ europeas); los precios, en el carrito. La referencia del fabricante sirve tambi�
 
 | Ref. | Pieza | Referencia | Hacen falta | Código Farnell | Se piden |
 |---|---|---|---|---|---|
-| U1 | Buffer cuádruple, entradas TTL, a 5 V | TI SN74HCT125N, DIP-14 | 1 | 3119510 | 2 |
+| U1 | Buffer cuádruple, entradas TTL, a 5 V | TI SN74AHCT125N, DIP-14 (vale también un 74HCT125, como el CD74HCT125E) | 1 | 3119387 | 2 |
 | U2 | Seis inversores Schmitt | TI SN74HC14N, DIP-14 | 1 | 3120458 o 9591125 | 2 |
-| — | Zócalos DIP-14 | Multicomp SPC15513 | 2 | 1183587 | 2 |
 | Q1, Q2 | MOSFET N de nivel lógico, 100 V, TO-220 | Vishay IRL510PBF | 2 | 9102779 | 2–3 |
 | F1, F2, F3 | Fusible rearmable, 100 mA, 60 V | Bourns MF-R010 | 3 | 9350365 | 5 |
-| D9, D10 | TVS de 33 V, 600 W | P6KE33A (Yageo) | 2 | 3788214 | 3 |
+| D9, D10 | TVS de 33 V, 600 W, unidireccional | Multicomp Pro P6KE33A | 2 | 3288607 | 3 |
 | D1–D8 | Schottky de 1 A (salidas lógicas) | 1N5819 (ST) | 8 | 9801219 | 10 |
-| D11, D12 | Schottky de señal (entrada) | Nexperia BAT85,113; si no queda, ST BAT43 | 2 | 1097299; 9801448 | 5 |
+| D11, D12 | Diodo de señal (entrada) | 1N4148 (Vishay 1N4148-TAP o Multicomp Pro) | 2 | 2889103 o 2675146 | 5 |
 | R3–R7, R9, R13 | Resistencia 330 Ω, 1 %, 0,6 W | Vishay MRS25 | 7 | 9467327 | 10 |
-| R12 | Resistencia 4,7 kΩ, 1 %, 0,6 W | Vishay MRS25 | 1 | 9468692 | 10 |
-| R11 | Resistencia 10 kΩ, 1 %, 0,6 W | Vishay MRS25 | 1 | 9463976 | 10 |
+| R11, R12 | Resistencia 10 kΩ, 1 %, 0,6 W | Vishay MRS25 | 2 | 9463976 | 10 |
 | R1, R2, R8, R10 | Resistencia 100 kΩ, 1 %, 0,6 W | Vishay MRS25 | 4 | 9463895 | 10 |
 | C1, C3, C4 | Cerámico 100 nF, 50 V, patas a 5,08 mm | KEMET C052C104M5R5CA | 3 | 2938787 | 5 |
 | C2 | Electrolítico 10 µF, 25 V, patas a 2,5 mm | Panasonic ECA1EM100 | 1 | 1907125 | 2 |
@@ -260,10 +266,11 @@ europeas); los precios, en el carrito. La referencia del fabricante sirve tambi�
 | — | Puentes (jumpers) de 2,54 mm | Multicomp SPC20479 | 2 | 2396301 | 3 |
 | — | Placa perforada de puntos a 2,54 mm, cable, Dupont hembra-hembra | — | — | — | del cajón |
 
-- **Las piezas DIP**, no las de montaje superficial: los 74HC14D y 74HCT125D («D» al final) no entran en el zócalo.
+- **Las piezas DIP**, no las de montaje superficial: los 74HC14D y 74HCT125D («D» al final) no sirven para placa
+  perforada.
+- **Sin zócalos:** los chips van soldados (ver [El esquema, por bloques](#el-esquema-por-bloques)).
 - **Las resistencias MRS25** se venden de diez en diez. Con un surtido de 1/4 W en el cajón, no hace falta pedirlas:
-  sirven todas, también la de 4,7 kΩ. En el peor caso (30 V en la entrada) esa disipa unos 0,15 W; la de 0,6 W solo da
-  más margen.
+  sirven todas.
 - **Los repuestos** (la columna «Se piden») son para lo que se puede romper con un error de conexión: los chips, los
   diodos y los fusibles. El tercer IRL510 es opcional.
 - A ojo, unos 15–20 € en Farnell, más la placa perforada.
@@ -284,14 +291,14 @@ europeas); los precios, en el carrito. La referencia del fabricante sirve tambi�
 
 | Borrador | Ahora | Por qué |
 |---|---|---|
-| 74LVC2T45 para los niveles, con un puente para elegir 3,3 o 5 V | 74HCT125 a 5 V y 74HC14 a 3,3 V, con bornas separadas | El 74LVC2T45 solo existe en montaje superficial (hace falta un adaptador a DIP). Con bornas separadas no hay puente que olvidar |
+| 74LVC2T45 para los niveles, con un puente para elegir 3,3 o 5 V | 74AHCT125 a 5 V y 74HC14 a 3,3 V, con bornas separadas | El 74LVC2T45 solo existe en montaje superficial (hace falta un adaptador a DIP). Con bornas separadas no hay puente que olvidar |
 | BSS138 o 2N7000 para el colector abierto | IRL510 con fusible rearmable | El 2N7000 a 5 V deja pasar unos cientos de mA en un cortocircuito a 24 V: se quemaría antes de que saltara el fusible. El IRL510 aguanta amperios |
 | Entrada con dos rangos y un puente (decisión abierta 2) | Un solo rango, con diodos y disparador Schmitt | Los diodos hacen el trabajo del divisor para cualquier tensión, y el Schmitt fija el umbral con histéresis. Se cierra la decisión |
 | — | Borna de 5 V para un sensor | Para el YF-S201 de las pruebas, sin otra fuente |
 
 ## Cómo se probará, una vez montado
 
-1. Sin chips en los zócalos, medir +5V y +3V3 en sus patillas con el SZ02.
+1. Antes de soldar los chips, medir con el SZ02 +5V y +3V3 en los agujeros de sus patillas 14 y 7.
 2. Con chips, sin nada conectado: a 1 kHz, medir con el SZ02 (en AUTO) la tensión media de A·3V3 y A·5V. Con un ciclo
    del 50 %, debe salir la mitad del nivel.
 3. Con el analizador lógico en A·3V3, A·5V y A·OC (con 4,7 kΩ a 5 V): `tools/verify_signal.py` debe dar OK. En A·OC,
