@@ -2,7 +2,7 @@
 
 Generador de pulsos de banco: ESP32 clásico en una placa ideaspark con pantalla de 1,14" (firmware PlatformIO), manejable por USB y por WiFi desde una app: GUI de escritorio Python/Qt y app del móvil, como KiBarra (github.com/Wajalot/lab_Kiprim). La parte analógica y el osciloscopio de banco los pone un ADALM2000 comprado. Sirve para probar circuitos propios (nodos de humedad, caudalímetros YF-S201/FS400A) y para experimentos de física y química. Método: estímulo-respuesta.
 
-Estructura: `firmware/` (la ideaspark, ESP32 clásico), `android/` (la app del móvil, iBGenP), `gui/` (Python + Qt, por empezar), `tools/` (verificación con el analizador), `docs/` (especificación, guía de uso en lenguaje llano, lista de materiales, referencias).
+Estructura: `firmware/` (la ideaspark, ESP32 clásico), `android/` (la app del móvil, iBGenP), `gui/` (Python + Qt, por empezar), `tools/` (verificación con el analizador), `hardware/` (el esquema del adaptador en KiCad, generado y comprobado por scripts), `docs/` (especificación, guía de uso en lenguaje llano, lista de materiales, referencias).
 
 ## Lo que no va a git
 

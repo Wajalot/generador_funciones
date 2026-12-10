@@ -20,3 +20,10 @@ feelman_qt6.zip
 
 # Notas del laboratorio, fuera del repo público (ver CLAUDE.md)
 CLAUDE.local.md
+
+# KiCad: copias, cachés y estado local de la interfaz
+*-backups/
+*.kicad_prl
+fp-info-cache
+_autosave-*
+*.lck

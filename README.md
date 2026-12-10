@@ -138,6 +138,7 @@ apuntadas en [`firmware/README.md`](firmware/README.md).
 firmware/   El generador: ESP32 clásico, PlatformIO, framework Arduino; la lógica pura en lib/, con tests
 android/    La app del móvil, iBGenP (Kotlin + Jetpack Compose)
 tools/      Scripts del PC: verificación con el analizador, alta de la WiFi, QR y actualización por WiFi
+hardware/   El adaptador de salida y entrada: esquema en KiCad, con el script que lo genera y el que lo comprueba
 docs/       Especificación, guía de uso en lenguaje llano, lista de materiales y referencias
 gui/        La aplicación de escritorio (por empezar)
 ```

@@ -1,7 +1,9 @@
 # Adaptador de salida y entrada
 
-**Estado:** diseño del 10/12/2026, sin montar ni probar. Sustituye al borrador de la especificación (apartado 4.3) y de
-la lista de materiales (apartado 2); al final se explica qué cambia y por qué.
+**Estado:** diseño del 10/12/2026, sin montar ni probar. El esquema en KiCad está en
+[`hardware/adaptador/`](../hardware/adaptador/) (ver [El esquema en KiCad](#el-esquema-en-kicad)). Sustituye al
+borrador de la especificación (apartado 4.3) y de la lista de materiales (apartado 2); al final se explica qué cambia y
+por qué.
 
 ## Para qué sirve
 
@@ -41,17 +43,17 @@ Dos puentes en la entrada:
 
 ## Cómo se une a la placa
 
-Seis cables Dupont desde las bornas de la MRD068A. Para usarlo fuera del banco, mejor soldar la ideaspark y el
-adaptador en la misma placa perforada, porque los Dupont se sueltan.
+Seis cables Dupont desde las bornas de la MRD068A hasta la tira de seis pines del adaptador (J1). Para usarlo fuera
+del banco, mejor soldar la ideaspark y el adaptador en la misma placa perforada, porque los Dupont se sueltan.
 
-| Placa | Adaptador |
-|---|---|
-| VIN (5 V del USB) | +5V |
-| 3V3 | +3V3 |
-| GND | GND |
-| GPIO22 | A |
-| GPIO27 | B |
-| GPIO35 | Salida de la entrada, ya limpia y a 3,3 V |
+| Placa | J1 | Adaptador |
+|---|---|---|
+| VIN (5 V del USB) | 1 | +5V |
+| 3V3 | 2 | +3V3 |
+| GND | 3 | GND |
+| GPIO22 | 4 | A |
+| GPIO27 | 5 | B |
+| GPIO35 | 6 | Salida de la entrada, ya limpia y a 3,3 V |
 
 ## El esquema, por bloques
 
@@ -81,9 +83,10 @@ VIN de la placa ──●── +5V ── U1 (pin 14) y borna 5V (por F3)
                100 nF a GND, junto a U2
 ```
 
-**Por comprobar antes de montar:** la tensión del pin VIN con el USB enchufado. Se mide con el SZ02 en AUTO, entre VIN
-y GND. En las placas del tipo DEVKIT V1 suele haber un diodo entre el USB y VIN, y entonces da unos 4,7 V. El 74HCT125
-funciona desde 4,5 V. Si diera menos, los 5 V saldrían de una fuente aparte (la Kiprim) en lugar de la placa.
+**VIN, medido el 10/12/2026:** 4,65 V entre VIN y GND con el USB enchufado y la placa en marcha (con el SZ02). Entre
+el USB y VIN hay un diodo, que se come unas décimas. El 74HCT125 está garantizado desde 4,5 V, así que vale, pero con
+poco margen. Un cable USB largo o un hub flojo pueden bajarla, y también los picos de corriente de la WiFi. Si en las
+pruebas se viera por debajo de 4,5 V, los 5 V saldrían de una fuente aparte (la Kiprim), unida por la masa.
 
 ### 2. Salidas lógicas de 3,3 V (A y B, iguales)
 
@@ -132,7 +135,7 @@ GPIO22 ──▷ U1 (74HCT125) ──────●──[330 Ω]──○ A·5
                                    ●──────────────┐
                                    │              │
                                  D │              ▲ P6KE33A (TVS)
-GPIO22 ──▷ U1 ──[220 Ω]──●──── G  Q1 (IRL510)     │
+GPIO22 ──▷ U1 ──[330 Ω]──●──── G  Q1 (IRL510)     │
          (74HCT125)      │       S │              │
                       [100 kΩ]     │              │
                          │         │              │
@@ -141,7 +144,8 @@ GPIO22 ──▷ U1 ──[220 Ω]──●──── G  Q1 (IRL510)     │
 
 - U1 da 5 V a la puerta del transistor: con 5 V, el IRL510 conduce de sobra (0,54 Ω). Con los 3,3 V del ESP32 se
   quedaría a medias.
-- Los 220 Ω suavizan la carga de la puerta para no forzar el chip. Los 100 kΩ dejan el transistor apagado mientras
+- Los 330 Ω suavizan la carga de la puerta para no forzar el chip (la puerta tarda unos 80 ns en cargarse, nada a
+  40 kHz). Los 100 kΩ dejan el transistor apagado mientras
   no lo maneja nadie.
 - **El fusible rearmable** corta si alguien conecta la borna directamente al positivo de una fuente: se calienta, se
   abre y vuelve solo al quitar el fallo. El IRL510 aguanta los amperios del cortocircuito durante lo que tarda en
@@ -166,7 +170,7 @@ GPIO22 ──▷ U1 ──[220 Ω]──●──── G  Q1 (IRL510)     │
                                  │            │
                                  │            ▲ BAT85
                                  │            │
-IN ○─────────────────────────────●──[4,7 kΩ]──●──▷o──▷o──[100 Ω]──► GPIO35
+IN ○─────────────────────────────●──[4,7 kΩ]──●──▷o──▷o──[330 Ω]──► GPIO35
                                               │   dos inversores
                                               ▲ BAT85   de U2 (74HC14)
                                               │
@@ -193,9 +197,9 @@ en bajo.
 | Puerta | Entrada | Salida | Para |
 |---|---|---|---|
 | 1 | 2 ← GPIO22 | 3 | A·5V |
-| 2 | 5 ← GPIO22 | 6 | Puerta de Q1 (A·OC), por 220 Ω |
+| 2 | 5 ← GPIO22 | 6 | Puerta de Q1 (A·OC), por 330 Ω |
 | 3 | 9 ← GPIO27 | 8 | B·5V |
-| 4 | 12 ← GPIO27 | 11 | Puerta de Q2 (B·OC), por 220 Ω |
+| 4 | 12 ← GPIO27 | 11 | Puerta de Q2 (B·OC), por 330 Ω |
 
 **U2, 74HC14** (patilla 14 a +3V3, patilla 7 a GND):
 
@@ -203,7 +207,7 @@ en bajo.
 |---|---|---|---|
 | A·3V3 | entrada 1 ← GPIO22, salida 2 | entrada 3, salida 4 | A·3V3 |
 | B·3V3 | entrada 5 ← GPIO27, salida 6 | entrada 9, salida 8 | B·3V3 |
-| Contador | entrada 11 ← nodo de IN, salida 10 | entrada 13, salida 12 | GPIO35, por 100 Ω |
+| Contador | entrada 11 ← nodo de IN, salida 10 | entrada 13, salida 12 | GPIO35, por 330 Ω |
 
 **IRL510** (TO-220), mirándolo de frente con las letras hacia ti: puerta, drenador y fuente, de izquierda a derecha.
 **La aleta metálica es el drenador:** que no toque nada, y nunca un disipador unido a masa.
@@ -217,33 +221,51 @@ en bajo.
 Es suficiente para un YF-S201, que gasta unos 15 mA. Si se cortocircuita, el fusible salta. Antes de saltar puede
 tirar un instante de la alimentación y reiniciar la placa, pero no se rompe nada.
 
+## El esquema en KiCad
+
+En [`hardware/adaptador/`](../hardware/adaptador/), para KiCad 9:
+
+- `adaptador.kicad_sch`, el esquema, y `adaptador.pdf`, el mismo esquema para verlo sin KiCad;
+- `genera_esquema.py`, que escribe el esquema con los símbolos de las bibliotecas de KiCad. Si un día se edita a mano
+  en KiCad, el script deja de valer: lo sobrescribiría;
+- `comprueba_red.py`, que saca la lista de conexiones con `kicad-cli` y la compara, red a red, con la de este
+  documento. Así se cazó, al dibujarlo, un cable que ponía la entrada en corto a masa.
+
+Las huellas son orientativas: el adaptador se monta en placa perforada, sin PCB.
+
 ## Lista de piezas
 
-Los precios son orientativos y **sin comprobar**: se miran en vivo, con IVA y envío, al comprar. La referencia es la
-del fabricante y sirve en Farnell, Mouser, TME o DigiKey. En Amazon o AliExpress se encuentran en surtidos.
+Las referencias son las del esquema. Los códigos son de Farnell, buscados el 10/12/2026 (los mismos en sus webs
+europeas); los precios, en el carrito. La referencia del fabricante sirve también en Mouser, TME o DigiKey.
 
-| Ref. | Pieza | Referencia | Cant. | € orient. |
-|---|---|---|---|---|
-| U1 | Buffer cuádruple, entradas TTL, a 5 V | 74HCT125, DIP-14 (TI SN74HCT125N) | 1 | 0,5–1 |
-| U2 | Seis inversores Schmitt | 74HC14, DIP-14 (TI SN74HC14N) | 1 | 0,4–1 |
-| — | Zócalos DIP-14 | — | 2 | 0,3 |
-| Q1, Q2 | MOSFET N de nivel lógico, 100 V | IRL510 (Vishay IRL510PBF), TO-220 | 2 | 2–3 |
-| F1, F2, F3 | Fusible rearmable 100 mA, 60 V | Bourns MF-R010 | 3 | 1–1,5 |
-| D1, D2 | TVS de 33 V, 600 W | P6KE33A | 2 | 0,5–1 |
-| — | Schottky de 1 A (salidas lógicas) | 1N5819 | 8 | 0,5–1 |
-| — | Schottky de señal (entrada) | BAT85 | 2 | 0,2 |
-| — | Resistencias de 0,25 W, 1 % | 330 Ω ×4, 220 Ω ×2, 100 kΩ ×4, 10 kΩ ×1, 100 Ω ×1 | 12 | 0,5 |
-| — | Resistencia de entrada | 4,7 kΩ, 0,6 W | 1 | 0,1 |
-| — | Condensadores cerámicos | 100 nF | 3 | 0,3 |
-| — | Electrolítico | 10 µF, 16 V o más | 1 | 0,1 |
-| — | Tiras de pines y puentes (PULL-UP y FILTRO) | — | 2 | 0,3 |
-| — | Bornas de tornillo de 5,08 mm | 2 vías ×7 (unas 14 posiciones) | 7 | 2–4 |
-| — | Placa perforada, cable, Dupont hembra-hembra | — | — | 2–4 |
-| — | Caja de plástico pequeña (opcional en el banco) | — | 1 | 2–6 |
-| | **Total** | | | **unos 13–25** |
+| Ref. | Pieza | Referencia | Hacen falta | Código Farnell | Se piden |
+|---|---|---|---|---|---|
+| U1 | Buffer cuádruple, entradas TTL, a 5 V | TI SN74HCT125N, DIP-14 | 1 | 3119510 | 2 |
+| U2 | Seis inversores Schmitt | TI SN74HC14N, DIP-14 | 1 | 3120458 o 9591125 | 2 |
+| — | Zócalos DIP-14 | Multicomp SPC15513 | 2 | 1183587 | 2 |
+| Q1, Q2 | MOSFET N de nivel lógico, 100 V, TO-220 | Vishay IRL510PBF | 2 | 9102779 | 2–3 |
+| F1, F2, F3 | Fusible rearmable, 100 mA, 60 V | Bourns MF-R010 | 3 | 9350365 | 5 |
+| D9, D10 | TVS de 33 V, 600 W | P6KE33A (Yageo) | 2 | 3788214 | 3 |
+| D1–D8 | Schottky de 1 A (salidas lógicas) | 1N5819 (ST) | 8 | 9801219 | 10 |
+| D11, D12 | Schottky de señal (entrada) | Nexperia BAT85,113; si no queda, ST BAT43 | 2 | 1097299; 9801448 | 5 |
+| R3–R7, R9, R13 | Resistencia 330 Ω, 1 %, 0,6 W | Vishay MRS25 | 7 | 9467327 | 10 |
+| R12 | Resistencia 4,7 kΩ, 1 %, 0,6 W | Vishay MRS25 | 1 | 9468692 | 10 |
+| R11 | Resistencia 10 kΩ, 1 %, 0,6 W | Vishay MRS25 | 1 | 9463976 | 10 |
+| R1, R2, R8, R10 | Resistencia 100 kΩ, 1 %, 0,6 W | Vishay MRS25 | 4 | 9463895 | 10 |
+| C1, C3, C4 | Cerámico 100 nF, 50 V, patas a 5,08 mm | KEMET C052C104M5R5CA | 3 | 2938787 | 5 |
+| C2 | Electrolítico 10 µF, 25 V, patas a 2,5 mm | Panasonic ECA1EM100 | 1 | 1907125 | 2 |
+| J2, J3, J4 | Borna de tornillo de 3 vías, 5,08 mm | Phoenix MKDS 1,5/3-5,08 | 3 | 3041530 | 3 |
+| J5, J6 | Borna de tornillo de 2 vías, 5,08 mm | Phoenix MKDS 1,5/2-5,08 | 2 | 3041529 | 2 |
+| J1, JP1, JP2 | Tira de 40 pines que se parte (6 + 2 + 2) | MCM 83-15402 | 1 | 2802331 | 1 |
+| — | Puentes (jumpers) de 2,54 mm | Multicomp SPC20479 | 2 | 2396301 | 3 |
+| — | Placa perforada de puntos a 2,54 mm, cable, Dupont hembra-hembra | — | — | — | del cajón |
 
-Muchas de estas piezas suelen estar en los surtidos de cualquier banco: resistencias, cerámicos, tiras de pines.
-Antes de pedir, merece la pena mirar qué hay en el cajón.
+- **Las piezas DIP**, no las de montaje superficial: los 74HC14D y 74HCT125D («D» al final) no entran en el zócalo.
+- **Las resistencias MRS25** se venden de diez en diez. Con un surtido de 1/4 W en el cajón, sirven todas menos la de
+  4,7 kΩ, que conviene que sea de 0,6 W.
+- **Los repuestos** (la columna «Se piden») son para lo que se puede romper con un error de conexión: los chips, los
+  diodos y los fusibles. El tercer IRL510 es opcional.
+- A ojo, unos 15–20 € en Farnell, más la placa perforada.
 
 ## Límites y reglas de uso
 

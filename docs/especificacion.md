@@ -142,12 +142,12 @@ Una placa pequeña en una caja de plástico comprada. En el banco va unida al ge
 
 ## 7. Decisiones abiertas
 
-1. **De dónde sale el 5 V del adaptador.** Del pin VIN de la ideaspark, que con USB debería dar los 5 V del USB, quizá unos 4,7 V tras un diodo (*por medir*: el 74HCT125 pide al menos 4,5 V), o de una fuente aparte.
+1. ~~**De dónde sale el 5 V del adaptador.**~~ Resuelto el 10/12/2026: del pin VIN de la ideaspark, que con USB da 4,65 V (medido). El 74HCT125 pide al menos 4,5 V: vale, con poco margen. Ver `docs/adaptador.md`.
 2. ~~**Entrada del contador:** dos rangos con puente, o un comparador con umbral fijo.~~ Resuelto el 10/12/2026: un solo rango, con resistencia, diodos de enclavamiento y disparador Schmitt (74HC14). Ver `docs/adaptador.md`.
 3. ~~**Biblioteca de la pantalla:** Adafruit_ST7789 (la que usa el ejemplo de ideaspark), TFT_eSPI o LovyanGFX. Para una pantalla de estado basta la más sencilla.~~ Resuelto el 10/12/2026: Adafruit_ST7789, con las fuentes de U8g2 (tienen tildes).
 4. ~~**Ráfagas:** PCNT con parada del LEDC, o RMT.~~ Resuelto el 09/12/2026: PCNT que lee la salida y corte por duty 0, verificado.
 5. **Tope de frecuencia:** subir de 40 kHz solo si un uso lo pide.
-6. **Caja del adaptador:** el modelo, cuando se dibuje el esquema.
+6. **Caja del adaptador:** el modelo, cuando esté montado y probado.
 7. **Adaptador BNC del ADALM2000** (el oficial, unos 65–75 €): cuando haga falta. Se nota en señales de varios MHz, en puntos delicados y al usar sondas.
 8. **MQTT** (aparcado; si se retoma):
    - el alias del generador en el esquema `lab/<alias>/...`;

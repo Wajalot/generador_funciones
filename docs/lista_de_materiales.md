@@ -1,7 +1,7 @@
 # Lista de materiales — borrador
 
 **Estado:** reescrita el 09/12/2026 con el nuevo alcance (el generador con su adaptador, y un ADALM2000 comprado), sacado de `docs/especificacion.md`. Ese mismo día, la placa pasó de la CYD a la ideaspark, que ya había, y el cable JST dejó de hacer falta. El plan anterior, de 135–290 € solo en el generador, está en el commit `4713a06`. Hay que leerlo con tres avisos:
-- **Las piezas son candidatas.** Se confirman al dibujar el esquema del adaptador.
+- **Las piezas del adaptador están confirmadas** en su esquema del 10/12/2026, con los códigos de Farnell: ver `docs/adaptador.md`.
 - **Los precios son orientativos.** El del ADALM2000 en Farnell España lo vio Joseba y yo no lo he podido comprobar; el de DigiKey España sí (305,69 € con IVA el 09/12/2026). El resto, de memoria y sin comprobar. Se verifican en vivo, con IVA y envío, al comprar.
 - **Se compra lo que toca en cada momento.** Nada de comprarlo todo de golpe.
 
@@ -21,7 +21,7 @@ El cable JST de 1,25 mm para la CYD ya no hace falta (era la tarea #239 de Flujo
 
 ## 2. Adaptador de salida y entrada
 
-Diseño del 10/12/2026: el esquema, las piezas con su referencia y los motivos están en [`docs/adaptador.md`](adaptador.md). En resumen: un 74HCT125 y un 74HC14 en zócalo, dos MOSFET IRL510 para el colector abierto, fusibles rearmables MF-R010, TVS P6KE33A, diodos Schottky, resistencias, bornas, placa perforada y una caja. **Unos 13–25 €**, sin comprobar; parte de lo pequeño (resistencias, cerámicos, pines) suele estar ya en el cajón.
+Diseño del 10/12/2026: el esquema, las piezas con su referencia y los motivos están en [`docs/adaptador.md`](adaptador.md). En resumen: un 74HCT125 y un 74HC14 en zócalo, dos MOSFET IRL510 para el colector abierto, fusibles rearmables MF-R010, TVS P6KE33A, diodos Schottky, resistencias, bornas, placa perforada y una caja. **Unos 13–25 €**, a ojo (los precios exactos, en el carrito); parte de lo pequeño (resistencias, cerámicos, pines) suele estar ya en el cajón. Los códigos de Farnell de cada pieza están en la lista de `docs/adaptador.md`.
 
 Sustituye al borrador anterior: 74LVC2T45 (solo en montaje superficial), BSS138 o 2N7000 (no aguantan un cortocircuito a 24 V hasta que salta el fusible) y la entrada con dos rangos.
 
