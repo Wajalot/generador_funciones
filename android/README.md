@@ -91,7 +91,6 @@ python3 icono/make_icon.py icono/logo-ib.png app/src/main/res pulse
 - **Probado el 10/12/2026 en el móvil de Joseba** (realme GT 7 Pro, Android 17), en la WiFi del laboratorio: conectada, con una ráfaga de 1.000.000 de pulsos a 40 kHz contando en directo y el contador a la par; la pantalla de la placa y el móvil iban sincronizados. El firmware con `MODE` y `REQUESTED` está flasheado y comprobado el mismo día: en una ráfaga de 2 pulsos a 0,5 Hz, `BURST` vale 0 durante el último pulso y `MODE` sigue en `BURST`.
 - **La letra condensada y `FitText`:** probados en el emulador con la letra del sistema al 130 % y al 200 %, y en el móvil de Joseba: todo cabe en su línea.
 - **Los rótulos encima de los campos:** probados en el emulador al 130 % y al 200 % (Control, editor de perfiles, «Otra dirección»). Joseba los vio bien en su móvil el mismo día.
-- **Sin probar:**
-  - dentro de la red propia del generador (el atado a la WiFi de `NetworkPicker`);
-  - con la VPN.
+- **Probado el 10/12/2026 dentro de la red propia del generador** (`generador-4238`, 192.168.4.1), en el móvil de Joseba con los datos móviles encendidos: conectó y lanzó una ráfaga de 554.200 pulsos, contados enteros. Es el caso para el que está el atado a la WiFi de `NetworkPicker`: sin él, Android debería mandar la conexión por los datos móviles, aunque eso no se ha probado (la app no tiene forma de desactivar el atado). Para entrar en esa red, `tools/wifi_qr.py` saca un QR en el PC.
+- **Sin probar:** con la VPN.
 - **Fuera de esta versión:** configurar la WiFi del generador desde la app (los `WIFI`), OTA y MQTT.
