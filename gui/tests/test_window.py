@@ -13,7 +13,7 @@ from PySide6.QtWidgets import QApplication, QLabel  # noqa: E402
 from ibgenp import style as st  # noqa: E402
 from ibgenp.app import MainWindow  # noqa: E402
 from ibgenp.link import TcpLink  # noqa: E402
-from ibgenp.profiles import BUILT_IN_PROFILES, ProfileBook, ProfileStore  # noqa: E402
+from ibgenp.profiles import BUILT_IN_PROFILES, Profile, ProfileBook, ProfileStore  # noqa: E402
 
 from fakes import FakeTcpGenerator, GeneratorModel  # noqa: E402
 
@@ -143,3 +143,15 @@ def test_the_update_dialog_holds_the_generator_and_explains_failures(window, tmp
     # The window let the generator go while it ran, and takes it again after.
     assert settle(app, lambda: w.state_pill.text() == "Conectado")
     dialog.close()
+
+
+def test_profiles_are_shared_both_ways(window):
+    app, w, model = window
+    model.put_profile("1000 12.5 30.0 0 0 Del móvil")
+    names = lambda: [r.profile.name for r in w.profiles._row_widgets()]
+    assert settle(app, lambda: "Del móvil" in names())
+    w.profiles._save(Profile("Del PC", 20.0, 50.0))
+    assert settle(app, lambda: "Del PC" in model.profiles)
+    # Deleted on the phone: it goes from here too.
+    model.put_profile(f"{10 ** 14} 12.5 30.0 0 1 Del móvil")
+    assert settle(app, lambda: "Del móvil" not in names())

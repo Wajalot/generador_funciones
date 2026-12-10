@@ -131,7 +131,7 @@ Con la app del móvil, **iBGenP**, se hace lo mismo con botones:
 - debajo, lo que lee la entrada;
 - luego los mandos: frecuencia, ciclo de trabajo, Marcha, Paro y ráfaga.
 
-En «Perfiles» guardas ajustes con nombre («caudal 5 L/min», «fuga», «1 litro») y los arrancas con un toque. La calculadora del caudalímetro te dice cuántos Hz son 5 L/min, o cuántos pulsos son 2 litros, para tu sensor. La app solo se conecta mientras la tienes en pantalla. Y con un pequeño programa en el PC se pueden encadenar pruebas solas.
+En «Perfiles» guardas ajustes con nombre («caudal 5 L/min», «fuga», «1 litro») y los arrancas con un toque. La calculadora del caudalímetro te dice cuántos Hz son 5 L/min, o cuántos pulsos son 2 litros, para tu sensor. Los perfiles son los mismos en el PC y en el móvil: los guarda el generador, y cada app los recoge al conectarse. La app solo se conecta mientras la tienes en pantalla. Y con un pequeño programa en el PC se pueden encadenar pruebas solas.
 
 ## ¿Hace falta el analizador lógico?
 

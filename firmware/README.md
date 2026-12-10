@@ -73,9 +73,12 @@ Texto plano, un comando por línea (`\n`; un `\r` delante se ignora) y una respu
 | `START` | `OK START` | Activa la salida (si ya estaba en marcha, sigue sin reiniciarla; si había una ráfaga, pasa a continua) |
 | `STOP` | `OK STOP` | Desactiva la salida (nivel bajo); cancela una ráfaga |
 | `BURST <n>` | `OK BURST <n>` | Exactamente n pulsos (1 a 4294967295) con la frecuencia y el duty actuales; luego, nivel bajo |
-| `STATUS` | `STATUS FREQ=.. DUTY=.. RUNNING=.. BITS=.. BURST=.. PULSES=.. MODE=.. REQUESTED=..` | Estado real: resolución de duty en bits, pulsos que le faltan a la ráfaga, pulsos que lleva (o que sacó la última), leídos del propio pin, modo de la salida (`STOPPED`, `CONTINUOUS` o `BURST`) y pulsos pedidos en la ráfaga actual o en la última. `BURST` ya vale 0 durante el último pulso, que a baja frecuencia dura mucho: si la ráfaga sigue, lo dice `MODE`. Los campos se leen por su nombre: los nuevos se añaden al final |
+| `STATUS` | `STATUS FREQ=.. DUTY=.. RUNNING=.. BITS=.. BURST=.. PULSES=.. MODE=.. REQUESTED=.. PREV=..` | Estado real: resolución de duty en bits, pulsos que le faltan a la ráfaga, pulsos que lleva (o que sacó la última), leídos del propio pin, modo de la salida (`STOPPED`, `CONTINUOUS` o `BURST`) y pulsos pedidos en la ráfaga actual o en la última. `BURST` ya vale 0 durante el último pulso, que a baja frecuencia dura mucho: si la ráfaga sigue, lo dice `MODE`. Los campos se leen por su nombre: los nuevos se añaden al final. `PREV` es la revisión de los perfiles guardados |
 | `COUNT` | `COUNT TOTAL=.. FREQ=.. DUTY=.. LEVEL=..` | Contador de GPIO35: flancos de subida desde el último borrado, frecuencia medida (0 sin señal), duty (`-` si no se mide) y nivel de la entrada |
 | `COUNT CLEAR` | `OK COUNT CLEAR` | Pone el total a 0 |
+| `PROFILE INFO` | `PROFILE INFO COUNT=.. REV=.. MAX=..` | Cuántos perfiles guarda la placa (contando las marcas de borrado), su revisión y los huecos que hay |
+| `PROFILE GET <i>` | `PROFILE ITEM <i> <campos>` | El perfil `i`, de 0 a `COUNT`−1 |
+| `PROFILE PUT <campos>` | `OK PROFILE STORED` o `OK PROFILE KEPT` | Guarda un perfil si su cambio es más reciente que el que haya con ese nombre; si no, se queda el de la placa. `ERR FULL PROFILE` sin sitio, `ERR BUSY PROFILE` durante una ráfaga (escribe en la flash) |
 | `WIFI` o `WIFI STATUS` | `WIFI STA=.. IP=.. RSSI=.. AP=.. APIP=.. APSTATIONS=.. PORT=.. CLIENTS=.. MAC=.. APSSID=.. OTA=.. BSSID=.. CH=.. DROPS=.. DROPREASON=.. DROPAGO=.. DOWNTIME=.. FAILS=.. FAILREASON=.. SSID=..` | Estado de la WiFi (ver la sección WiFi). `OTA`: el servicio de actualizaciones (`ON`, `NOKEY` sin clave, `BUSY` durante una ráfaga, `OFF` sin radio). `BSSID` y `CH`: el punto de acceso y el canal de la red del laboratorio. Desde el arranque: `DROPS`, las veces que se perdió una conexión que funcionaba, con el motivo de la última según el driver (`DROPREASON`, el código 802.11 de `wifi_err_reason_t`), hace cuántos segundos (`DROPAGO`) y cuántos milisegundos tardó en volver a tener IP (`DOWNTIME`); `FAILS`, los intentos de entrar que fallaron, con el motivo del último (`FAILREASON`). `-` si no hay dato. `SSID` va al final porque puede llevar espacios; `OTA` y los campos de después llegaron más tarde y van justo antes |
 | `WIFI SSID <nombre>` | `OK WIFI SSID` | Guarda la red del laboratorio: todo lo que va tras el espacio, espacios incluidos (1–32 bytes) |
 | `WIFI PASS [<clave>]` | `OK WIFI PASS` | Guarda su clave: de 8 a 63 caracteres, 64 hexadecimales, o nada para una red abierta |
@@ -92,6 +95,12 @@ Texto plano, un comando por línea (`\n`; un `\r` delante se ignora) y una respu
 | (quinto cliente TCP a la vez) | `ERR FULL` | Y se cierra la conexión |
 
 **Al abrir el puerto, DTR y RTS en alto** (es lo que hace pyserial por defecto). El CH340 maneja con ellas el circuito de autorreinicio (EN y GPIO0): con las dos en alto no pasa nada, pero bajarlas una a una tras abrir, como hacían antes los scripts, reiniciaba la placa en cada apertura y una vez la dejó en modo descarga, muda. Con ellas en alto, abrir y cerrar el puerto no toca el generador: lo tendrá que respetar también la GUI.
+
+**Perfiles compartidos.** La placa no los ejecuta: los guarda para que el PC y el móvil tengan los mismos
+(`lib/ProfileList`, la lógica; `lib/ProfileService`, la NVS). Los `<campos>` son `<modificado> <hz> <duty> <pulsos>
+<borrado> <nombre>`: la hora del cambio en ms desde 1970, según el aparato que lo hizo; 0 pulsos es continua;
+`borrado` a 1 es la marca de un perfil borrado, que evita que otro aparato lo resucite; el nombre es todo lo que
+sigue, de 1 a 64 bytes en UTF-8. Hay 48 huecos; si se llenan, una marca de borrado, la más antigua, deja el suyo.
 
 ## Ráfagas: cómo salen exactas
 

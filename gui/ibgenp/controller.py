@@ -17,7 +17,7 @@ from typing import Callable
 
 from . import protocol as p
 from .link import Link, SerialLink, TcpLink
-from .profiles import Profile
+from .profiles import Profile, ProfileBook, from_item, to_item
 from .protocol import CounterStatus, FirmwareVersion, OutputStatus, ProtocolError, WifiStatus
 from .texts import DEFAULT_SERIAL, Target, explain_error, explain_link_failure, host_for
 
@@ -78,7 +78,8 @@ class Controller:
                  on_snapshot: Callable[[Snapshot], None],
                  on_message: Callable[[str], None],
                  link_factory: Callable[[Place], Link] = make_link,
-                 poll_s: float = POLL_S, retry_s: float = RETRY_S, wifi_every_s: float = WIFI_EVERY_S):
+                 poll_s: float = POLL_S, retry_s: float = RETRY_S, wifi_every_s: float = WIFI_EVERY_S,
+                 book: ProfileBook | None = None, on_profiles: Callable[[], None] = lambda: None):
         self._on_snapshot = on_snapshot
         self._on_message = on_message
         self._link_factory = link_factory
@@ -94,6 +95,10 @@ class Controller:
         self._held: str | None = None
         self._actions: deque[tuple[str, ...]] = deque()
         self._link: Link | None = None
+        self._book = book
+        self._on_profiles = on_profiles
+        self._synced_rev: int | None = None   # None: the profiles have to be shared again
+        self._full_told = False
         self._thread: threading.Thread | None = None
         self.snapshot = Snapshot(where=place.where, via_usb=place.target is Target.USB)
 
@@ -151,6 +156,12 @@ class Controller:
             return
         with self._cv:
             self._actions.append(tuple(commands))
+            self._wake()
+
+    def sync_profiles(self) -> None:
+        """The person saved or deleted a profile: share it as soon as possible."""
+        with self._cv:
+            self._synced_rev = None
             self._wake()
 
     def set_frequency(self, hz: float) -> None:
@@ -293,6 +304,7 @@ class Controller:
         if self._interrupted():     # the place changed while connecting
             self._close_link()
             return False
+        self._synced_rev = None
         self._publish(phase=Phase.CONNECTED, version=version)
         return True
 
@@ -314,6 +326,36 @@ class Controller:
             if p.parse_error(reply) is None:
                 changes["wifi"] = p.parse_wifi(reply)
         self._publish(**changes)
+        # Not during a burst: the board does not write its flash then.
+        if (self._book is not None and output.profiles_rev is not None
+                and output.profiles_rev != self._synced_rev and output.mode is not p.OutputMode.BURST):
+            self._share_profiles(output.profiles_rev)
+
+    def _share_profiles(self, rev: int) -> None:
+        # Marked first: a save while this runs sets it back to None.
+        self._synced_rev = rev
+        count = p.parse_profile_count(self._link.request(p.PROFILE_INFO))
+        board = [from_item(p.parse_profile_item(self._link.request(p.profile_get(i))))
+                 for i in range(count)]
+        try:
+            push, changed = self._book.sync(board)
+        except OSError as e:       # the file on the PC: not the generator's fault
+            self._on_message(f"No se pudieron guardar los perfiles: {e}")
+            return
+        if changed:
+            self._on_profiles()
+        for profile in push:
+            error = p.parse_error(self._link.request(p.profile_put(to_item(profile))))
+            if error is None:
+                continue
+            if error.code == "BUSY":
+                self._synced_rev = None
+            elif error.code != "FULL":
+                self._on_message(explain_error(error))
+            elif not self._full_told:
+                self._full_told = True
+                self._on_message("La placa no tiene sitio para más perfiles: borra alguno para compartir los nuevos.")
+            return
 
     def _do(self, commands: tuple[str, ...]) -> None:
         try:

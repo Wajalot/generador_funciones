@@ -1,5 +1,7 @@
+import pytest
+
 from ibgenp import profiles as pr
-from ibgenp.profiles import BUILT_IN_PROFILES, Profile, ProfileStore
+from ibgenp.profiles import BUILT_IN_PROFILES, Profile, ProfileBook, ProfileStore, merge
 from ibgenp.protocol import MAX_BURST_PULSES
 
 
@@ -86,3 +88,36 @@ def test_the_book_keeps_built_in_ones_safe(tmp_path):
     assert ProfileBook(book.store).user == book.user  # and stored
     book.delete("Mío")
     assert ProfileBook(book.store).user == []
+
+
+def test_merge_the_newest_change_wins():
+    local = [Profile("a", 1.0, 50.0, modified=5), Profile("b", 2.0, 50.0, modified=1),
+             Profile("solo mío", 3.0, 50.0), Profile("borrado", 4.0, 50.0, modified=9, deleted=True),
+             Profile("nunca subido", 4.0, 50.0, modified=9, deleted=True)]
+    board = [Profile("a", 10.0, 50.0, modified=4), Profile("b", 20.0, 50.0, modified=2),
+             Profile("borrado", 4.0, 50.0, modified=3), Profile("del móvil", 5.0, 50.0, 7, modified=1)]
+    merged, push = merge(local, board)
+    got = {p.name: p for p in merged}
+    assert got["a"].frequency_hz == 1.0 and got["b"].frequency_hz == 20.0
+    assert got["borrado"].deleted and got["del móvil"].pulses == 7
+    assert [p.name for p in push] == ["a", "solo mío", "borrado"]
+
+
+def test_merge_a_tie_goes_to_the_board():
+    merged, push = merge([Profile("a", 1.0, 50.0)], [Profile("a", 2.0, 50.0)])
+    assert merged[0].frequency_hz == 2.0 and push == []
+
+
+def test_a_deleted_profile_stays_as_a_mark(tmp_path):
+    book = ProfileBook(ProfileStore(tmp_path / "p.json"), clock_ms=lambda: 100)
+    book.save(Profile(" Mío ", 5.0, 50.0))
+    book.delete("Mío")
+    assert book.user == []
+    again = ProfileBook(ProfileStore(tmp_path / "p.json"))
+    assert again.entries[0].deleted and again.entries[0].modified == 101
+
+
+def test_names_too_long_for_the_board(tmp_path):
+    book = ProfileBook(ProfileStore(tmp_path / "p.json"))
+    with pytest.raises(ValueError):
+        book.save(Profile("ñ" * 33, 5.0, 50.0))

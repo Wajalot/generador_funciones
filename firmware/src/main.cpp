@@ -4,6 +4,7 @@
 #include "CommandServer.h"
 #include "LineAssembler.h"
 #include "OtaService.h"
+#include "ProfileService.h"
 #include "PulseCounter.h"
 #include "PulseGenerator.h"
 #include "SerialProtocol.h"
@@ -47,6 +48,7 @@ WifiLink wifi;
 CommandServer server(kCommandPort, kMaxLineLength, handleLine);
 LineAssembler usbLines(kMaxLineLength);
 StatusDisplay display(kDisplayPins);
+ProfileService profiles;
 OtaService ota(kOtaPort, [] { generator.stop(); }, showUpdate);
 
 OutputState outputState(const PulseGenerator::BurstProgress& burst) {
@@ -100,11 +102,48 @@ void printStatus(Print& out) {
     const char* mode = state == OutputState::Burst     ? "BURST"
                      : state == OutputState::Running   ? "CONTINUOUS"
                                                        : "STOPPED";
-    out.printf("STATUS FREQ=%.4f DUTY=%.3f RUNNING=%d BITS=%u BURST=%llu PULSES=%llu MODE=%s REQUESTED=%llu\n",
+    out.printf("STATUS FREQ=%.4f DUTY=%.3f RUNNING=%d BITS=%u BURST=%llu PULSES=%llu MODE=%s REQUESTED=%llu PREV=%lu\n",
                   generator.frequencyHz(), generator.dutyPercent(), generator.running() ? 1 : 0,
                   generator.dutyBits(), static_cast<unsigned long long>(burst.remaining()),
                   static_cast<unsigned long long>(burst.emitted), mode,
-                  static_cast<unsigned long long>(burst.requested));
+                  static_cast<unsigned long long>(burst.requested),
+                  static_cast<unsigned long>(profiles.revision()));
+}
+
+void handleProfile(const Command& cmd, Print& out) {
+    const ProfileList& list = profiles.list();
+    if (cmd.verb == CommandVerb::ProfileInfo) {
+        if (!cmd.argValid) {
+            out.print("ERR BADARGS PROFILE\n");
+            return;
+        }
+        out.printf("PROFILE INFO COUNT=%u REV=%lu MAX=%u\n", static_cast<unsigned>(list.size()),
+                   static_cast<unsigned long>(profiles.revision()), static_cast<unsigned>(kMaxProfiles));
+        return;
+    }
+    if (cmd.verb == CommandVerb::ProfileGet) {
+        const std::size_t i = static_cast<std::size_t>(cmd.numericArg);
+        if (!cmd.argValid || i >= list.size()) {
+            out.print("ERR BADARGS PROFILE\n");
+            return;
+        }
+        out.printf("PROFILE ITEM %u %s\n", static_cast<unsigned>(i), formatProfile(list.at(i)).c_str());
+        return;
+    }
+    if (!cmd.argValid) {
+        out.print("ERR BADARGS PROFILE\n");
+        return;
+    }
+    if (generator.burstActive()) {  // a flash write, as with the WIFI settings
+        out.print("ERR BUSY PROFILE\n");
+        return;
+    }
+    switch (profiles.put(cmd.profile)) {
+        case ProfileService::Put::Stored: out.print("OK PROFILE STORED\n"); break;
+        case ProfileService::Put::Kept: out.print("OK PROFILE KEPT\n"); break;
+        case ProfileService::Put::Full: out.print("ERR FULL PROFILE\n"); break;
+        case ProfileService::Put::FlashError: out.print("ERR HW PROFILE\n"); break;
+    }
 }
 
 void printCount(Print& out) {
@@ -279,6 +318,12 @@ void handleCommand(const Command& cmd, Print& out) {
             handleWifi(cmd, out);
             break;
 
+        case CommandVerb::ProfileInfo:
+        case CommandVerb::ProfileGet:
+        case CommandVerb::ProfilePut:
+            handleProfile(cmd, out);
+            break;
+
         case CommandVerb::Unknown:
         default:
             out.printf("ERR UNKNOWN %s\n", cmd.rawVerb.c_str());
@@ -305,6 +350,7 @@ void setup() {
         Serial.print("ERR INIT DISPLAY\n");
     }
     wifi.begin();
+    profiles.begin();
     ota.begin(wifi.otaPassword());
 }
 

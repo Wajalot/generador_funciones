@@ -5,12 +5,16 @@ can be copied between the two."""
 from __future__ import annotations
 
 import json
+import math
 import os
-from dataclasses import dataclass, replace
+import threading
+import time
+from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from . import formatting as fmt
-from .protocol import MAX_BURST_PULSES, MAX_FREQUENCY_HZ, MIN_FREQUENCY_HZ
+from .protocol import (MAX_BURST_PULSES, MAX_FREQUENCY_HZ, MAX_PROFILE_NAME_BYTES, MIN_FREQUENCY_HZ,
+                       ProfileItem)
 
 # Flow meters such as the YF-S201 give a frequency proportional to the flow:
 # f = K · Q, with K in Hz per L/min (7.5 for the YF-S201, from its datasheet).
@@ -54,13 +58,17 @@ def check_setting(frequency_hz: float, duty_percent: float, pulses: int | None) 
 @dataclass(frozen=True)
 class Profile:
     """A saved setting: frequency, duty and either a continuous output (pulses
-    None) or a burst of `pulses`. They live on the PC; the generator only
-    receives the commands."""
+    None) or a burst of `pulses`. The user's ones are shared between the PC
+    and the phone through the board, which only keeps them."""
     name: str
     frequency_hz: float
     duty_percent: float
     pulses: int | None = None
     built_in: bool = False
+    # For the sharing: when it last changed (ms since 1970; 0, before there
+    # was sharing) and whether it is just the mark of a deleted one.
+    modified: int = field(default=0, compare=False)
+    deleted: bool = False
 
     def description(self) -> str:
         """"7,50000 Hz · 50,00 % · continua" or "450 pulsos a 75,0000 Hz · 50,00 % · 6 s"."""
@@ -95,6 +103,10 @@ def encode(profiles: list[Profile] | tuple[Profile, ...]) -> str:
         item = {"name": p.name, "frequencyHz": p.frequency_hz, "dutyPercent": p.duty_percent}
         if p.pulses is not None:
             item["pulses"] = p.pulses
+        if p.modified:
+            item["modified"] = p.modified
+        if p.deleted:
+            item["deleted"] = True
         out.append(item)
     return json.dumps(out, ensure_ascii=False, indent=1)
 
@@ -118,6 +130,8 @@ def decode(text: str | None) -> list[Profile]:
                 frequency_hz=float(item["frequencyHz"]),
                 duty_percent=float(item["dutyPercent"]),
                 pulses=None if pulses is None else int(pulses),
+                modified=int(item.get("modified", 0)),
+                deleted=item.get("deleted") is True,
             ))
         except (KeyError, TypeError, ValueError, AttributeError):
             continue
@@ -148,28 +162,97 @@ class ProfileStore:
         tmp.replace(self.path)   # never a half-written file
 
 
-class ProfileBook:
-    """The profiles the window shows: the built-in ones and the user's, kept in a store."""
+def to_item(p: Profile) -> ProfileItem:
+    return ProfileItem(p.modified, p.frequency_hz, p.duty_percent, p.pulses or 0, p.deleted, p.name)
 
-    def __init__(self, store: ProfileStore):
+
+def from_item(item: ProfileItem) -> Profile:
+    return Profile(item.name, item.frequency_hz, item.duty_percent, item.pulses or None,
+                   modified=item.modified, deleted=item.deleted)
+
+
+def _fits_the_board(p: Profile) -> bool:
+    return (len(p.name.encode("utf-8")) <= MAX_PROFILE_NAME_BYTES and p.name.isprintable()
+            and math.isfinite(p.frequency_hz) and math.isfinite(p.duty_percent)
+            and 0 <= (p.pulses or 0) <= MAX_BURST_PULSES)
+
+
+def merge(local: list[Profile], board: list[Profile]) -> tuple[list[Profile], list[Profile]]:
+    """The newest change of each name wins; on a tie, the board's, so that every
+    app ends up with the same. Returns the merged list and what the board lacks."""
+    built_in = {b.name for b in BUILT_IN_PROFILES}
+    merged = {p.name: p for p in local}
+    theirs = {p.name: p for p in board
+              if p.name not in built_in and math.isfinite(p.duty_percent)
+              and math.isfinite(p.frequency_hz) and p.frequency_hz > 0}
+    for name, other in theirs.items():
+        mine = merged.get(name)
+        if mine is None or other.modified >= mine.modified:
+            merged[name] = other
+    push = []
+    for p in merged.values():
+        other = theirs.get(p.name)
+        # A mark of something the board never had is of no use to anybody.
+        newer = not p.deleted if other is None else p.modified > other.modified
+        if newer and _fits_the_board(p):
+            push.append(p)
+    return list(merged.values()), push
+
+
+class ProfileBook:
+    """The profiles the window shows: the built-in ones and the user's, kept in
+    a store. Deleted ones stay as marks, for the sharing. The window and the
+    worker that shares them both use it, hence the lock."""
+
+    def __init__(self, store: ProfileStore, clock_ms=lambda: int(time.time() * 1000)):
         self.store = store
-        self.user: list[Profile] = store.load()
+        self._clock_ms = clock_ms
+        self._lock = threading.Lock()
+        self.entries: list[Profile] = store.load()
+
+    @property
+    def user(self) -> list[Profile]:
+        # By name: the same order on the PC and on the phone.
+        return sorted((p for p in self.entries if not p.deleted), key=lambda p: (p.name.casefold(), p.name))
 
     @property
     def all(self) -> list[Profile]:
         return list(BUILT_IN_PROFILES) + self.user
 
+    def _stamp(self, name: str) -> int:
+        # Later than what it replaces, even if the other device's clock runs ahead.
+        before = [p.modified for p in self.entries if p.name == name]
+        return max([self._clock_ms()] + [m + 1 for m in before])
+
+    def _keep(self, entries: list[Profile]) -> None:
+        self.store.save(entries)
+        self.entries = entries
+
     def save(self, profile: Profile) -> str:
         """Saves `profile`, replacing a profile of the user with the same name.
         Returns what to tell the person; ValueError if it cannot be saved."""
-        if any(b.name == profile.name for b in BUILT_IN_PROFILES):
+        name = profile.name.strip()
+        if any(b.name == name for b in BUILT_IN_PROFILES):
             raise ValueError("Ya hay un perfil de serie con ese nombre: elige otro.")
-        user = [u for u in self.user if u.name != profile.name] + [replace(profile, built_in=False)]
-        self.store.save(user)
-        self.user = user
-        return f"Perfil «{profile.name}» guardado."
+        if len(name.encode("utf-8")) > MAX_PROFILE_NAME_BYTES or not name.isprintable():
+            raise ValueError("Ese nombre es demasiado largo: acórtalo.")
+        with self._lock:
+            new = replace(profile, name=name, built_in=False, deleted=False, modified=self._stamp(name))
+            self._keep([u for u in self.entries if u.name != name] + [new])
+        return f"Perfil «{name}» guardado."
 
     def delete(self, name: str) -> None:
-        user = [u for u in self.user if u.name != name]
-        self.store.save(user)
-        self.user = user
+        with self._lock:
+            stamp = self._stamp(name)
+            self._keep([replace(u, deleted=True, modified=stamp) if u.name == name else u
+                        for u in self.entries])
+
+    def sync(self, board: list[Profile]) -> tuple[list[Profile], bool]:
+        """Merges what the board has. Returns what to send to it, and whether
+        what the person sees has changed."""
+        with self._lock:
+            before = self.user
+            entries, push = merge(self.entries, board)
+            if [(p, p.modified) for p in entries] != [(p, p.modified) for p in self.entries]:
+                self._keep(entries)
+            return push, self.user != before

@@ -122,14 +122,33 @@ class GeneratorModel:
         self.total = 0
         self.log: list[str] = []
         self.hang_up_on_status = 0     # how many STATUS to answer by hanging up
+        self.profiles: dict[str, tuple[int, str]] = {}   # name -> (modified, the fields)
+        self.profiles_rev = 0
 
     def status(self) -> str:
         remaining = self.requested - self.emitted if self.mode == "BURST" else 0
         return (f"STATUS FREQ={self.freq:.4f} DUTY={self.duty:.3f} "
                 f"RUNNING={0 if self.mode == 'STOPPED' else 1} BITS=16 BURST={remaining} "
-                f"PULSES={self.emitted} MODE={self.mode} REQUESTED={self.requested}")
+                f"PULSES={self.emitted} MODE={self.mode} REQUESTED={self.requested} "
+                f"PREV={self.profiles_rev}")
+
+    def put_profile(self, fields: str) -> str:
+        parts = fields.split(" ", 5)
+        modified, name = int(parts[0]), parts[5]
+        if name in self.profiles and modified <= self.profiles[name][0]:
+            return "OK PROFILE KEPT"
+        self.profiles[name] = (modified, fields)
+        self.profiles_rev += 1
+        return "OK PROFILE STORED"
 
     def __call__(self, line: str) -> str | None:
+        if line == "PROFILE INFO":
+            return f"PROFILE INFO COUNT={len(self.profiles)} REV={self.profiles_rev} MAX=48"
+        if line.startswith("PROFILE GET "):
+            index = int(line.split()[2])
+            return f"PROFILE ITEM {index} {list(self.profiles.values())[index][1]}"
+        if line.startswith("PROFILE PUT "):
+            return self.put_profile(line[len("PROFILE PUT "):])
         verb, _, arg = line.partition(" ")
         if line == "PING":
             return "PONG"

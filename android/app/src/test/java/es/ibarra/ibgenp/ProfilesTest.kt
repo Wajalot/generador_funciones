@@ -61,4 +61,34 @@ class ProfilesTest {
         val json = """[{"name":"Bueno","frequencyHz":5,"dutyPercent":50},{"name":"Roto"}]"""
         assertEquals(listOf(Profile("Bueno", 5.0, 50.0)), ProfileCodec.decode(json))
     }
+
+    @Test
+    fun theNewestChangeWins() {
+        val local = listOf(
+            Profile("a", 1.0, 50.0, modified = 5), Profile("b", 2.0, 50.0, modified = 1),
+            Profile("solo mío", 3.0, 50.0), Profile("borrado", 4.0, 50.0, modified = 9, deleted = true),
+            Profile("nunca subido", 4.0, 50.0, modified = 9, deleted = true),
+        )
+        val board = listOf(
+            Profile("a", 10.0, 50.0, modified = 4), Profile("b", 20.0, 50.0, modified = 2),
+            Profile("borrado", 4.0, 50.0, modified = 3), Profile("del PC", 5.0, 50.0, 7, modified = 1),
+        )
+        val merge = mergeProfiles(local, board)
+        val got = merge.entries.associateBy { it.name }
+        assertEquals(1.0, got.getValue("a").frequencyHz, 0.0)
+        assertEquals(20.0, got.getValue("b").frequencyHz, 0.0)
+        assertTrue(got.getValue("borrado").deleted)
+        assertEquals(7L, got.getValue("del PC").pulses)
+        assertEquals(listOf("a", "solo mío", "borrado"), merge.push.map { it.name })
+        assertEquals(10L, stampFor(local, "borrado", 2))
+        assertEquals(merge.entries, ProfileCodec.decode(ProfileCodec.encode(merge.entries)))
+    }
+
+    @Test
+    fun profileLines() {
+        val p = Profile("Riego · zona 2", 0.1, 33.3, 450, modified = 1765360000000)
+        val line = Commands.profilePut(p.toItem())
+        assertEquals("PROFILE PUT 1765360000000 0.1 33.3 450 0 Riego · zona 2", line)
+        assertEquals(p, parseProfileItem(line.replace("PROFILE PUT", "PROFILE ITEM 0")).toProfile())
+    }
 }

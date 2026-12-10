@@ -26,6 +26,7 @@ PANEL_WIDTH = 400
 class ProfileRow(QFrame):
     def __init__(self, profile: Profile, on_start: Callable, on_delete: Callable):
         super().__init__()
+        self.profile = profile
         self.setObjectName("row")
         self.setStyleSheet(f"#row {{ background-color: {st.SURFACE}; border: 1px solid {st.LINE}; "
                            f"border-radius: 10px; }} #row QLabel {{ background: transparent; }}")
@@ -240,6 +241,7 @@ class ProfilesPanel(QFrame):
     start_requested = Signal(object)    # Profile
     message = Signal(str)
     closed = Signal()
+    changed = Signal()                  # the person saved or deleted one
 
     def __init__(self, book: ProfileBook, current_output: Callable[[], OutputStatus | None]):
         super().__init__()
@@ -285,7 +287,7 @@ class ProfilesPanel(QFrame):
         col.addLayout(self.rows)
         col.addStretch()
         path = str(book.store.path).replace(str(Path.home()), "~", 1)
-        where = QLabel(f"Tus perfiles se guardan en {path}")
+        where = QLabel(f"Tus perfiles se comparten con el móvil a través de la placa. Copia en {path}")
         where.setWordWrap(True)
         where.setTextInteractionFlags(Qt.TextSelectableByMouse)
         where.setStyleSheet(f"color: {st.DIM}; font-size: 8.5pt;")
@@ -296,6 +298,10 @@ class ProfilesPanel(QFrame):
         scroll.setWidget(body)
         scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         outer.addWidget(scroll, 1)
+        self._fill()
+
+    def refresh(self) -> None:
+        """The profiles changed from outside: the phone's, through the board."""
         self._fill()
 
     def set_active(self, active: bool) -> None:
@@ -338,10 +344,11 @@ class ProfilesPanel(QFrame):
             return
         self._close_editor()
         self._fill()
+        self.changed.emit()
 
     def _delete(self, profile: Profile) -> None:
         answer = QMessageBox.question(self, "Borrar perfil",
-                                      f"¿Borrar «{profile.name}»?\n\nSe borra de este PC. No se puede deshacer.")
+                                      f"¿Borrar «{profile.name}»?\n\nSe borra también del móvil. No se puede deshacer.")
         if answer != QMessageBox.Yes:
             return
         try:
@@ -350,3 +357,4 @@ class ProfilesPanel(QFrame):
             self.message.emit(f"No se pudo borrar el perfil: {e}")
             return
         self._fill()
+        self.changed.emit()

@@ -9,7 +9,8 @@ App Android nativa (Kotlin + Jetpack Compose) para manejar el generador desde el
   - debajo, lo que mide el contador en GPIO35: frecuencia, ciclo de trabajo, total de pulsos y el botón para poner el total a cero;
   - los mandos: frecuencia, ciclo de trabajo, Marcha, Paro y una ráfaga de N pulsos, con lo que va a durar.
 - **Perfiles:**
-  - ajustes guardados en el móvil: continuos o de ráfaga. «Arrancar» detiene la salida y la vuelve a poner en marcha con el perfil;
+  - compartidos con el PC a través de la placa (como se cuenta en `gui/README.md`); copia en el móvil;
+  - continuos o de ráfaga. «Arrancar» detiene la salida y la vuelve a poner en marcha con el perfil;
   - vienen de serie los del YF-S201: 1, 10 y 30 L/min, y 1 litro (450 pulsos a 10 L/min). También una prueba a 1 kHz;
   - al crear uno, una calculadora de caudalímetro pasa de L/min a Hz y de litros a pulsos con el factor K del sensor. K vale 7,5 Hz por L/min en el YF-S201, según su hoja de datos; se puede cambiar por el calibrado.
 - **Conexión:** dónde buscar el generador. Puede ser la red del laboratorio (10.50.0.11, también desde fuera con la VPN), la red propia del generador (`generador-4238`, 192.168.4.1) u otra IP.

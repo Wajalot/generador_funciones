@@ -53,12 +53,19 @@ class GeneratorViewModel(app: Application) : AndroidViewModel(app) {
     private val picker = NetworkPicker(app)
     private val client = LineClient(picker::openSocket)
 
+    // Every profile of the user, the marks of the deleted ones included.
+    private var entries = ProfileCodec.decode(prefs.getString(KEY_PROFILES, null))
+
+    // The board's revision of the profiles already shared; null: share again.
+    @Volatile private var syncedRev: Long? = null
+    private var toldFull = false
+
     private val _state = MutableStateFlow(
         UiState(
             target = runCatching { Target.valueOf(prefs.getString(KEY_TARGET, null) ?: "") }
                 .getOrDefault(Target.LAB),
             otherHost = prefs.getString(KEY_OTHER_HOST, "") ?: "",
-            profiles = BUILT_IN_PROFILES + ProfileCodec.decode(prefs.getString(KEY_PROFILES, null)),
+            profiles = BUILT_IN_PROFILES + visibleProfiles(entries),
         )
     )
     val state: StateFlow<UiState> = _state
@@ -103,6 +110,7 @@ class GeneratorViewModel(app: Application) : AndroidViewModel(app) {
                     try {
                         if (host.isEmpty()) throw IOException("sin dirección")
                         client.connect(host, GENERATOR_PORT)
+                        syncedRev = null
                         currentCoroutineContext().ensureActive()
                         _state.update { it.copy(link = Link.Connected(host)) }
                     } catch (e: Exception) {
@@ -119,6 +127,9 @@ class GeneratorViewModel(app: Application) : AndroidViewModel(app) {
                     val counter = parseCount(client.request(Commands.COUNT))
                     currentCoroutineContext().ensureActive()
                     _state.update { it.copy(output = output, counter = counter) }
+                    // Not during a burst: the board does not write its flash then.
+                    val rev = output.profilesRev
+                    if (rev != null && rev != syncedRev && output.mode != OutputMode.BURST) shareProfiles(rev)
                     retryAtOnce = true
                 } catch (e: Exception) {
                     if (e is CancellationException) throw e
@@ -190,26 +201,60 @@ class GeneratorViewModel(app: Application) : AndroidViewModel(app) {
         send(Commands.STOP, Commands.frequency(p.frequencyHz), Commands.duty(p.dutyPercent), run)
     }
 
-    /** Saves [p], replacing a profile of the user with the same name. */
-    fun saveProfile(p: Profile) {
-        if (BUILT_IN_PROFILES.any { it.name == p.name }) {
-            notify("Ya hay un perfil de serie con ese nombre: elige otro.")
+    private fun shareProfiles(rev: Long) {
+        // Marked first: a save while this runs sets it back to null.
+        syncedRev = rev
+        val count = parseProfileCount(client.request(Commands.PROFILE_INFO))
+        val board = (0 until count).map { parseProfileItem(client.request(Commands.profileGet(it))).toProfile() }
+        val push = synchronized(this) {
+            val merge = mergeProfiles(entries, board)
+            if (merge.entries != entries) storeProfiles(merge.entries)
+            merge.push
+        }
+        for (p in push) {
+            val error = parseError(client.request(Commands.profilePut(p.toItem()))) ?: continue
+            when (error.code) {
+                "BUSY" -> syncedRev = null
+                "FULL" -> if (!toldFull) {
+                    toldFull = true
+                    notify("La placa no tiene sitio para más perfiles: borra alguno para compartir los nuevos.")
+                }
+                else -> notify(explainError(error))
+            }
             return
         }
-        storeProfiles(userProfiles().filterNot { it.name == p.name } + p)
-        notify("Perfil «${p.name}» guardado.")
+    }
+
+    /** Saves [p], replacing a profile of the user with the same name. */
+    fun saveProfile(p: Profile) {
+        val name = p.name.trim()
+        nameProblem(name)?.let { notify(it); return }
+        synchronized(this) {
+            val new = p.copy(name = name, modified = stampFor(entries, name, System.currentTimeMillis()))
+            storeProfiles(entries.filterNot { it.name == name } + new)
+        }
+        shareSoon()
+        notify("Perfil «$name» guardado.")
     }
 
     fun deleteProfile(p: Profile) {
         if (p.builtIn) return
-        storeProfiles(userProfiles().filterNot { it.name == p.name })
+        synchronized(this) {
+            val stamp = stampFor(entries, p.name, System.currentTimeMillis())
+            storeProfiles(entries.map { if (it.name == p.name) it.copy(deleted = true, modified = stamp) else it })
+        }
+        shareSoon()
     }
 
-    private fun userProfiles() = _state.value.profiles.filterNot { it.builtIn }
+    private fun shareSoon() {
+        syncedRev = null
+        wake.trySend(Unit)
+    }
 
-    private fun storeProfiles(user: List<Profile>) {
-        prefs.edit().putString(KEY_PROFILES, ProfileCodec.encode(user)).apply()
-        _state.update { it.copy(profiles = BUILT_IN_PROFILES + user) }
+    private fun storeProfiles(all: List<Profile>) {
+        entries = all
+        prefs.edit().putString(KEY_PROFILES, ProfileCodec.encode(all)).apply()
+        _state.update { it.copy(profiles = BUILT_IN_PROFILES + visibleProfiles(all)) }
     }
 
     /** Looks for the generator somewhere else; the loop reconnects at once. */

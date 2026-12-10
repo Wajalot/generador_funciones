@@ -3,6 +3,8 @@
 #include <cstddef>
 #include <string>
 
+#include "ProfileList.h"
+
 // Text line protocol for controlling the pulse generator over serial.
 // One command per line, verb first, arguments space-separated:
 //
@@ -25,7 +27,7 @@
 //                            BURST=<pulses still to go, 0 if none> PULSES=<pulses emitted by the
 //                            current or last burst, read back from the output pin>
 //                            MODE=<STOPPED|CONTINUOUS|BURST> REQUESTED=<pulses asked for in the
-//                            current or last burst, 0 if none yet>
+//                            current or last burst, 0 if none yet> PREV=<profiles revision>
 //                            (BURST is already 0 during the last pulse of a burst, which can be
 //                            long at low frequencies: MODE says whether it is still running.
 //                            Read the fields by name: new ones are added at the end)
@@ -47,6 +49,15 @@
 //   WIFI FORGET           -> OK WIFI FORGET   (drops the stored network; the fallback stays)
 //                            The settings are kept in flash (NVS) and used at power-up.
 //
+//   PROFILE INFO          -> PROFILE INFO COUNT=<n> REV=<revision> MAX=<slots>
+//   PROFILE GET <i>       -> PROFILE ITEM <i> <fields>   (i = 0 .. COUNT-1)
+//   PROFILE PUT <fields>  -> OK PROFILE STORED, or OK PROFILE KEPT if the one stored with
+//                            that name is as new or newer; ERR FULL PROFILE with no room.
+//                            <fields>: <modified ms> <hz> <duty> <pulses, 0 continuous>
+//                            <deleted 0|1> <name> (the name is everything after the single
+//                            space, 1-64 bytes). See ProfileList: the apps share their
+//                            profiles through the board. REV is also PREV in STATUS.
+//
 // Replies carry the values the hardware really produces after quantization,
 // which can differ slightly from the requested ones.
 //
@@ -54,7 +65,7 @@
 // Bad arguments  -> ERR BADARGS <verb>
 // Line too long  -> ERR TOOLONG   (over kMaxLineLength characters; the line is dropped)
 // Not now        -> ERR BUSY <verb>   (FREQ or DUTY during a burst, and the WIFI settings,
-//                                       which write to flash; sent by the firmware, which
+//                                       and PROFILE PUT, which write to flash; sent by the firmware, which
 //                                       knows the state; the parser does not)
 // Hardware       -> ERR HW <verb>     (START or BURST: the LEDC did not load the duty in
 //                                       time; never seen. The output runs anyway, maybe
@@ -84,6 +95,9 @@ enum class CommandVerb {
     WifiForget,
     WifiOtaPassword,  // WIFI OTAPASS [<key>]: the key of the updates over WiFi (OTA)
     Version,          // VERSION: which firmware is running
+    ProfileInfo,
+    ProfileGet,       // numericArg: the index
+    ProfilePut,       // profile
 };
 
 // Longest command line accepted, without the newline.
@@ -95,7 +109,11 @@ struct Command {
     double numericArg = 0.0;
     bool argValid = false; // true if the arguments were valid (numeric or word)
     std::string textArg;   // WIFI SSID / PASS / APPASS / OTAPASS: the text, spaces included
+    StoredProfile profile; // PROFILE PUT
 };
+
+// The <fields> of PROFILE PUT and PROFILE ITEM.
+std::string formatProfile(const StoredProfile& profile);
 
 // Parses a single line (without trailing newline) into a Command.
 // Never throws; malformed input yields CommandVerb::Unknown or argValid=false.

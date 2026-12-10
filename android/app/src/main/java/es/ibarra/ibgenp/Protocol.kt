@@ -21,6 +21,8 @@ data class OutputStatus(
     val mode: OutputMode,
     val burstEmitted: Long,
     val burstRequested: Long,
+    /** Null with a firmware that does not keep profiles. */
+    val profilesRev: Long? = null,
 )
 
 /** What COUNT reports about the counter input (GPIO35). */
@@ -47,6 +49,11 @@ object Commands {
     const val START = "START"
     const val STOP = "STOP"
 
+    const val PROFILE_INFO = "PROFILE INFO"
+
+    fun profileGet(index: Int) = "PROFILE GET $index"
+    fun profilePut(i: ProfileItem) =
+        "PROFILE PUT ${i.modified} ${i.frequencyHz} ${i.dutyPercent} ${i.pulses} ${if (i.deleted) 1 else 0} ${i.name}"
     fun frequency(hz: Double) = "FREQ " + plain(hz)
     fun duty(percent: Double) = "DUTY " + plain(percent)
     fun burst(pulses: Long) = "BURST $pulses"
@@ -108,6 +115,38 @@ fun parseStatus(line: String): OutputStatus {
         mode = mode,
         burstEmitted = emitted,
         burstRequested = requested,
+        profilesRev = if ("PREV" in f) f.long("PREV") else null,
+    )
+}
+
+/** A profile as the board keeps it for the apps (firmware/lib/ProfileList). */
+data class ProfileItem(
+    /** Ms since 1970, when it last changed. */
+    val modified: Long,
+    val frequencyHz: Double,
+    val dutyPercent: Double,
+    /** 0: continuous. */
+    val pulses: Long,
+    val deleted: Boolean,
+    val name: String,
+)
+
+const val MAX_PROFILE_NAME_BYTES = 64
+
+fun parseProfileCount(line: String): Int = parseFields(line, "PROFILE INFO").long("COUNT").toInt()
+
+/** PROFILE ITEM <i> <modified> <hz> <duty> <pulses> <deleted> <name> */
+fun parseProfileItem(line: String): ProfileItem {
+    val p = line.split(" ", limit = 9)
+    fun bad(): Nothing = throw ProtocolException("Perfil que no se entiende: $line")
+    if (p.size != 9 || p[0] != "PROFILE" || p[1] != "ITEM" || p[8].isEmpty()) bad()
+    return ProfileItem(
+        modified = p[3].toLongOrNull() ?: bad(),
+        frequencyHz = p[4].toDoubleOrNull() ?: bad(),
+        dutyPercent = p[5].toDoubleOrNull() ?: bad(),
+        pulses = p[6].toLongOrNull() ?: bad(),
+        deleted = p[7] == "1",
+        name = p[8],
     )
 }
 

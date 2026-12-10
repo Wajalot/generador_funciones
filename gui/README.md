@@ -22,6 +22,9 @@ colores son los de iBGenP.
   mismo formato que los del móvil. «Arrancar» detiene la salida y la vuelve a poner en marcha con el perfil. Al crear
   uno, una calculadora de caudalímetro pasa de L/min a Hz y de litros a pulsos (K = 7,5 Hz por L/min en el YF-S201,
   editable), y «Copiar lo que sale ahora» rellena la frecuencia y el ciclo con lo que da el generador.
+- **Perfiles compartidos con el móvil:** a través de la placa, que los guarda. Se ponen al día al conectar (por WiFi o
+  por USB) y cuando cambian; de cada perfil gana el cambio más reciente, y borrar uno lo borra en los dos. Sin conexión
+  se pueden crear y borrar igual: se comparten al volver. Con la placa sin ese firmware, cada app tiene los suyos.
 - **Actualizar el firmware por WiFi** (botón de abajo a la derecha): los mismos pasos que `tools/ota.py`, con su
   estado, una barra de progreso, los detalles de la compilación y un botón para cancelar. Ver más abajo.
 - **Abajo:** por dónde va la conexión, el firmware que corre la placa y la señal de su WiFi. El nombre de la red no se

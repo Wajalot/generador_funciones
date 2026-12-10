@@ -64,7 +64,7 @@ fun ProfilesScreen(vm: GeneratorViewModel) {
             onDismissRequest = { toDelete = null },
             containerColor = SurfaceColour,
             title = { Text("¿Borrar «${p.name}»?", color = TextColour) },
-            text = { Text("Se borra de este móvil. No se puede deshacer.", color = Muted) },
+            text = { Text("Se borra también del PC. No se puede deshacer.", color = Muted) },
             confirmButton = {
                 TextButton(onClick = { vm.deleteProfile(p); toDelete = null }) { Text("Borrar", color = Magenta) }
             },

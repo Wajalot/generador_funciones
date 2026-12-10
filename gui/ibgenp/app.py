@@ -38,6 +38,7 @@ class Bridge(QObject):
     """Brings the worker's callbacks into the window's thread."""
     snapshot = Signal(object)
     message = Signal(str)
+    profiles = Signal()
 
 
 class MainWindow(QMainWindow):
@@ -56,8 +57,9 @@ class MainWindow(QMainWindow):
         self.bridge.snapshot.connect(self._show)
         self.bridge.message.connect(self._notify)
         extra = {"link_factory": link_factory} if link_factory else {}
-        self.controller = Controller(place, self.bridge.snapshot.emit, self.bridge.message.emit, **extra)
         self.book = book or ProfileBook(ProfileStore())
+        self.controller = Controller(place, self.bridge.snapshot.emit, self.bridge.message.emit,
+                                     book=self.book, on_profiles=self.bridge.profiles.emit, **extra)
 
         self._build(place)
         self._show(self.controller.snapshot)
@@ -129,6 +131,8 @@ class MainWindow(QMainWindow):
         self.profiles = ProfilesPanel(self.book, lambda: self.controller.snapshot.output)
         self.profiles.start_requested.connect(self.controller.start_profile)
         self.profiles.message.connect(self._notify)
+        self.profiles.changed.connect(self.controller.sync_profiles)
+        self.bridge.profiles.connect(self.profiles.refresh)
         self.profiles.closed.connect(lambda: self._show_profiles(False))
         self.profiles.hide()
         middle.addWidget(self.profiles)

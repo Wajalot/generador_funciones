@@ -28,6 +28,7 @@ class OutputStatus:
     mode: OutputMode
     burst_emitted: int
     burst_requested: int
+    profiles_rev: int | None = None   # None with a firmware that does not keep profiles
 
 
 @dataclass(frozen=True)
@@ -86,6 +87,12 @@ def expected_head(command: str) -> str:
         return command + " "
     if command in ("WIFI", WIFI_STATUS):
         return "WIFI "
+    if command == PROFILE_INFO:
+        return "PROFILE INFO "
+    if command.startswith("PROFILE GET "):
+        return "PROFILE ITEM " + command.split(" ")[2] + " "
+    if command.startswith("PROFILE PUT "):
+        return "OK PROFILE"
     if command == COUNT_CLEAR:
         return "OK COUNT CLEAR"
     if command.startswith("WIFI "):
@@ -169,7 +176,48 @@ def parse_status(line: str) -> OutputStatus:
         mode=mode,
         burst_emitted=emitted,
         burst_requested=requested,
+        profiles_rev=_int(f, "PREV") if "PREV" in f else None,
     )
+
+
+# The profiles the board keeps for the apps (firmware/lib/ProfileList).
+PROFILE_INFO = "PROFILE INFO"
+MAX_PROFILE_NAME_BYTES = 64
+
+
+@dataclass(frozen=True)
+class ProfileItem:
+    modified: int          # ms since 1970, when it last changed
+    frequency_hz: float
+    duty_percent: float
+    pulses: int            # 0: continuous
+    deleted: bool
+    name: str
+
+
+def profile_get(index: int) -> str:
+    return f"PROFILE GET {index}"
+
+
+def profile_put(item: ProfileItem) -> str:
+    return (f"PROFILE PUT {item.modified} {item.frequency_hz!r} {item.duty_percent!r} "
+            f"{item.pulses} {int(item.deleted)} {item.name}")
+
+
+def parse_profile_count(line: str) -> int:
+    return _int(parse_fields(line, "PROFILE INFO"), "COUNT")
+
+
+def parse_profile_item(line: str) -> ProfileItem:
+    # PROFILE ITEM <i> <modified> <hz> <duty> <pulses> <deleted> <name>
+    parts = line.split(" ", 8)
+    try:
+        if len(parts) != 9 or parts[:2] != ["PROFILE", "ITEM"] or not parts[8]:
+            raise ValueError
+        return ProfileItem(int(parts[3]), float(parts[4]), float(parts[5]), int(parts[6]),
+                           parts[7] == "1", parts[8])
+    except ValueError:
+        raise ProtocolError(f"Perfil que no se entiende: {line}") from None
 
 
 def parse_count(line: str) -> CounterStatus:

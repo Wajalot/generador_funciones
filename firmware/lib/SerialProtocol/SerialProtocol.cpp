@@ -2,6 +2,7 @@
 
 #include <cctype>
 #include <cmath>
+#include <cstdio>
 #include <cstdlib>
 #include <sstream>
 
@@ -26,6 +27,7 @@ CommandVerb verbFromString(const std::string& upperVerb) {
     if (upperVerb == "BURST") return CommandVerb::Burst;
     if (upperVerb == "WIFI") return CommandVerb::WifiStatus;  // refined by its sub-command
     if (upperVerb == "VERSION") return CommandVerb::Version;
+    if (upperVerb == "PROFILE") return CommandVerb::ProfileInfo;  // refined by its sub-command
     return CommandVerb::Unknown;
 }
 
@@ -105,7 +107,63 @@ bool parseDouble(const std::string& token, double& out) {
     return true;
 }
 
+// A whole number in digits only, up to `max`.
+bool parseWhole(const std::string& token, uint64_t max, uint64_t& out) {
+    if (token.empty() || token.size() > 15) return false;
+    uint64_t value = 0;
+    for (char c : token) {
+        if (c < '0' || c > '9') return false;
+        value = value * 10 + static_cast<uint64_t>(c - '0');
+    }
+    if (value > max) return false;
+    out = value;
+    return true;
+}
+
+// PROFILE INFO | GET <i> | PUT <modified> <hz> <duty> <pulses> <deleted> <name>.
+// The fields of PUT are separated by single spaces.
+void parseProfile(const std::string& line, Command& cmd) {
+    cmd.argValid = false;
+    std::istringstream stream(line);
+    std::string verb, sub;
+    stream >> verb;
+    if (!(stream >> sub)) return;
+    sub = toUpper(sub);
+    std::string token, extra;
+    uint64_t number = 0;
+    if (sub == "INFO") {
+        cmd.argValid = !(stream >> extra);
+    } else if (sub == "GET") {
+        cmd.verb = CommandVerb::ProfileGet;
+        cmd.argValid = (stream >> token) && !(stream >> extra) && parseWhole(token, 1000, number);
+        cmd.numericArg = static_cast<double>(number);
+    } else if (sub == "PUT") {
+        cmd.verb = CommandVerb::ProfilePut;
+        StoredProfile& p = cmd.profile;
+        std::string modified, hz, duty, pulses, deleted;
+        if (!(stream >> modified >> hz >> duty >> pulses >> deleted)) return;
+        if (stream.get() != ' ') return;
+        std::getline(stream, p.name);
+        uint64_t count = 0, gone = 0;
+        if (!parseWhole(modified, 999999999999999ULL, p.modified) ||
+            !parseDouble(hz, p.frequencyHz) || !parseDouble(duty, p.dutyPercent) ||
+            !parseWhole(pulses, 4294967295ULL, count) || !parseWhole(deleted, 1, gone)) {
+            return;
+        }
+        p.pulses = static_cast<uint32_t>(count);
+        p.deleted = gone == 1;
+        cmd.argValid = !p.name.empty() && p.name.size() <= kMaxProfileName && printable(p.name);
+    }
+}
+
 } // namespace
+
+std::string formatProfile(const StoredProfile& p) {
+    char numbers[112];
+    snprintf(numbers, sizeof(numbers), "%llu %.17g %.17g %lu %d ", static_cast<unsigned long long>(p.modified),
+             p.frequencyHz, p.dutyPercent, static_cast<unsigned long>(p.pulses), p.deleted ? 1 : 0);
+    return numbers + p.name;
+}
 
 Command parseCommand(const std::string& line) {
     Command cmd;
@@ -131,6 +189,8 @@ Command parseCommand(const std::string& line) {
         cmd.argValid = (stream >> argToken) && !(stream >> extra) && parseDouble(argToken, cmd.numericArg) &&
                        cmd.numericArg >= 1.0 && cmd.numericArg <= 4294967295.0 &&
                        cmd.numericArg == std::floor(cmd.numericArg);
+    } else if (cmd.verb == CommandVerb::ProfileInfo) {
+        parseProfile(line, cmd);
     } else if (cmd.verb == CommandVerb::WifiStatus) {
         parseWifi(line, cmd);
     } else if (cmd.verb == CommandVerb::Count) {
