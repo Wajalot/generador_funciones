@@ -63,6 +63,11 @@ cortafuegos, ni nombres de sesiones. Tampoco, como siempre, claves ni el nombre 
   `tools/wifi_alta.py` las carga por USB sin escribir ninguna clave; no usar `Board.cmd` de `verify_signal.py` con
   claves, porque si la placa responde con error imprime la línea enviada. La lógica de cuándo levantar la red de
   respaldo está en `lib/WifiPolicy` (pura, con tests); el detalle, en `firmware/README.md`.
+  **Cortes de la WiFi (#246, abierto):** la placa se desconecta cada 6–30 min, también de noche sin nadie tocándola,
+  y tarda 30–40 s en volver: `WifiPolicy` reintenta al momento y, si ese intento falla, espera 30 s. Desde `b7d8af0`,
+  `WIFI STATUS` da el punto de acceso (`BSSID`, `CH`), las desconexiones con el motivo del driver (`DROPS`,
+  `DROPREASON`, `DROPAGO`, `DOWNTIME`) y los intentos fallidos (`FAILS`, `FAILREASON`), que lleva `lib/WifiDiag`.
+  `tools/wifi_vigia.py` los vigila por USB (que no depende de la WiFi) y hace ping a la vez.
 - **Actualizar por WiFi (OTA), desde el 10/12/2026:** `tools/ota.py` compila, manda la imagen con espota (el
   protocolo de ArduinoOTA) y comprueba con `VERSION` que corre la nueva y que la placa la acepta (`CHECK=OK`).
   - **Clave:** `OTA_PASSWORD` en `wifi.env`, cargada con `tools/wifi_alta.py --solo-ota`. Sin clave, no hay servicio.
