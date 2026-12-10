@@ -10,7 +10,7 @@
 // when that fails, raises its own fallback network, as WifiPolicy decides.
 // The command server listens on both.
 //
-// Settings arrive through the protocol (WIFI SSID / PASS / APPASS), over USB
+// Settings arrive through the protocol (WIFI SSID / PASS / APPASS / OTAPASS), over USB
 // or over the network itself. Passwords are stored, never printed.
 //
 // Changes that drop links (CONNECT, FORGET, a new fallback key) wait a
@@ -46,6 +46,9 @@ public:
     bool setSsid(const std::string& ssid);
     bool setPassword(const std::string& password);
     bool setApPassword(const std::string& password);
+    // The key of the updates over WiFi (lib/OtaService); empty turns them off.
+    bool setOtaPassword(const std::string& password);
+    const std::string& otaPassword() const { return otaPassword_; }
 
     // Joins the stored network now; false if there is none.
     bool connect();
@@ -53,11 +56,14 @@ public:
     bool forget();
 
     WifiInfo info() const;
-    // One line: WIFI STA=... (see firmware/README.md). No password.
-    void printStatus(Print& out, uint16_t port, unsigned tcpClients) const;
+    // One line: WIFI STA=... (see firmware/README.md). No password. ota: the
+    // update service's state (OtaService::state()).
+    void printStatus(Print& out, uint16_t port, unsigned tcpClients, const char* ota) const;
 
     // The radio is on (so a server can listen).
     bool radioOn() const;
+    // Someone can reach the board: joined to the lab network, or the fallback is up.
+    bool networkUp() const { return joined() || apUp_; }
 
 private:
     bool joined() const;
@@ -75,6 +81,7 @@ private:
     Network stored_;  // what is in flash
     Network active_;  // what the radio uses: stored_ as of power-up or the last connect()
     std::string apPassword_;
+    std::string otaPassword_;
     char apSsid_[24] = {};
     bool apUp_ = false;
     bool pendingConnect_ = false;

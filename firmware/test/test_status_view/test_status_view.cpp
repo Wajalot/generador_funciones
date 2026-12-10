@@ -131,6 +131,32 @@ void test_lines_compare() {
     TEST_ASSERT_TRUE(a != b);
 }
 
+void test_update_lines() {
+    const StatusLines r = describeUpdate(UpdatePhase::Receiving, 45, "IP 10.50.0.11");
+    TEST_ASSERT_TRUE(r.updating);
+    TEST_ASSERT_EQUAL(OutputState::Stopped, r.output);
+    TEST_ASSERT_EQUAL_STRING("Actualizando 45 %", r.frequency.c_str());
+    TEST_ASSERT_EQUAL_STRING("La salida está parada", r.outputDetail.c_str());
+    TEST_ASSERT_EQUAL_STRING("No desenchufes la placa", r.inputDuty.c_str());
+    TEST_ASSERT_EQUAL_STRING("IP 10.50.0.11", r.network.c_str());
+    TEST_ASSERT_EQUAL_STRING("Actualizando 100 %",
+                             describeUpdate(UpdatePhase::Receiving, 250, "").frequency.c_str());
+
+    const StatusLines d = describeUpdate(UpdatePhase::Done, 100, "IP 10.50.0.11");
+    TEST_ASSERT_TRUE(d.updating);
+    TEST_ASSERT_EQUAL_STRING("Actualizado", d.frequency.c_str());
+    TEST_ASSERT_EQUAL_STRING("Reiniciando...", d.outputDetail.c_str());
+
+    const StatusLines f = describeUpdate(UpdatePhase::Failed, 30, "IP 10.50.0.11");
+    TEST_ASSERT_FALSE(f.updating);  // red, like a stopped output
+    TEST_ASSERT_EQUAL_STRING("Actualización fallida", f.frequency.c_str());
+    TEST_ASSERT_EQUAL_STRING("Sigue el firmware de antes", f.outputDetail.c_str());
+
+    StatusLines other = r;
+    other.updating = false;
+    TEST_ASSERT_TRUE(r != other);  // the colour alone is a change to redraw
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_grouped);
@@ -143,5 +169,6 @@ int main(int, char**) {
     RUN_TEST(test_input_without_duty_or_signal);
     RUN_TEST(test_network_lines);
     RUN_TEST(test_lines_compare);
+    RUN_TEST(test_update_lines);
     return UNITY_END();
 }

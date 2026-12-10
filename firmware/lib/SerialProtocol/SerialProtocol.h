@@ -7,6 +7,11 @@
 // One command per line, verb first, arguments space-separated:
 //
 //   PING                 -> PONG
+//   VERSION              -> VERSION FW=<git describe, -dirty if built with uncommitted changes>
+//                            BUILT=<build time> SLOT=<app partition running> CHECK=<OK|PENDING|->
+//                            (CHECK: an image that arrived over the air is PENDING until it
+//                            proves it can reach the network, then OK; - if flashed over USB.
+//                            Read the fields by name)
 //   FREQ <hz>             -> OK FREQ <actual hz>   (0.1-40000, clamped; decimals allowed)
 //   DUTY <percent 0-100>  -> OK DUTY <actual percent>
 //   START                 -> OK START   (stopped: starts on a fresh period; running or in a
@@ -35,6 +40,8 @@
 //   WIFI PASS [<key>]     -> OK WIFI PASS     (empty for an open network; 8-63 characters, or 64
 //                                              hex digits; never echoed back)
 //   WIFI APPASS <key>     -> OK WIFI APPASS   (the board's own fallback network, 8-63 characters)
+//   WIFI OTAPASS [<key>]  -> OK WIFI OTAPASS  (key of the updates over WiFi, 8-63 characters;
+//                                              empty turns them off; at once)
 //   WIFI CONNECT          -> OK WIFI CONNECT  (joins the stored network now;
 //                                              ERR NOCONFIG WIFI CONNECT if there is none)
 //   WIFI FORGET           -> OK WIFI FORGET   (drops the stored network; the fallback stays)
@@ -75,6 +82,8 @@ enum class CommandVerb {
     WifiApPassword,
     WifiConnect,
     WifiForget,
+    WifiOtaPassword,  // WIFI OTAPASS [<key>]: the key of the updates over WiFi (OTA)
+    Version,          // VERSION: which firmware is running
 };
 
 // Longest command line accepted, without the newline.
@@ -85,7 +94,7 @@ struct Command {
     std::string rawVerb;   // as received, for error messages
     double numericArg = 0.0;
     bool argValid = false; // true if the arguments were valid (numeric or word)
-    std::string textArg;   // WIFI SSID / PASS / APPASS: the text, spaces included
+    std::string textArg;   // WIFI SSID / PASS / APPASS / OTAPASS: the text, spaces included
 };
 
 // Parses a single line (without trailing newline) into a Command.

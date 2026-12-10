@@ -27,12 +27,15 @@ python3 -m venv ~/.local/venvs/platformio
 ~/.local/venvs/platformio/bin/pip install platformio
 ln -sf ~/.local/venvs/platformio/bin/pio ~/.local/bin/pio
 
-# Tests en el host, sin placa (protocolo, líneas, frecuencias, ráfagas, contador y WiFi):
+# Tests en el host, sin placa (protocolo, líneas, frecuencias, ráfagas, contador, WiFi, OTA y pantalla):
 pio test -e native
 
-# Compilar y flashear:
+# Compilar y flashear por USB:
 pio run -e ideaspark
 pio run -e ideaspark -t upload --upload-port /dev/ttyUSB0
+
+# O por WiFi, sin cable (desde la raíz del repo; ver «Actualizar por WiFi»):
+~/.local/venvs/platformio/bin/python tools/ota.py
 ```
 
 ## Frecuencia y duty: cómo se calculan
@@ -64,6 +67,7 @@ Texto plano, un comando por línea (`\n`; un `\r` delante se ignora) y una respu
 | Comando | Respuesta | Descripción |
 |---|---|---|
 | `PING` | `PONG` | Comprobación de vida |
+| `VERSION` | `VERSION FW=.. BUILT=.. SLOT=.. CHECK=..` | Qué firmware corre: `git describe` del repo al compilar (con `-dirty` si había cambios sin commit), la hora de compilación, el hueco de la flash (`app0` o `app1`) y si una imagen llegada por WiFi está ya aceptada (`OK`), aún a prueba (`PENDING`) o si se grabó por USB (`-`). Ver «Actualizar por WiFi» |
 | `FREQ <hz>` | `OK FREQ <hz real>` | Frecuencia (0,1–40000 Hz, admite decimales) |
 | `DUTY <pct>` | `OK DUTY <pct real>` | Ciclo de trabajo (0–100 %) |
 | `START` | `OK START` | Activa la salida (si ya estaba en marcha, sigue sin reiniciarla; si había una ráfaga, pasa a continua) |
@@ -72,12 +76,13 @@ Texto plano, un comando por línea (`\n`; un `\r` delante se ignora) y una respu
 | `STATUS` | `STATUS FREQ=.. DUTY=.. RUNNING=.. BITS=.. BURST=.. PULSES=.. MODE=.. REQUESTED=..` | Estado real: resolución de duty en bits, pulsos que le faltan a la ráfaga, pulsos que lleva (o que sacó la última), leídos del propio pin, modo de la salida (`STOPPED`, `CONTINUOUS` o `BURST`) y pulsos pedidos en la ráfaga actual o en la última. `BURST` ya vale 0 durante el último pulso, que a baja frecuencia dura mucho: si la ráfaga sigue, lo dice `MODE`. Los campos se leen por su nombre: los nuevos se añaden al final |
 | `COUNT` | `COUNT TOTAL=.. FREQ=.. DUTY=.. LEVEL=..` | Contador de GPIO35: flancos de subida desde el último borrado, frecuencia medida (0 sin señal), duty (`-` si no se mide) y nivel de la entrada |
 | `COUNT CLEAR` | `OK COUNT CLEAR` | Pone el total a 0 |
-| `WIFI` o `WIFI STATUS` | `WIFI STA=.. IP=.. RSSI=.. AP=.. APIP=.. APSTATIONS=.. PORT=.. CLIENTS=.. MAC=.. APSSID=.. SSID=..` | Estado de la WiFi (ver la sección WiFi). `SSID` va al final porque puede llevar espacios |
+| `WIFI` o `WIFI STATUS` | `WIFI STA=.. IP=.. RSSI=.. AP=.. APIP=.. APSTATIONS=.. PORT=.. CLIENTS=.. MAC=.. APSSID=.. OTA=.. SSID=..` | Estado de la WiFi (ver la sección WiFi). `OTA`: el servicio de actualizaciones (`ON`, `NOKEY` sin clave, `BUSY` durante una ráfaga, `OFF` sin radio). `SSID` va al final porque puede llevar espacios; `OTA` llegó después y va justo antes |
 | `WIFI SSID <nombre>` | `OK WIFI SSID` | Guarda la red del laboratorio: todo lo que va tras el espacio, espacios incluidos (1–32 bytes) |
 | `WIFI PASS [<clave>]` | `OK WIFI PASS` | Guarda su clave: de 8 a 63 caracteres, 64 hexadecimales, o nada para una red abierta |
 | `WIFI APPASS <clave>` | `OK WIFI APPASS` | Clave de la red propia de respaldo (8–63; sin ella, la red de respaldo no se levanta). Se aplica en el acto |
 | `WIFI CONNECT` | `OK WIFI CONNECT` | Entra ahora en la red guardada (la red y la clave nuevas solo se usan desde aquí o desde el siguiente arranque) |
 | `WIFI FORGET` | `OK WIFI FORGET` | Borra la red del laboratorio; la de respaldo sigue |
+| `WIFI OTAPASS [<clave>]` | `OK WIFI OTAPASS` | Clave de las actualizaciones por WiFi (8–63); sin texto, las apaga. Se aplica en el acto |
 | (verbo desconocido) | `ERR UNKNOWN <verbo>` | |
 | (args inválidos, `nan`, `inf`; `BURST` con duty 0 o 100 %) | `ERR BADARGS <verbo>` | En los `WIFI`, con el subcomando: `ERR BADARGS WIFI PASS`. Ninguna respuesta repite el texto recibido, que puede ser una clave |
 | (línea de más de 200 caracteres) | `ERR TOOLONG` | Se descarta entera, hasta su `\n` |
@@ -117,7 +122,27 @@ Una segunda unidad PCNT cuenta los flancos de subida de la propia salida, leída
 - **Sin autenticación en el puerto 5025:** lo protegen el cortafuegos de la VLAN 50 y el WPA2 de la red de respaldo. Las claves que se manden por TCP viajan en claro dentro de esas redes.
 - **Detalle del framework:** la primera vez que se levanta la red de respaldo, el driver arranca unos milisegundos con su configuración por defecto (abierta) antes de recibir la buena. Es el camino normal de `softAP()` en Arduino; no se ha intentado evitar.
 - **La radio y el generador:** la WiFi y lwIP corren en el núcleo 0, y el lazo y la interrupción de las ráfagas en el 1. La interrupción y todo lo que llama están en IRAM, así que también aguantan una escritura en la flash; aun así, los `WIFI` que escriben en la flash responden `ERR BUSY` durante una ráfaga.
-- **Flash:** con la pantalla, el programa ocupa unos 1043 KB, el 80 % de la partición de 1,25 MB de `esp32dev`. Si llega OTA o algo grande, hay que pasar a la tabla de 8 MB (`default_8MB.csv`, con dos particiones de unos 3,2 MB), que deja la NVS en el mismo sitio.
+- **Flash:** desde el 10/12/2026, la tabla de 8 MB (`default_8MB.csv`), con dos huecos de 3,2 MB para las actualizaciones por WiFi. Con la pantalla y la OTA, el programa ocupa 1,04 MB, el 33 % de un hueco. La NVS sigue en 0x9000, así que las claves de la WiFi sobrevivieron al cambio de tabla (comprobado).
+
+## Actualizar por WiFi (OTA)
+
+- **Cómo:** `~/.local/venvs/platformio/bin/python tools/ota.py`, desde la raíz del repo. Compila el firmware y mira la placa (`VERSION`, `STATUS` y `WIFI STATUS`). Después manda la imagen, espera a que la placa vuelva y comprueba que corre la imagen nueva: `FW` y `BUILT` de `VERSION` tienen que coincidir con lo compilado (`firmware_version.txt`, que escribe `scripts/version.py`). Por último espera a que la placa la dé por buena (`CHECK=OK`). Con `--sin-compilar`, manda lo último compilado; con `--ip`, va a otra dirección.
+- **Protocolo:** el de ArduinoOTA (espota), en `lib/OtaService`.
+  1. El PC manda una invitación por UDP al puerto 3232 de la placa.
+  2. La placa contesta con un reto: el PC responde con un MD5 de la clave, que no viaja.
+  3. La placa abre una conexión TCP al PC, puerto 3233, y recoge la imagen.
+  4. La imagen va al otro hueco (`app0` o `app1`) y la placa se reinicia en él.
+- **Clave:** `OTA_PASSWORD` en `~/.config/generador-funciones/wifi.env`; se carga en la NVS por USB con `tools/wifi_alta.py --solo-ota` (es `WIFI OTAPASS`). Sin clave no hay servicio (`OTA=NOKEY`): nadie puede mandar firmware. Ningún script la escribe.
+- **Red:** el cortafuegos deja pasar el UDP 3232 del PC a la placa (comprobado el 10/12/2026: la placa contestó y aceptó la clave). Lo que no deja es que la VLAN 50 abra conexiones hacia las redes internas, y eso es lo que hace la placa en el paso 3. Hace falta la regla **10.50.0.11 → 10.20.0.10, TCP 3233**, que se pide a la sesión de Claude que lleva la red. El PC no filtra lo que le llega.
+- **Durante una ráfaga, no:** el servicio se cierra, la invitación se queda sin respuesta y `WIFI STATUS` dice `OTA=BUSY`. `tools/ota.py` lo mira antes y lo explica. Al empezar una actualización, la salida se para.
+- **Mientras llega la imagen, el lazo está parado** (ArduinoOTA trabaja así): ni el USB ni el TCP contestan. La pantalla enseña el avance sobre ámbar («Actualizando 45 %»). Si falla, dice «Actualización fallida» unos segundos y la placa sigue con el firmware de antes.
+- **Vuelta atrás:** el cargador de arranque del framework la trae activada (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`).
+  - La imagen nueva arranca a prueba (`CHECK=PENDING`).
+  - La placa la acepta (`CHECK=OK`) cuando lleva 30 s seguidos con red, la del laboratorio o la propia, y con clave de OTA: es decir, cuando otra actualización podría llegarle.
+  - Si a los 120 s del arranque no lo ha conseguido, vuelve sola a la imagen anterior. También vuelve si se reinicia antes de aceptarla, por un cuelgue por ejemplo.
+
+  Así, una actualización que deje la placa sin red no obliga a ir con el cable. La regla está en `lib/OtaPolicy`, con tests. El framework la aceptaría nada más arrancar; `verifyRollbackLater()`, en `lib/OtaService`, le dice que espere.
+- **Por USB, como siempre:** `-t upload` también escribe `boot_app0.bin` (los datos de OTA), así que la placa arranca lo grabado por USB aunque haya una imagen por WiFi en el otro hueco (`CHECK=-`). Una tabla de particiones nueva solo puede entrar por USB.
 
 ## Pantalla de estado
 
@@ -125,6 +150,7 @@ Una segunda unidad PCNT cuenta los flancos de subida de la propia salida, leída
   - **arriba, lo que sale por GPIO22**, sobre verde si está en marcha (también en una ráfaga) y sobre rojo si está parado: la frecuencia en grande y el ciclo de trabajo; durante una ráfaga, en lugar del ciclo, su avance («Ráfaga 1.234 de 5.000»). Son los valores que da el hardware tras el redondeo: calculados, no medidos;
   - **en medio, lo que lee el contador en GPIO35**, medido: la frecuencia, el ciclo de trabajo (solo hasta unos 2 kHz) y el total de pulsos;
   - **abajo, la red**: «IP 10.50.0.11», los clientes TCP conectados o la red de respaldo.
+- **Durante una actualización por WiFi**, el bloque de arriba se pone ámbar con el avance (ver «Actualizar por WiFi»).
 - **Textos y formatos** en `lib/StatusView`, lógica pura con tests: coma decimal, punto de miles y seis cifras significativas (`1,00000 kHz`, `37,5004 Hz`).
 - **Dibujo** en `lib/StatusDisplay`: Adafruit ST7789 (la del ejemplo de ideaspark) y las fuentes de U8g2 por encima, que tienen tildes y eñes. La imagen se monta en memoria (65 KB de RAM) y se manda de una vez: no parpadea. Solo se repinta si cambia algo, como mucho 5 veces por segundo. Cada repintado ocupa el lazo unos milisegundos: por TCP, la respuesta media pasó de unos 10 a unos 14 ms.
 - **GPIO19 queda libre:** el SPI se arranca sin línea de datos de entrada, que la pantalla no tiene.
@@ -171,6 +197,11 @@ Ninguna de las dos puede dar un OK falso: una velocidad equivocada desvía la fr
 - **Servidor TCP:** cuatro clientes a la vez; el quinto recibe `ERR FULL`; al colgar uno, su hueco se libera; una línea de 300 caracteres da `ERR TOOLONG` y el comando siguiente funciona.
 - **Respaldo:** con una red inexistente guardada, `generador-4238` se levanta a los 21,6 s y el PC la ve (WPA2, canal 1); al volver a la red buena, se apaga sola. **Con un móvil, probado el 10/12/2026:** se forzó con `WIFI FORGET` por USB, y el móvil de Joseba, con los datos móviles encendidos, entró con el QR de `tools/wifi_qr.py`. iBGenP conectó con 192.168.4.1 y lanzó una ráfaga de 554.200 pulsos, que el contador contó enteros por el cable de vuelta. Después, `tools/wifi_alta.py` devolvió la placa a la 10.50.0.11. La red propia siguió levantada mientras el móvil estaba dentro y se apagó sola unos minutos después de que el móvil se pasara a la del laboratorio. Seguramente la placa esperaba a dar por ido al móvil: el ESP32 tarda hasta 5 min si una estación se va sin avisar. Sin comprobar.
 - **Un fallo que encontró la prueba en la placa:** `WIFI CONNECT` estando ya en una red no hacía nada, porque la lógica lo daba por hecho al ver la conexión vieja. Corregido en `lib/WifiPolicy`, con un test que lo reproduce.
+
+**Con la OTA** (10/12/2026, mismo banco):
+
+- **El firmware con la OTA y la tabla de 8 MB, grabado por USB:** `verify_signal.py`, `verify_bursts.py --lazo` y `verify_counter.py`, todo OK. Las claves de la WiFi siguieron en la NVS tras el cambio de tabla, y `VERSION` da `SLOT=app0 CHECK=-`.
+- **Primer intento por WiFi:** la placa contestó a la invitación (UDP 3232) y aceptó la clave, pero no pudo abrir la conexión al PC (TCP 3233), porque el cortafuegos no deja a la VLAN 50 conectarse hacia dentro. La placa siguió con su firmware, `OTA=ON`. **Sin probar:** una actualización entera y la vuelta atrás.
 
 ## Placa anterior: la CYD (ESP32-2432S028)
 

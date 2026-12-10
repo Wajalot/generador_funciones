@@ -11,6 +11,9 @@
 
 enum class OutputState : uint8_t { Stopped, Running, Burst };
 enum class LabNetwork : uint8_t { Off, Joining, Joined };
+// An update over WiFi (OTA): while it arrives, once it is in (the board is
+// about to restart), and when it fails (the old firmware goes on).
+enum class UpdatePhase : uint8_t { Receiving, Done, Failed };
 
 // Everything the screen needs, read from the generator, the counter and the
 // WiFi.
@@ -46,9 +49,11 @@ struct StatusLines {
     std::string inputDuty;       // "Ciclo de trabajo 50,00 %", "Ciclo de trabajo: hasta 2 kHz", ""
     std::string total;           // "Total 12.345.678 pulsos"
     std::string network;         // "IP 10.50.0.11 · 2 clientes", "Respaldo generador-4238 · IP 192.168.4.1"
+    bool updating = false;       // an update over WiFi is under way: the top block goes amber
 
     bool operator==(const StatusLines& o) const {
-        return output == o.output && frequency == o.frequency && outputDetail == o.outputDetail &&
+        return output == o.output && updating == o.updating && frequency == o.frequency &&
+               outputDetail == o.outputDetail &&
                inputFrequency == o.inputFrequency && inputDuty == o.inputDuty && total == o.total &&
                network == o.network;
     }
@@ -66,3 +71,6 @@ std::string formatFrequency(double hz);
 std::string formatPercent(double percent);
 
 StatusLines describeStatus(const StatusSnapshot& s);
+
+// The screen during an update over WiFi; network is describeStatus()'s line.
+StatusLines describeUpdate(UpdatePhase phase, unsigned percent, const std::string& network);

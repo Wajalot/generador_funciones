@@ -25,6 +25,7 @@ CommandVerb verbFromString(const std::string& upperVerb) {
     if (upperVerb == "COUNT") return CommandVerb::Count;
     if (upperVerb == "BURST") return CommandVerb::Burst;
     if (upperVerb == "WIFI") return CommandVerb::WifiStatus;  // refined by its sub-command
+    if (upperVerb == "VERSION") return CommandVerb::Version;
     return CommandVerb::Unknown;
 }
 
@@ -85,6 +86,11 @@ void parseWifi(const std::string& line, Command& cmd) {
         cmd.verb = CommandVerb::WifiApPassword;
         cmd.textArg = text;
         cmd.argValid = printable(text) && text.size() >= 8 && text.size() <= 63;
+    } else if (sub == "OTAPASS") {
+        // Empty turns the updates over WiFi off: without a key, nobody can send one.
+        cmd.verb = CommandVerb::WifiOtaPassword;
+        cmd.textArg = text;
+        cmd.argValid = printable(text) && (text.empty() || (text.size() >= 8 && text.size() <= 63));
     }
     // Any other sub-command: WifiStatus with argValid false -> ERR BADARGS WIFI.
 }

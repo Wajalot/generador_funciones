@@ -3,6 +3,7 @@
 
 #include "CommandServer.h"
 #include "LineAssembler.h"
+#include "OtaService.h"
 #include "PulseCounter.h"
 #include "PulseGenerator.h"
 #include "SerialProtocol.h"
@@ -25,8 +26,20 @@ constexpr uint16_t kCommandPort = 5025;
 // backlight on 32.
 constexpr StatusDisplay::Pins kDisplayPins = {23, 18, 15, 2, 4, 32};
 constexpr uint32_t kScreenPeriodMs = 200;  // at most 5 redraws a second, and only on changes
+// Updates over WiFi: ArduinoOTA's usual port (UDP). The PC end (tools/ota.py)
+// waits for the board on TCP 3233; the lab firewall has to let both through.
+constexpr uint16_t kOtaPort = 3232;
+
+// Set by scripts/version.py at build time.
+#ifndef FIRMWARE_VERSION
+#define FIRMWARE_VERSION "unknown"
+#endif
+#ifndef FIRMWARE_BUILT
+#define FIRMWARE_BUILT "unknown"
+#endif
 
 void handleLine(const std::string& line, Print& out);
+void showUpdate(UpdatePhase phase, unsigned percent);
 
 PulseGenerator generator(kPulseOutputPin);
 PulseCounter counter(kCounterInputPin);
@@ -34,6 +47,7 @@ WifiLink wifi;
 CommandServer server(kCommandPort, kMaxLineLength, handleLine);
 LineAssembler usbLines(kMaxLineLength);
 StatusDisplay display(kDisplayPins);
+OtaService ota(kOtaPort, [] { generator.stop(); }, showUpdate);
 
 OutputState outputState(const PulseGenerator::BurstProgress& burst) {
     return burst.active         ? OutputState::Burst
@@ -71,6 +85,12 @@ StatusSnapshot snapshot() {
     return s;
 }
 
+// Called from inside OtaService::update() while an image arrives: the loop
+// is blocked then, so the screen is drawn from here.
+void showUpdate(UpdatePhase phase, unsigned percent) {
+    display.show(describeUpdate(phase, percent, describeStatus(snapshot()).network));
+}
+
 void printStatus(Print& out) {
     // Reports what the hardware really outputs (quantized), not what was asked.
     // MODE and REQUESTED came later than the rest: clients read the fields by
@@ -105,6 +125,7 @@ const char* wifiSubCommand(CommandVerb verb) {
         case CommandVerb::WifiApPassword: return "APPASS";
         case CommandVerb::WifiConnect: return "CONNECT";
         case CommandVerb::WifiForget: return "FORGET";
+        case CommandVerb::WifiOtaPassword: return "OTAPASS";
         default: return nullptr;  // STATUS, or a sub-command that does not exist
     }
 }
@@ -118,7 +139,8 @@ void handleWifi(const Command& cmd, Print& out) {
         return;
     }
     const bool writesFlash = cmd.verb == CommandVerb::WifiSsid || cmd.verb == CommandVerb::WifiPassword ||
-                             cmd.verb == CommandVerb::WifiApPassword || cmd.verb == CommandVerb::WifiForget;
+                             cmd.verb == CommandVerb::WifiApPassword || cmd.verb == CommandVerb::WifiForget ||
+                             cmd.verb == CommandVerb::WifiOtaPassword;
     // A flash write stops both cores' caches for a few milliseconds. The burst
     // interrupt runs from IRAM and would survive it, but there is no need to
     // test that during a burst.
@@ -129,7 +151,7 @@ void handleWifi(const Command& cmd, Print& out) {
     bool ok = true;
     switch (cmd.verb) {
         case CommandVerb::WifiStatus:
-            wifi.printStatus(out, server.port(), server.clients());
+            wifi.printStatus(out, server.port(), server.clients(), ota.state());
             return;
         case CommandVerb::WifiSsid:
             ok = wifi.setSsid(cmd.textArg);
@@ -149,6 +171,10 @@ void handleWifi(const Command& cmd, Print& out) {
         case CommandVerb::WifiForget:
             ok = wifi.forget();
             break;
+        case CommandVerb::WifiOtaPassword:
+            ok = wifi.setOtaPassword(cmd.textArg);
+            if (ok) ota.setKey(cmd.textArg);
+            break;
         default:
             break;
     }
@@ -159,6 +185,11 @@ void handleCommand(const Command& cmd, Print& out) {
     switch (cmd.verb) {
         case CommandVerb::Ping:
             out.print("PONG\n");
+            break;
+
+        case CommandVerb::Version:
+            out.printf("VERSION FW=%s BUILT=%s SLOT=%s CHECK=%s\n", FIRMWARE_VERSION, FIRMWARE_BUILT, ota.slot(),
+                       ota.check());
             break;
 
         case CommandVerb::SetFrequency:
@@ -244,6 +275,7 @@ void handleCommand(const Command& cmd, Print& out) {
         case CommandVerb::WifiApPassword:
         case CommandVerb::WifiConnect:
         case CommandVerb::WifiForget:
+        case CommandVerb::WifiOtaPassword:
             handleWifi(cmd, out);
             break;
 
@@ -273,6 +305,7 @@ void setup() {
         Serial.print("ERR INIT DISPLAY\n");
     }
     wifi.begin();
+    ota.begin(wifi.otaPassword());
 }
 
 void loop() {
@@ -294,10 +327,12 @@ void loop() {
 
     wifi.update();
     server.update(wifi.radioOn());
+    ota.update(wifi.radioOn(), generator.burstActive(), wifi.networkUp());
 
     static uint32_t lastScreenMs = 0;
     if (millis() - lastScreenMs >= kScreenPeriodMs) {
         lastScreenMs = millis();
-        display.show(describeStatus(snapshot()));
+        // A failed update stays on the screen a few seconds before the status.
+        if (!ota.showingFailure(lastScreenMs)) display.show(describeStatus(snapshot()));
     }
 }

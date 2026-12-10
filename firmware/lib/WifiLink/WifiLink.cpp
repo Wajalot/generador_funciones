@@ -9,6 +9,7 @@ constexpr const char* kNamespace = "wifi";  // NVS namespace of our settings
 constexpr const char* kKeySsid = "ssid";
 constexpr const char* kKeyPassword = "pass";
 constexpr const char* kKeyApPassword = "appass";
+constexpr const char* kKeyOtaPassword = "otapass";
 
 constexpr uint32_t kStepMs = 50;           // how often the policy runs
 constexpr uint32_t kPendingDelayMs = 300;  // time for a reply to leave before a link drops
@@ -44,6 +45,7 @@ void WifiLink::begin() {
         stored_.ssid = readString(handle, kKeySsid);
         stored_.password = readString(handle, kKeyPassword);
         apPassword_ = readString(handle, kKeyApPassword);
+        otaPassword_ = readString(handle, kKeyOtaPassword);
         nvs_close(handle);
     }
     active_ = stored_;
@@ -148,6 +150,12 @@ bool WifiLink::setApPassword(const std::string& password) {
     return true;
 }
 
+bool WifiLink::setOtaPassword(const std::string& password) {
+    if (!storeString(kKeyOtaPassword, password)) return false;
+    otaPassword_ = password;
+    return true;
+}
+
 bool WifiLink::connect() {
     if (stored_.ssid.empty()) return false;
     pendingConnect_ = true;
@@ -185,15 +193,17 @@ WifiInfo WifiLink::info() const {
     return i;
 }
 
-void WifiLink::printStatus(Print& out, uint16_t port, unsigned tcpClients) const {
+void WifiLink::printStatus(Print& out, uint16_t port, unsigned tcpClients, const char* ota) const {
     const WifiInfo i = info();
     const bool joined = i.lab == WifiInfo::Lab::Joined;
     const char* sta = i.lab == WifiInfo::Lab::Off ? "OFF" : joined ? "JOINED" : "JOINING";
     const String rssi = joined ? String(i.rssi) : String("-");
     const char* ap = !i.apKey ? "NOKEY" : i.apOn ? "ON" : "OFF";
+    // OTA came later (10/12/2026): before SSID, which has to stay last (it
+    // may have spaces). Clients read the fields by name.
     out.printf("WIFI STA=%s IP=%s RSSI=%s AP=%s APIP=%s APSTATIONS=%u PORT=%u CLIENTS=%u "
-               "MAC=%02X:%02X:%02X:%02X:%02X:%02X APSSID=%s SSID=%s\n",
+               "MAC=%02X:%02X:%02X:%02X:%02X:%02X APSSID=%s OTA=%s SSID=%s\n",
                sta, joined ? i.ip.c_str() : "-", rssi.c_str(), ap, i.apOn ? i.apIp.c_str() : "-", i.apStations,
                static_cast<unsigned>(port), tcpClients, i.mac[0], i.mac[1], i.mac[2], i.mac[3], i.mac[4], i.mac[5],
-               i.apSsid, *i.ssid ? i.ssid : "-");
+               i.apSsid, ota, *i.ssid ? i.ssid : "-");
 }

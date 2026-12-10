@@ -7,6 +7,8 @@ fuera de git), con líneas CLAVE=valor:
     WIFI_SSID=...       red del laboratorio
     WIFI_PASSWORD=...   su clave (vacía solo si la red es abierta)
     AP_PASSWORD=...     clave de la red propia de respaldo del generador
+    OTA_PASSWORD=...    clave de las actualizaciones por WiFi (tools/ota.py);
+                        opcional: sin ella, la placa no las acepta
 
 Las manda a la placa con los comandos WIFI del protocolo, le pide que se
 conecte, espera a que coja IP y prueba el protocolo por TCP (puerto 5025).
@@ -14,7 +16,8 @@ conecte, espera a que coja IP y prueba el protocolo por TCP (puerto 5025).
 Nunca escribe una clave: ni en pantalla ni en los mensajes de error.
 
     tools/wifi_alta.py                  todo: respaldo, red del laboratorio y prueba TCP
-    tools/wifi_alta.py --solo-respaldo  solo la clave de la red de respaldo
+    tools/wifi_alta.py --solo-respaldo  solo la clave de la red de respaldo (y la de OTA, si está)
+    tools/wifi_alta.py --solo-ota       solo la clave de OTA: no toca la WiFi
     tools/wifi_alta.py --estado         solo mira: WIFI STATUS y prueba TCP
 """
 
@@ -128,6 +131,7 @@ def main():
     ap.add_argument("--env", default=ENV_DEFAULT)
     modo = ap.add_mutually_exclusive_group()
     modo.add_argument("--solo-respaldo", action="store_true", help="solo la clave de la red de respaldo")
+    modo.add_argument("--solo-ota", action="store_true", help="solo la clave de las actualizaciones por WiFi")
     modo.add_argument("--estado", action="store_true", help="no cambia nada: estado y prueba TCP")
     ap.add_argument("--red-abierta", action="store_true",
                     help="la red del laboratorio no tiene clave (WIFI_PASSWORD vacía a propósito)")
@@ -137,6 +141,18 @@ def main():
 
     if not args.estado:
         env = leer_env(args.env)
+        clave_ota = env.get("OTA_PASSWORD", "")
+        if clave_ota:
+            comprobar("OTA_PASSWORD", clave_ota, 8, 63)
+        if args.solo_ota:
+            if not clave_ota:
+                sys.exit(f"Falta OTA_PASSWORD en {args.env}")
+            print("Ajustes a la placa:")
+            enviar(board, f"WIFI OTAPASS {clave_ota}", "OK WIFI OTAPASS", "clave de las actualizaciones por WiFi")
+            linea, _ = estado(board)
+            print(linea)
+            return
+
         clave_ap = env.get("AP_PASSWORD", "")
         if not clave_ap:
             sys.exit(f"Falta AP_PASSWORD en {args.env}")
@@ -156,6 +172,8 @@ def main():
 
         print("Ajustes a la placa:")
         enviar(board, f"WIFI APPASS {clave_ap}", "OK WIFI APPASS", "clave de la red de respaldo")
+        if clave_ota:
+            enviar(board, f"WIFI OTAPASS {clave_ota}", "OK WIFI OTAPASS", "clave de las actualizaciones por WiFi")
         if not args.solo_respaldo:
             enviar(board, f"WIFI SSID {ssid}", "OK WIFI SSID", f"red del laboratorio ({ssid})")
             enviar(board, f"WIFI PASS {clave}", "OK WIFI PASS", "clave de la red del laboratorio")

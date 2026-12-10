@@ -19,6 +19,7 @@ constexpr uint16_t kBackground = rgb(0, 0, 0);
 constexpr uint16_t kText = rgb(255, 255, 255);
 constexpr uint16_t kRunning = rgb(0, 130, 50);   // top block while the output runs (bursts too)
 constexpr uint16_t kStopped = rgb(170, 20, 20);  // and while it is stopped
+constexpr uint16_t kUpdating = rgb(180, 100, 0);  // during an update over WiFi
 constexpr uint16_t kFooter = rgb(15, 40, 80);
 
 // Layout, in pixels (Joseba's, 10/12/2026): on top, what the generator puts
@@ -87,7 +88,10 @@ void StatusDisplay::draw(const StatusLines& lines) {
     const int16_t width = kWidth - 2 * kMargin;
     c.fillScreen(kBackground);
 
-    c.fillRect(0, 0, kWidth, kOutputHeight, lines.output == OutputState::Stopped ? kStopped : kRunning);
+    const uint16_t top = lines.updating                       ? kUpdating
+                       : lines.output == OutputState::Stopped ? kStopped
+                                                              : kRunning;
+    c.fillRect(0, 0, kWidth, kOutputHeight, top);
     drawFitted(lines.frequency, kMargin, kFrequencyBaseline, width, kFrequencyFonts, count(kFrequencyFonts), kText);
     drawFitted(lines.outputDetail, kMargin, kOutputDetailBaseline, width, kRowFonts, count(kRowFonts), kText);
 

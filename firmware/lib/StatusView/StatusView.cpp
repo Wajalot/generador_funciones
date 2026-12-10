@@ -112,3 +112,29 @@ StatusLines describeStatus(const StatusSnapshot& s) {
     }
     return l;
 }
+
+StatusLines describeUpdate(UpdatePhase phase, unsigned percent, const std::string& network) {
+    StatusLines l;
+    l.output = OutputState::Stopped;  // an update stops the output first
+    l.network = network;
+    switch (phase) {
+        case UpdatePhase::Receiving:
+            l.updating = true;
+            l.frequency = "Actualizando " + std::to_string(percent > 100 ? 100 : percent) + " %";
+            l.outputDetail = "La salida está parada";
+            l.inputFrequency = "Firmware nuevo por WiFi";
+            l.inputDuty = "No desenchufes la placa";
+            break;
+        case UpdatePhase::Done:
+            l.updating = true;
+            l.frequency = "Actualizado";
+            l.outputDetail = "Reiniciando...";
+            break;
+        case UpdatePhase::Failed:
+            l.frequency = "Actualización fallida";
+            l.outputDetail = "Sigue el firmware de antes";
+            l.inputFrequency = "La salida está parada";
+            break;
+    }
+    return l;
+}

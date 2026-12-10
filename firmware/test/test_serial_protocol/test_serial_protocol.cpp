@@ -173,12 +173,33 @@ void test_wifi_passwords() {
     TEST_ASSERT_FALSE(parseCommand("WIFI APPASS " + hex64).argValid);
 }
 
+void test_wifi_ota_password() {
+    Command ota = parseCommand("WIFI OTAPASS clave-de-ota 1");
+    TEST_ASSERT_EQUAL(CommandVerb::WifiOtaPassword, ota.verb);
+    TEST_ASSERT_TRUE(ota.argValid);
+    TEST_ASSERT_EQUAL_STRING("clave-de-ota 1", ota.textArg.c_str());
+    Command off = parseCommand("wifi otapass");
+    TEST_ASSERT_EQUAL(CommandVerb::WifiOtaPassword, off.verb);
+    TEST_ASSERT_TRUE(off.argValid);  // empty: updates over WiFi off
+    TEST_ASSERT_TRUE(off.textArg.empty());
+    TEST_ASSERT_FALSE(parseCommand("WIFI OTAPASS 1234567").argValid);
+    TEST_ASSERT_FALSE(parseCommand("WIFI OTAPASS " + std::string(64, 'a')).argValid);
+    TEST_ASSERT_FALSE(parseCommand("WIFI OTAPASS clave\tcon\ttab").argValid);
+}
+
+void test_version() {
+    TEST_ASSERT_EQUAL(CommandVerb::Version, parseCommand("VERSION").verb);
+    TEST_ASSERT_EQUAL(CommandVerb::Version, parseCommand("version").verb);
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_wifi_status_connect_forget);
     RUN_TEST(test_wifi_bad_sub_commands);
     RUN_TEST(test_wifi_ssid_keeps_spaces_and_case);
     RUN_TEST(test_wifi_passwords);
+    RUN_TEST(test_wifi_ota_password);
+    RUN_TEST(test_version);
     RUN_TEST(test_burst_valid);
     RUN_TEST(test_burst_rejects_bad_counts);
     RUN_TEST(test_count_read_and_clear);
