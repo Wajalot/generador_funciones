@@ -91,11 +91,11 @@ Una placa pequeña en una caja de plástico comprada. En el banco va unida al ge
 
 - **Una app, no una página web** (decisión de Joseba, 09/12/2026), como KiBarra: la GUI Qt en el PC y una app en el móvil. Desde ellas se ajustan la frecuencia, el duty y las ráfagas, se arranca y se para, y se lee el contador. Hablan con el generador por WiFi, en la red local, con el mismo protocolo de texto que el USB, sobre TCP en el puerto 5025 (hecho en el firmware el 09–10/12/2026; la app, por hacer).
 - **WiFi:**
-  - el generador se conecta a la red local (**hecho**: VLAN 50 del laboratorio, IP fija 10.50.0.11 por reserva DHCP);
+  - el generador se conecta a la red local (**hecho**: en este banco, con IP fija, la 10.50.0.11, reservada en el DHCP);
   - si no la encuentra (en el jardín, por ejemplo), crea su propia red (**hecho**: `generador-4238`, WPA2, a los 20 s sin red);
   - la contraseña de la red no va a git (**hecho**: va en la NVS de la placa y en un fichero fuera de git);
-  - el firmware se puede actualizar por WiFi (OTA), sin abrir la caja (*pendiente*: necesita una regla en el cortafuegos de la VLAN 50 hacia el PC).
-- **MQTT, aparcado** (Joseba, 09/12/2026: «sigo sin verlo claro; lo dejamos para más adelante»). Si se retoma, con el broker del laboratorio (Mosquitto en el Proxmox, `10.30.0.31:1883`):
+  - el firmware se puede actualizar por WiFi (OTA), sin abrir la caja (**hecho** el 10/12/2026: `tools/ota.py`, con vuelta atrás automática; ver `firmware/README.md`).
+- **MQTT, aparcado** (Joseba, 09/12/2026: «sigo sin verlo claro; lo dejamos para más adelante»). Si se retoma, con el broker del laboratorio (Mosquitto):
   - mismo esquema que la Kiprim con KiBarra: `lab/<alias>/state/...` para lo que informa y `lab/<alias>/cmd/...` para las órdenes;
   - la GUI y los scripts manejarían así el generador y la Kiprim por el mismo camino;
   - los conteos largos quedarían en InfluxDB y se verían en Grafana sin trabajo extra.
@@ -149,9 +149,9 @@ Una placa pequeña en una caja de plástico comprada. En el banco va unida al ge
 7. **Adaptador BNC del ADALM2000** (el oficial, unos 65–75 €): cuando haga falta. Se nota en señales de varios MHz, en puntos delicados y al usar sondas.
 8. **MQTT** (aparcado; si se retoma):
    - el alias del generador en el esquema `lab/<alias>/...`;
-   - si las órdenes por MQTT llevan contraseña. Hoy el broker acepta conexiones sin credenciales, al menos para leer.
+   - si las órdenes por MQTT llevan contraseña.
 9. ~~**Cómo se mete la contraseña de la WiFi:** desde la app la primera vez (por USB o por la red propia del generador), o con un fichero fuera de git al compilar.~~ Resuelto el 09/12/2026: con los comandos `WIFI SSID`, `WIFI PASS` y `WIFI APPASS` del protocolo, que la guardan en la NVS de la placa. Hoy se mandan por USB con `tools/wifi_alta.py`, desde un fichero fuera de git; la app podrá mandarlos por USB o por la red propia del generador. Nada va compilado en el firmware.
 10. **Batería:** el conector blanco de 2 pines y el interruptor de la ideaspark parecen de batería, pero la ficha no los menciona (*por comprobar* si cargan una LiPo, y con qué polaridad). La otra opción es una batería externa por el USB.
-11. **La app:** ~~cómo habla con el generador por WiFi~~ (resuelto el 09/12/2026: TCP en el puerto 5025, con el mismo protocolo de texto que el USB, hasta 4 clientes a la vez); ~~con qué se hace la del móvil~~ (resuelto el 10/12/2026: nativa, como KiBarra, en Kotlin + Jetpack Compose, en `android/` de este repo; se llama **iBGenP**, iBarra Generador de Pulsos, y tiene el aspecto de iBDoe); y si las órdenes por WiFi llevan contraseña (hoy no: protegen el cortafuegos de la VLAN 50 y el WPA2 de la red propia).
+11. **La app:** ~~cómo habla con el generador por WiFi~~ (resuelto el 09/12/2026: TCP en el puerto 5025, con el mismo protocolo de texto que el USB, hasta 4 clientes a la vez); ~~con qué se hace la del móvil~~ (resuelto el 10/12/2026: nativa, como KiBarra, en Kotlin + Jetpack Compose, en `android/` de este repo; se llama **iBGenP**, iBarra Generador de Pulsos, y tiene el aspecto de iBDoe); y si las órdenes por WiFi llevan contraseña (hoy no: protegen el cortafuegos de la red del laboratorio y el WPA2 de la red propia).
 
 **Coste orientativo:** unos 308–324 € ahora (ADALM2000 y adaptador), y 136 € más por el HDS242 cuando se instale el riego. El detalle está en `docs/lista_de_materiales.md`.

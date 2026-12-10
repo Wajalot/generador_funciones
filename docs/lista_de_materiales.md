@@ -10,7 +10,7 @@
 - La placa del generador: ideaspark ESP32 con pantalla de 1,14" (ESP32 clásico, pines Dupont, USB-C).
 - El analizador lógico de 24 MHz, la fuente Kiprim programable (con KiBarra), el multímetro SZ02 y KiCad 9 en el PC.
 - `sigrok-cli` 0.7.2, instalado el 09/12/2026.
-- El broker MQTT del laboratorio, con InfluxDB y Grafana, en el Proxmox.
+- El broker MQTT del laboratorio, con InfluxDB y Grafana.
 - La CYD (ESP32-2432S028), que queda sin uso en este proyecto.
 
 ## 1. Verificar los pulsos del generador
@@ -42,7 +42,7 @@ No hay que comprar nada. Se maneja desde el móvil con una app por WiFi, y la pa
 
 | Qué | Cuánto | Cuándo |
 |---|---|---|
-| **ADALM2000** | 298 € con IVA y envío gratis en Farnell España (visto por Joseba, sin comprobar por mí); 305,69 € en DigiKey España | Ahora. Tarea #108 en Flujo |
+| **ADALM2000** | 298 € con IVA y envío gratis en Farnell España (visto por Joseba, sin comprobar por mí); 305,69 € en DigiKey España | **Comprado** el 10/12/2026; a la espera de que llegue |
 | **OWON HDS242** | 135,99 € en Amazon (09/12/2026) | Cuando se instale el riego. Tarea #238 |
 | Adaptador BNC del ADALM2000 (AD-M2KBNC-EBZ) | Unos 65–75 € con IVA (DigiKey Austria 54,01 € sin IVA; Farnell Finlandia 71,45 €) | Solo si hace falta |
 

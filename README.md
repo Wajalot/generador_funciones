@@ -144,3 +144,10 @@ gui/        La aplicación de escritorio (por empezar)
 
 Para qué sirve y cómo se usa, con ejemplos de riego, física y química y sin tecnicismos:
 [`docs/guia_de_uso.md`](docs/guia_de_uso.md).
+
+## Licencia
+
+[MIT](LICENSE). La letra Noto Sans Display Condensed que lleva la app va con su propia licencia, la SIL Open Font
+License 1.1 ([`android/fonts/OFL.txt`](android/fonts/OFL.txt)). Las bibliotecas del firmware (Adafruit GFX, Adafruit
+ST7735 and ST7789 Library y U8g2 for Adafruit GFX) no están en este repositorio: PlatformIO las descarga al compilar,
+cada una con su licencia.

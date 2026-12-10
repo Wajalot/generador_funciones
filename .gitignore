@@ -17,3 +17,6 @@ venv/
 
 # Material de terceros, no redistribuir en este repo (ver docs/referencias/)
 feelman_qt6.zip
+
+# Notas del laboratorio, fuera del repo público (ver CLAUDE.md)
+CLAUDE.local.md
