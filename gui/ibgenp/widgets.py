@@ -5,7 +5,7 @@ number fields."""
 from __future__ import annotations
 
 from PySide6.QtCore import QPoint, Qt, QTimer, Signal
-from PySide6.QtGui import QPixmap
+from PySide6.QtGui import QFont, QFontMetrics, QPixmap
 from PySide6.QtWidgets import (
     QFrame, QHBoxLayout, QLabel, QLineEdit, QMainWindow, QPushButton, QSizePolicy, QVBoxLayout, QWidget,
 )
@@ -135,6 +135,45 @@ class ResizeFrame(QWidget):
             self.window_.windowHandle().startSystemResize(e)
 
 
+class FitLabel(QLabel):
+    """A big number on one line that shrinks to fit its width, as the phone's
+    FitText: "Entrada 1,00000 kHz" does not fit a narrow card at full size."""
+
+    def __init__(self, max_pt: float, colour: str, min_pt: float = 10.0):
+        super().__init__()
+        self.max_pt, self.min_pt, self.colour = max_pt, min_pt, colour
+        self._pt = None
+        # The layout gives the width; the text does not ask for more (no resize loop).
+        self.setSizePolicy(QSizePolicy.Ignored, QSizePolicy.Preferred)
+        self.setMinimumWidth(40)
+        self._apply(max_pt)
+
+    def setText(self, text: str) -> None:   # noqa: N802 (Qt's name)
+        super().setText(text)
+        self._fit()
+
+    def resizeEvent(self, event):
+        super().resizeEvent(event)
+        self._fit()
+
+    def _fit(self) -> None:
+        available = self.contentsRect().width() - 2
+        size = self.max_pt
+        font = QFont(st.condensed_family)
+        font.setBold(True)
+        while size > self.min_pt:
+            font.setPointSizeF(size)
+            if QFontMetrics(font).horizontalAdvance(self.text()) <= available:
+                break
+            size -= 1.0
+        self._apply(max(size, self.min_pt))
+
+    def _apply(self, size: float) -> None:
+        if size != self._pt:
+            self._pt = size
+            self.setStyleSheet(st.big(size, self.colour))
+
+
 class Pill(QLabel):
     """A small rounded label with a line, as the phone's chips."""
 
@@ -160,11 +199,10 @@ class OutputBlock(QFrame):
         col.setContentsMargins(20, 14, 20, 16)
         col.setSpacing(2)
         self.label = QLabel()
+        self.label.setWordWrap(True)      # «SALIDA (GPIO22) · RÁFAGA EN MARCHA», in a narrow window
         self.label.setStyleSheet("color: white; font-size: 10pt; font-weight: 700; letter-spacing: 1px;")
-        self.frequency = QLabel()
-        self.frequency.setStyleSheet(st.big(44, "white"))
-        self.detail = QLabel()
-        self.detail.setStyleSheet(st.big(19, "white"))
+        self.frequency = FitLabel(44, "white")
+        self.detail = FitLabel(19, "white")
         col.addWidget(self.label)
         col.addWidget(self.frequency)
         col.addWidget(self.detail)
@@ -202,9 +240,7 @@ class InputCard(QFrame):
         col.setSpacing(2)
         head = QLabel("ENTRADA (GPIO35) · MEDIDO")
         head.setStyleSheet(f"color: {st.MUTED}; font-size: 10pt; font-weight: 700; letter-spacing: 1px;")
-        self.frequency = QLabel()
-        self.frequency.setStyleSheet(st.big(26, st.CYAN))
-        self.frequency.setWordWrap(True)
+        self.frequency = FitLabel(26, st.CYAN)
         self.duty = QLabel()
         self.total = QLabel()
         for label in (self.duty, self.total):
