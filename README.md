@@ -1,71 +1,146 @@
-# Generador de funciones
+# Generador de pulsos de banco
 
-Generador de pulsos de banco (ESP32 clásico en una placa ideaspark con pantalla de 1,14", manejable por USB y por WiFi desde una app: GUI de escritorio y app del móvil) para probar circuitos mediante el método estímulo-respuesta: se inyecta una señal conocida a la entrada de un circuito y se compara con la salida. La parte analógica (seno, barridos, Bode) y el osciloscopio de banco los pone un ADALM2000 comprado, no construido.
+*A bench pulse generator on an ESP32 board with a small screen: 0.1 Hz to 40 kHz, exact bursts of up to a million
+pulses and a pulse counter/frequency meter. You drive it over USB or WiFi from an Android app (iBGenP) or with a plain
+text protocol, and update it over WiFi with automatic rollback. The docs are in Spanish.*
 
-## Objetivo
+Un generador de pulsos para el banco de electrónica, hecho con una placa ESP32 que lleva una pantalla de 1,14". Sirve
+para probar circuitos por el método de estímulo-respuesta: se le da al circuito una señal conocida y se mira qué
+responde. Por ejemplo, puede hacerse pasar por un caudalímetro (el YF-S201 da 7,5 pulsos por segundo por cada litro por
+minuto) para comprobar un nodo de riego sin abrir el agua. También lee pulsos, así que mide la frecuencia de un sensor
+de verdad.
 
-Herramienta propia para validar y depurar circuitos de otros proyectos personales:
+<p align="center">
+  <img src="docs/img/placa.jpg" alt="La placa en su adaptador de bornas, con la pantalla: 1,00000 kHz, ciclo de trabajo 50,00 %, entrada sin señal, total 0 pulsos y la IP" width="560">
+  &nbsp;
+  <img src="docs/img/app-rafaga.png" alt="La app iBGenP durante una ráfaga de un millón de pulsos a 40 kHz, con el contador midiendo 40 kHz en la entrada" width="230">
+</p>
 
-- Nodos de humedad solares
-- Caudalímetros de riego (YF-S201, FS400A)
-- Experimentos de física y química
+*A la izquierda, la placa parada (el bloque de arriba sale en rojo), con un cable de la salida a la entrada. A la
+derecha, la app del móvil durante una ráfaga de un millón de pulsos a 40 kHz: va por el pulso 617.811, y el contador de
+la entrada mide 40 kHz.*
 
-## Entorno
+## Qué hace
 
-Desarrollo en Debian Trixie. El generador se maneja por USB y por WiFi en la red local (con su propia red de respaldo), desde una app, como [KiBarra](https://github.com/Wajalot/lab_Kiprim): la GUI Qt en el PC y una app en el móvil. MQTT con el broker del laboratorio queda aparcado para más adelante. Sin red, todo sigue funcionando por USB.
+Todo lo de esta lista está medido en la placa con un analizador lógico (ver «Cómo se ha comprobado»).
 
-## Alcance
+- **Pulsos** por GPIO22: de 0,1 Hz a 40 kHz, con decimales, y un ciclo de trabajo de 0 a 100 %. Las respuestas dan el
+  valor que sale de verdad, tras el redondeo del hardware. La frecuencia queda entre 40 y 50 partes por millón por
+  debajo de lo que mide el analizador (es la diferencia entre los dos cristales); el ciclo de trabajo sale exacto.
+- **Ráfagas** de N pulsos exactos (comprobadas de 1 a 1.000.000), con el primer y el último pulso enteros.
+- **Contador y frecuencímetro** en GPIO35: total de pulsos, frecuencia y ciclo de trabajo (este último, hasta unos
+  2 kHz).
+- **Pantalla de estado:** lo que sale (sobre verde en marcha y rojo parado), lo que entra y la IP.
+- **Dos formas de manejarlo, con el mismo protocolo de texto:** el USB (puerto serie a 115200 baudios) y la WiFi (TCP,
+  puerto 5025). Si no encuentra la red guardada, la placa levanta la suya propia, con WPA2, para seguir usándola fuera
+  de casa.
+- **App Android, iBGenP:** control y estado en directo, ráfagas, perfiles guardados y una calculadora de caudalímetro
+  (de L/min a Hz y de litros a pulsos).
+- **Actualizaciones por WiFi,** con clave y vuelta atrás automática: si la versión nueva no consigue red en dos minutos,
+  la placa vuelve sola a la anterior.
 
-Decidido el 09/12/2026. Detalle y motivos en `docs/especificacion.md`; materiales en `docs/lista_de_materiales.md`. Para qué sirve y cómo se usa, con ejemplos, en lenguaje llano: `docs/guia_de_uso.md`.
+Lo que **no** hace: señales analógicas (seno, triangular, rampas), barridos ni diagramas de Bode. Para eso, y para ver
+las señales, el banco usa un ADALM2000 de Analog Devices. Este proyecto se queda en lo digital, donde un ESP32 es exacto.
 
-**Hecho**
-- Firmware del generador de pulsos para ESP32 clásico: frecuencia (0,1 Hz–40 kHz, con decimales) y ciclo de trabajo programables por puerto serie. Flasheado en la ideaspark y verificado con el analizador lógico el 09/12/2026: de 0,75 Hz a 40 kHz, con la frecuencia dentro de unas 50 partes por millón y el duty exacto.
-- Ráfagas de N pulsos exactos (`BURST`), verificadas con el analizador el 09/12/2026: de 1 a 1.000.000 de pulsos y de 7,5 Hz a 40 kHz, ni uno de más ni de menos.
-- Contador de pulsos y frecuencímetro en GPIO35 (`COUNT`), verificado en la placa el 10/12/2026 con un cable de GPIO22 a GPIO35: de 0,75 Hz a 40 kHz, a menos de 4 ppm del generador, y cuenta exactas las ráfagas de hasta un millón de pulsos.
-- Pantalla de estado (10/12/2026): arriba, lo que sale, sobre verde si está en marcha y rojo si está parado; en medio, lo que lee el contador; abajo, la IP.
-- WiFi en el generador (09–10/12/2026): el mismo protocolo que por USB, por TCP en el puerto 5025, en la red del laboratorio con IP fija (10.50.0.11), y su propia red de respaldo si no la encuentra. Verificado en la placa: las ráfagas siguen exactas con la radio encendida y con tráfico TCP.
-- App del móvil **iBGenP** (iBarra Generador de Pulsos), en `android/` (10/12/2026): Kotlin + Jetpack Compose, con el aspecto de iBDoe. Hace control y estado en vivo, ráfagas, perfiles (los del YF-S201 de serie) y una calculadora de caudalímetro. Probada en el emulador contra la placa de verdad; falta probarla en el móvil. Detalle en `android/README.md`.
+## El hardware
 
-**Se construye**
-- El generador en la placa ideaspark (ESP32 clásico, pantalla de 1,14", pines Dupont).
-- Cuadratura (A/B), cuando un uso la pida.
-- Adaptador de salida y entrada: niveles de 3,3 y 5 V, colector abierto hasta 24 V y entrada protegida.
-- GUI en Python + Qt (estilo [KiBarra](https://github.com/Wajalot/lab_Kiprim)), con perfiles guardables (ej. "caudal 5 L/min", "fuga 2 L/min"), que maneje el generador, el ADALM2000 y la Kiprim.
+- **Placa:** ideaspark ESP32 con pantalla TFT de 1,14" (135×240, ST7789) y USB-C por CH340. La de este banco lleva un
+  ESP32-D0WD-V3 con 8 MB de flash. Se eligió el ESP32 clásico porque su LEDC llega a 20 bits y da frecuencias bajas
+  exactas; el S3, con 14 bits y el reloj de cristal, no baja de unos 2,4 Hz.
+- **Pines:** salida en **GPIO22**; entrada del contador en **GPIO35**, que es solo de entrada y no tiene pull-up
+  interno; GPIO27 queda reservado para una segunda salida. Todo a **3,3 V**: los pines del ESP32 no aguantan 5 V.
+- **Adaptador de bornas MRD068A** (opcional), para conectar cables sin soldar.
+- La lista completa de pines, los que conviene evitar y por qué está en [`firmware/README.md`](firmware/README.md).
 
-**Se compra**
-- Un ADALM2000 (Analog Devices): generador de 2 canales, osciloscopio de 2 canales de 12 bits, analizador lógico de 16 canales y Bode, desde el PC con Scopy y libm2k. Aún no comprado.
+## Puesta en marcha
 
-**Aparcado**
-- MQTT con el broker del laboratorio (para la GUI, los scripts y el histórico en InfluxDB/Grafana): Joseba no lo ve claro todavía.
+### Firmware (PlatformIO)
 
-**Descartado**
-- Construir el instrumento completo (arquitectura de motor y panel, AD9833, ±15 V, PCB y caja propia). El diseño está en el commit `4713a06`.
-- La CYD (ESP32-2432S028) con interfaz táctil: conectores JST de 1,25 mm y pocos pines libres. Sus notas están en el commit `3670e1d`.
-
-## Instrumentos de banco
-
-- Analizador lógico USB, 24 MHz / 8 canales, usado con Sigrok/PulseView desde el PC: verifica los pulsos del generador.
-- ADALM2000 para el banco, por comprar: USB, sin pantalla, con Scopy y libm2k.
-- Osciloscopio de mano OWON HDS242 para fuera: batería, 2 canales, 40 MHz y multímetro. Se compra cuando se instale el riego.
-- Fuente Kiprim programable, con [KiBarra](https://github.com/Wajalot/lab_Kiprim), y multímetro SZ02.
-
-## Reglas de banco
-
-- Masas del generador, circuito e instrumentos siempre unidas.
-- Resistencia de 330 Ω a 1 kΩ en serie en sondas hacia cables largos.
-- Nunca conectar el analizador lógico ni el ADALM2000 a los 24 VAC de las electroválvulas (el ADALM2000 llega a ±25 V). Para lo flotante, el HDS242 con batería.
-- Con el ADALM2000 apagado, sus entradas digitales bajan las señales a unos 0,6 V: desconectarlo del circuito o dejarlo encendido.
-- Las salidas del generador no deben superar 5 V; el colector abierto no saca tensión propia, la pone el circuito (hasta 24 V).
-
-## Estructura del repo
-
-```
-firmware/   Código del generador (ESP32 clásico en la ideaspark, PlatformIO)
-gui/        Aplicación de escritorio Python + Qt (por empezar)
-tools/      Scripts de verificación con el analizador (sigrok)
-docs/       Especificación, guía de uso, lista de materiales y referencias
+```bash
+cd firmware
+pio test -e native                                         # tests en el PC, sin placa
+pio run -e ideaspark -t upload --upload-port /dev/ttyUSB0  # compilar y grabar por USB
 ```
 
-## Fuera de alcance (por ahora)
+Al abrir el puerto serie, hay que dejar **DTR y RTS en alto** (lo que hace pyserial por defecto). Si se bajan tras
+abrir, el circuito de reinicio automático del CH340 reinicia la placa, o la deja en modo descarga.
 
-Diseño de PCB de los nodos de humedad y filtrado de ruido del cargador solar.
+### WiFi
+
+Ni las claves ni el nombre de la red están en el código ni en el repositorio: se guardan en la memoria de la placa, que
+sobrevive a los reflasheos. [`tools/wifi_alta.py`](tools/wifi_alta.py) las carga por USB desde un fichero local
+(`~/.config/generador-funciones/wifi.env`, con `WIFI_SSID`, `WIFI_PASSWORD`, `AP_PASSWORD` y, si se quieren
+actualizaciones por WiFi, `OTA_PASSWORD`), sin escribirlas nunca en pantalla. Para meter un móvil en la red propia de
+la placa sin teclear la clave, [`tools/wifi_qr.py`](tools/wifi_qr.py) saca un código QR en la pantalla del PC.
+
+### Actualizar por WiFi
+
+```bash
+python tools/ota.py            # compila, manda la imagen y comprueba que la placa la acepta
+```
+
+Usa el protocolo de ArduinoOTA. Ojo con los cortafuegos: es la placa la que abre la conexión de vuelta al PC (TCP
+3233). Detalle en [`firmware/README.md`](firmware/README.md#actualizar-por-wifi-ota).
+
+### App del móvil
+
+```bash
+cd android
+./gradlew assembleDebug        # el APK queda en app/build/outputs/apk/debug/
+```
+
+La IP del generador se elige en la pestaña «Conexión». Más en [`android/README.md`](android/README.md).
+
+### Sin app: el protocolo
+
+Una orden por línea y una respuesta por orden. Vale cualquier terminal serie, o `nc <ip> 5025` por WiFi:
+
+```text
+PING          ->  PONG
+FREQ 7.5      ->  OK FREQ 7.5000
+DUTY 50       ->  OK DUTY 50.000
+BURST 450     ->  OK BURST 450          (450 pulsos: 1 litro a 10 L/min en un YF-S201)
+STATUS        ->  STATUS FREQ=7.5000 DUTY=50.000 RUNNING=1 ... MODE=BURST REQUESTED=450
+COUNT         ->  COUNT TOTAL=... FREQ=... DUTY=... LEVEL=...
+```
+
+La tabla completa de órdenes y errores está en [`firmware/README.md`](firmware/README.md#protocolo-usb-y-wifi).
+
+## Cómo se ha comprobado
+
+- **La lógica, en el PC:** el protocolo, el cálculo de frecuencias, las ráfagas, el contador, la WiFi, la actualización
+  y los textos de la pantalla son código sin hardware, con tests (`pio test -e native`). La app tiene los suyos
+  (`./gradlew testDebugUnitTest`).
+- **En la placa, con un analizador lógico** de 24 MHz y `sigrok-cli`:
+  - [`tools/verify_signal.py`](tools/verify_signal.py): frecuencia y ciclo de trabajo, de 0,75 Hz a 40 kHz;
+  - [`tools/verify_bursts.py`](tools/verify_bursts.py): ráfagas de 1 a 1.000.000 de pulsos, contados uno a uno;
+  - [`tools/verify_counter.py`](tools/verify_counter.py): el contador, con un cable de GPIO22 a GPIO35.
+
+  Todos dan OK también con la WiFi encendida y con tráfico TCP.
+
+Así salieron algunas cosas del LEDC y del MCPWM del ESP32 que la documentación no cuenta, o que la contradicen. Están
+apuntadas en [`firmware/README.md`](firmware/README.md).
+
+## Estado
+
+- **Hecho:** pulsos, ráfagas, contador, pantalla, WiFi con red de respaldo, app Android y actualizaciones por WiFi.
+- **Por hacer:**
+  - un adaptador de salida y entrada (5 V, colector abierto hasta 24 V y entrada protegida);
+  - la aplicación de escritorio en Python + Qt;
+  - la segunda salida, en cuadratura;
+  - las pruebas con los circuitos de verdad.
+- **Problema conocido:** a ratos, la placa pasa de 30 a 40 s sin red, con buena señal. Se está buscando la causa; la
+  actualización por WiFi ya lo aguanta con reintentos.
+
+## Estructura
+
+```
+firmware/   El generador: ESP32 clásico, PlatformIO, framework Arduino; la lógica pura en lib/, con tests
+android/    La app del móvil, iBGenP (Kotlin + Jetpack Compose)
+tools/      Scripts del PC: verificación con el analizador, alta de la WiFi, QR y actualización por WiFi
+docs/       Especificación, guía de uso en lenguaje llano, lista de materiales y referencias
+gui/        La aplicación de escritorio (por empezar)
+```
+
+Para qué sirve y cómo se usa, con ejemplos de riego, física y química y sin tecnicismos:
+[`docs/guia_de_uso.md`](docs/guia_de_uso.md).
