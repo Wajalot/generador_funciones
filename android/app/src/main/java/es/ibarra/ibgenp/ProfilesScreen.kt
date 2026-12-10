@@ -8,11 +8,9 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,9 +22,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -103,12 +99,7 @@ private fun ProfileEditor(onSave: (Profile) -> Unit, onCancel: () -> Unit, notif
     var pulsesText by rememberSaveable { mutableStateOf("") }
 
     Card {
-        OutlinedTextField(
-            value = name, onValueChange = { name = it }, label = { Text("Nombre") },
-            singleLine = true, modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(12.dp), colors = ibFieldColours(),
-            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-        )
+        TextInput(name, { name = it }, "Nombre", placeholder = "por ejemplo YF-S201 a 5 L/min")
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Choice("Continua", !isBurst) { isBurst = false }
             Choice("Ráfaga", isBurst) { isBurst = true }

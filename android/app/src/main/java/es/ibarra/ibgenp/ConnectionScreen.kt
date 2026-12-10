@@ -8,10 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import androidx.compose.material3.Text
@@ -64,13 +61,7 @@ fun ConnectionScreen(vm: GeneratorViewModel) {
             TargetOption(target == Target.OTHER, { target = Target.OTHER },
                 "Otra dirección", "por si cambia la IP")
             if (target == Target.OTHER) {
-                OutlinedTextField(
-                    value = otherHost, onValueChange = { otherHost = it },
-                    label = { Text("IP del generador") }, singleLine = true,
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp), colors = ibFieldColours(),
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-                )
+                TextInput(otherHost, { otherHost = it }, "IP del generador", KeyboardType.Uri, "por ejemplo 10.50.0.11")
             }
             IbButton("Conectar", { vm.setTarget(target, otherHost) }, Modifier.fillMaxWidth())
         }

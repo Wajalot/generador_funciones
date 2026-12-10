@@ -25,6 +25,7 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -41,10 +42,13 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
@@ -168,12 +172,18 @@ fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> U
  * number changes.
  */
 @Composable
-fun FitText(text: String, maxSize: TextUnit, colour: Color, modifier: Modifier = Modifier) {
+fun FitText(
+    text: String,
+    maxSize: TextUnit,
+    colour: Color,
+    modifier: Modifier = Modifier,
+    fontFamily: FontFamily = Condensed,
+) {
     val measurer = rememberTextMeasurer()
     val density = LocalDensity.current
     BoxWithConstraints(modifier.fillMaxWidth()) {
-        val style = TextStyle(fontFamily = Condensed, fontSize = maxSize, color = colour)
-        val width = remember(text, maxSize, measurer, density) {
+        val style = TextStyle(fontFamily = fontFamily, fontSize = maxSize, color = colour)
+        val width = remember(text, maxSize, fontFamily, measurer, density) {
             measurer.measure(text, style, softWrap = false, maxLines = 1).size.width
         }
         val available = constraints.maxWidth
@@ -245,8 +255,6 @@ fun Choice(label: String, selected: Boolean, onClick: () -> Unit) {
 fun ibFieldColours() = OutlinedTextFieldDefaults.colors(
     focusedBorderColor = Cyan,
     unfocusedBorderColor = Line,
-    focusedLabelColor = Cyan,
-    unfocusedLabelColor = Muted,
     cursorColor = Cyan,
     focusedTextColor = TextColour,
     unfocusedTextColor = TextColour,
@@ -254,7 +262,64 @@ fun ibFieldColours() = OutlinedTextFieldDefaults.colors(
     unfocusedPlaceholderColor = Dim,
 )
 
-/** A text field for a number, alone (for forms). */
+/**
+ * A field's label, above the field rather than inside it: inside, a long one
+ * ("Ciclo de trabajo (%)") wrapped onto two lines next to a button on a phone
+ * with a big font, and the placeholder only showed once the field had focus.
+ */
+@Composable
+fun FieldLabel(text: String) {
+    Text(text, color = Muted, fontSize = 13.sp, modifier = Modifier.padding(start = 4.dp))
+}
+
+/** The box itself, without a label; TalkBack still reads [label]. */
+@Composable
+private fun InputBox(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    modifier: Modifier,
+    placeholder: String,
+    keyboardType: KeyboardType,
+    onSend: (() -> Unit)?,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValueChange,
+        // A hint that does not fit shrinks rather than losing its end ("de 0,1 a")
+        placeholder = if (placeholder.isEmpty()) null else ({
+            FitText(placeholder, MaterialTheme.typography.bodyLarge.fontSize, Dim, fontFamily = FontFamily.Default)
+        }),
+        singleLine = true,
+        shape = RoundedCornerShape(12.dp),
+        colors = ibFieldColours(),
+        modifier = modifier.semantics { contentDescription = label },
+        keyboardOptions = KeyboardOptions(
+            keyboardType = keyboardType,
+            imeAction = if (onSend != null) ImeAction.Send else ImeAction.Next,
+        ),
+        keyboardActions = KeyboardActions(onSend = { onSend?.invoke() }),
+    )
+}
+
+private fun numberKeyboard(wholeNumber: Boolean) = if (wholeNumber) KeyboardType.Number else KeyboardType.Decimal
+
+/** A text field with its label above (a name, an IP). */
+@Composable
+fun TextInput(
+    value: String,
+    onValueChange: (String) -> Unit,
+    label: String,
+    keyboardType: KeyboardType = KeyboardType.Text,
+    placeholder: String = "",
+) {
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FieldLabel(label)
+        InputBox(value, onValueChange, label, Modifier.fillMaxWidth(), placeholder, keyboardType, null)
+    }
+}
+
+/** A text field for a number, alone (for forms), with its label above. */
 @Composable
 fun NumberInput(
     value: String,
@@ -265,24 +330,13 @@ fun NumberInput(
     wholeNumber: Boolean = false,
     onSend: (() -> Unit)? = null,
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValueChange,
-        label = { Text(label) },
-        placeholder = if (placeholder.isEmpty()) null else ({ Text(placeholder) }),
-        singleLine = true,
-        shape = RoundedCornerShape(12.dp),
-        colors = ibFieldColours(),
-        modifier = modifier.fillMaxWidth(),
-        keyboardOptions = KeyboardOptions(
-            keyboardType = if (wholeNumber) KeyboardType.Number else KeyboardType.Decimal,
-            imeAction = if (onSend != null) ImeAction.Send else ImeAction.Next,
-        ),
-        keyboardActions = KeyboardActions(onSend = { onSend?.invoke() }),
-    )
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FieldLabel(label)
+        InputBox(value, onValueChange, label, Modifier.fillMaxWidth(), placeholder, numberKeyboard(wholeNumber), onSend)
+    }
 }
 
-/** A number field and the button that sends it. */
+/** A number field and the button that sends it, under the field's label. */
 @Composable
 fun NumberField(
     value: String,
@@ -294,16 +348,19 @@ fun NumberField(
     onSend: () -> Unit,
     wholeNumber: Boolean = false,
 ) {
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        NumberInput(
-            value, onValueChange, label, Modifier.weight(1f), placeholder, wholeNumber,
-            onSend = { if (enabled) onSend() },
-        )
-        IbButton(buttonText, onSend, enabled = enabled, modifier = Modifier.padding(top = 6.dp))
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        FieldLabel(label)
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            InputBox(
+                value, onValueChange, label, Modifier.weight(1f), placeholder, numberKeyboard(wholeNumber),
+                onSend = { if (enabled) onSend() },
+            )
+            IbButton(buttonText, onSend, enabled = enabled)
+        }
     }
 }
 
