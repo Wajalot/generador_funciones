@@ -5,6 +5,11 @@
 
 namespace {
 constexpr uint32_t kFailureShowMs = 5000;  // how long the screen says an update failed
+// How long the board waits for the next piece of the image, three times over
+// before it gives up. ArduinoOTA's 1 s was too short: the WiFi to the board
+// loses packets now and then (8 % of 100 pings once, with an RSSI of -45 dBm),
+// TCP's retransmissions back off, and an update died at 4 % (10/12/2026).
+constexpr int kReceiveTimeoutMs = 10000;
 }
 
 // The framework accepts a pending image as soon as it boots unless this says
@@ -42,6 +47,7 @@ void OtaService::open() {
     ota_->setMdnsEnabled(false);  // the PC uses the IP; mDNS is not needed
     ota_->setPassword(key_.c_str());
     ota_->setRebootOnSuccess(true);
+    ota_->setTimeout(kReceiveTimeoutMs);
     ota_->onStart([this] {
         started_ = true;
         lastPercent_ = 0;

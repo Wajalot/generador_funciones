@@ -40,12 +40,13 @@ PORT_OTA = 3232       # UDP, en la placa
 PORT_PC = 3233        # TCP, en el PC: la placa viene a por la imagen
 VUELTA_S = 60         # lo que puede tardar en volver a contestar tras reiniciarse
 CONFIRMACION_S = 150  # la acepta a los 30 s con red; si no, a los 120 s vuelve a la anterior
+INTENTOS = 3          # la WiFi hasta la placa pierde paquetes a ratos: una subida se puede cortar
 
 
 class Placa:
     """Una conexión TCP con el protocolo de texto (una orden, una respuesta)."""
 
-    def __init__(self, ip, timeout=5):
+    def __init__(self, ip, timeout=10):
         self.sock = socket.create_connection((ip, PORT_TCP), timeout=timeout)
         self.f = self.sock.makefile("rwb", buffering=0)
 
@@ -109,19 +110,66 @@ def mirar_placa(ip):
     return version
 
 
-class SocketsReutilizables:
-    """El módulo socket para espota, que abre el TCP 3233 sin SO_REUSEADDR: justo
-    después de otra actualización el puerto sigue en TIME_WAIT (un minuto) y la
-    siguiente fallaba con «Listen Failed» (visto el 10/12/2026)."""
+ESPERA_TROZO_S = 30   # lo que espota espera la respuesta a cada trozo (él pone 10)
+
+
+class ConexionPaciente:
+    """La conexión por la que va la imagen, con más paciencia que la de espota.
+
+    espota espera 10 s la respuesta a cada trozo de 1 KB. La WiFi hasta la placa
+    pierde paquetes a rachas, y TCP reintenta doblando la espera cada vez
+    (0,6 s, 1,1 s, 2,3 s... visto con tcpdump el 10/12/2026): con cuatro o
+    cinco pérdidas seguidas, pasa de 10 s y la subida se cortaba."""
+
+    def __init__(self, conexion):
+        self._c = conexion
+
+    def settimeout(self, segundos):
+        self._c.settimeout(None if segundos is None else max(segundos, ESPERA_TROZO_S))
+
+    # espota se traga los errores («Error Uploading»): aquí se apunta cuál fue.
+    def sendall(self, datos):
+        try:
+            return self._c.sendall(datos)
+        except OSError as e:
+            logging.error("al mandar: %s", e or type(e).__name__)
+            raise
+
+    def recv(self, n):
+        try:
+            return self._c.recv(n)
+        except OSError as e:
+            logging.error("esperando a la placa: %s", e or type(e).__name__)
+            raise
+
+    def __getattr__(self, nombre):
+        return getattr(self._c, nombre)
+
+
+class Escucha(socket.socket):
+    """El puerto 3233: con SO_REUSEADDR, y sus conexiones, pacientes."""
+
+    def accept(self):
+        conexion, direccion = super().accept()
+        return ConexionPaciente(conexion), direccion
+
+
+class SocketsParaEspota:
+    """El módulo socket que ve espota. Dos arreglos:
+    - abre el TCP 3233 sin SO_REUSEADDR: justo después de otra actualización
+      el puerto sigue en TIME_WAIT (un minuto) y la siguiente fallaba con
+      «Listen Failed» (visto el 10/12/2026);
+    - la espera de cada trozo (ConexionPaciente)."""
 
     def __getattr__(self, nombre):
         return getattr(socket, nombre)
 
     @staticmethod
     def socket(family=socket.AF_INET, type=socket.SOCK_STREAM, *resto):
-        s = socket.socket(family, type, *resto)
-        if type == socket.SOCK_STREAM:
-            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        if type != socket.SOCK_STREAM:
+            return socket.socket(family, type, *resto)
+        s = Escucha(family, type, *resto)
+        s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         return s
 
 
@@ -136,19 +184,25 @@ class Recuerdo(logging.Handler):
         self.mensajes.append(record.getMessage())
 
 
-def mandar(ip, clave, imagen):
+def preparar_espota():
     sys.path.insert(0, ESPOTA)
     try:
         import espota
     except ImportError:
         sys.exit(f"No encuentro espota.py en {ESPOTA}")
     espota.TIMEOUT = 3     # por invitación; espota lo intenta 10 veces
-    espota.socket = SocketsReutilizables()
+    espota.socket = SocketsParaEspota()
     espota.PROGRESS = True
     recuerdo = Recuerdo()
     logging.basicConfig(level=logging.INFO, format="  %(message)s")
     logging.getLogger().addHandler(recuerdo)
+    return espota, recuerdo
 
+
+def mandar(espota, recuerdo, ip, clave, imagen):
+    """True si la imagen llegó entera. False si la subida se cortó y vale la
+    pena reintentar; los demás fallos acaban aquí, explicados."""
+    recuerdo.mensajes.clear()
     print(f"Mandando {os.path.getsize(imagen)} bytes a {ip}:")
     try:
         rc = espota.serve(ip, "0.0.0.0", PORT_OTA, PORT_PC, clave, imagen, espota.FLASH)
@@ -156,19 +210,38 @@ def mandar(ip, clave, imagen):
         rc = 1
     print()
     if rc == 0:
-        return
+        return True
     texto = " ".join(recuerdo.mensajes)
     if "Listen Failed" in texto:
         sys.exit(f"El PC no puede abrir su puerto TCP {PORT_PC}: ¿lo usa otro programa?")
     if "No response from the ESP" in texto:
         sys.exit(f"La placa no contesta a la invitación (UDP {PORT_OTA}): ¿deja pasar el cortafuegos "
                  f"el UDP {PORT_OTA} del PC a {ip}?")
-    if "No response from device" in texto:
-        sys.exit(f"La placa aceptó, pero no vino a por la imagen (TCP {PORT_PC} del PC): ¿deja pasar el "
-                 f"cortafuegos las conexiones de {ip} al PC, puerto {PORT_PC}?")
     if "Authentication Failed" in texto:
         sys.exit("La clave no vale: la de la placa no es OTA_PASSWORD (cárgala con tools/wifi_alta.py --solo-ota)")
-    sys.exit("La actualización ha fallado; la placa sigue con el firmware de antes")
+    if "No response from device" in texto:
+        print(f"  La placa aceptó, pero no vino a por la imagen (TCP {PORT_PC} del PC). Si se repite, mira "
+              f"que el cortafuegos deje pasar las conexiones de {ip} al PC, puerto {PORT_PC}.")
+    else:
+        print("  La subida se ha cortado.")
+    return False
+
+
+def esperar_que_conteste(ip):
+    """Tras una subida cortada, la placa puede seguir un rato esperando el resto."""
+    limite = time.time() + VUELTA_S
+    while time.time() < limite:
+        try:
+            placa = Placa(ip, timeout=5)
+            try:
+                if placa.orden("PING") == "PONG":
+                    return
+            finally:
+                placa.cerrar()
+        except OSError:
+            pass
+        time.sleep(2)
+    sys.exit(f"La placa no contesta desde hace {VUELTA_S} s: mírala por USB")
 
 
 def esperar_vuelta(ip, esperado):
@@ -255,7 +328,16 @@ def main():
     print(f"Imagen: {linea}")
 
     print(f"Antes:  {mirar_placa(args.ip)}")
-    mandar(args.ip, clave, imagen)
+    espota, recuerdo = preparar_espota()
+    for intento in range(1, INTENTOS + 1):
+        if intento > 1:
+            print(f"Intento {intento} de {INTENTOS}, cuando la placa vuelva a contestar...")
+            esperar_que_conteste(args.ip)
+        if mandar(espota, recuerdo, args.ip, clave, imagen):
+            break
+    else:
+        sys.exit(f"La subida se ha cortado {INTENTOS} veces: la WiFi hasta la placa pierde demasiados paquetes "
+                 "ahora mismo. La placa sigue con el firmware de antes.")
     esperar_vuelta(args.ip, esperado)
     if esperar_confirmacion(args.ip, esperado):
         print("Actualizada y confirmada.")
