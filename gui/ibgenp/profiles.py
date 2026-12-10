@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import json
 import os
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from . import formatting as fmt
@@ -146,3 +146,30 @@ class ProfileStore:
         tmp = self.path.with_suffix(".tmp")
         tmp.write_text(encode(user_profiles), encoding="utf-8")
         tmp.replace(self.path)   # never a half-written file
+
+
+class ProfileBook:
+    """The profiles the window shows: the built-in ones and the user's, kept in a store."""
+
+    def __init__(self, store: ProfileStore):
+        self.store = store
+        self.user: list[Profile] = store.load()
+
+    @property
+    def all(self) -> list[Profile]:
+        return list(BUILT_IN_PROFILES) + self.user
+
+    def save(self, profile: Profile) -> str:
+        """Saves `profile`, replacing a profile of the user with the same name.
+        Returns what to tell the person; ValueError if it cannot be saved."""
+        if any(b.name == profile.name for b in BUILT_IN_PROFILES):
+            raise ValueError("Ya hay un perfil de serie con ese nombre: elige otro.")
+        user = [u for u in self.user if u.name != profile.name] + [replace(profile, built_in=False)]
+        self.store.save(user)
+        self.user = user
+        return f"Perfil «{profile.name}» guardado."
+
+    def delete(self, name: str) -> None:
+        user = [u for u in self.user if u.name != name]
+        self.store.save(user)
+        self.user = user

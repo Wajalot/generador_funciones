@@ -147,13 +147,21 @@ class TcpLink(Link):
         return self._sock is not None
 
     def _open_transport(self) -> None:
-        family, kind, proto, _, address = socket.getaddrinfo(
-            self.host, self.port, type=socket.SOCK_STREAM)[0]
-        s = socket.socket(family, kind, proto)
-        self._sock = s     # kept before connecting, so that close() can cut it
-        s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-        s.settimeout(self.connect_timeout)
-        s.connect(address)
+        # Every address of the name in turn ("localhost" is ::1, then 127.0.0.1).
+        last: OSError | None = None
+        for family, kind, proto, _, address in socket.getaddrinfo(
+                self.host, self.port, type=socket.SOCK_STREAM):
+            s = socket.socket(family, kind, proto)
+            self._sock = s     # kept before connecting, so that close() can cut it
+            try:
+                s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                s.settimeout(self.connect_timeout)
+                s.connect(address)
+                return
+            except OSError as e:
+                last = e
+                self._close_transport()
+        raise last or OSError(f"No se encuentra {self.host}")
 
     def _close_transport(self) -> None:
         s, self._sock = self._sock, None

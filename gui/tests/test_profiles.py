@@ -69,3 +69,20 @@ def test_the_store_survives_a_round_trip(tmp_path):
     store.save(mine)
     assert ProfileStore(store.path).load() == mine
     assert not store.path.with_suffix(".tmp").exists()
+
+
+def test_the_book_keeps_built_in_ones_safe(tmp_path):
+    from ibgenp.profiles import ProfileBook
+    book = ProfileBook(ProfileStore(tmp_path / "perfiles.json"))
+    assert book.all == list(BUILT_IN_PROFILES)
+    try:
+        book.save(Profile(BUILT_IN_PROFILES[0].name, 1.0, 50.0))
+        raise AssertionError("a built-in name had to be refused")
+    except ValueError as e:
+        assert "de serie" in str(e)
+    assert "guardado" in book.save(Profile("Mío", 12.5, 30.0))
+    book.save(Profile("Mío", 20.0, 30.0))            # same name: replaced
+    assert book.user == [Profile("Mío", 20.0, 30.0)]
+    assert ProfileBook(book.store).user == book.user  # and stored
+    book.delete("Mío")
+    assert ProfileBook(book.store).user == []

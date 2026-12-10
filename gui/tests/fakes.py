@@ -107,3 +107,65 @@ class FakeSerialGenerator:
                 os.close(fd)
             except OSError:
                 pass
+
+
+class GeneratorModel:
+    """A generator that keeps its state, enough for the controller's tests.
+    `log` keeps the commands that changed something, in order."""
+
+    def __init__(self):
+        self.freq = 1000.0
+        self.duty = 50.0
+        self.mode = "STOPPED"
+        self.requested = 0
+        self.emitted = 0
+        self.total = 0
+        self.log: list[str] = []
+        self.hang_up_on_status = 0     # how many STATUS to answer by hanging up
+
+    def status(self) -> str:
+        remaining = self.requested - self.emitted if self.mode == "BURST" else 0
+        return (f"STATUS FREQ={self.freq:.4f} DUTY={self.duty:.3f} "
+                f"RUNNING={0 if self.mode == 'STOPPED' else 1} BITS=16 BURST={remaining} "
+                f"PULSES={self.emitted} MODE={self.mode} REQUESTED={self.requested}")
+
+    def __call__(self, line: str) -> str | None:
+        verb, _, arg = line.partition(" ")
+        if line == "PING":
+            return "PONG"
+        if line == "VERSION":
+            return "VERSION FW=test BUILT=2026-12-10T12:00:00 SLOT=app0 CHECK=-"
+        if line == "STATUS":
+            if self.hang_up_on_status > 0:
+                self.hang_up_on_status -= 1
+                return CLOSE
+            return self.status()
+        if line == "COUNT":
+            return f"COUNT TOTAL={self.total} FREQ=0 DUTY=- LEVEL=0"
+        if line in ("WIFI", "WIFI STATUS"):
+            return "WIFI STA=JOINED IP=127.0.0.1 RSSI=-40 AP=OFF OTA=ON DROPS=0 SSID=red secreta"
+        self.log.append(line)
+        if verb in ("FREQ", "DUTY"):
+            if self.mode == "BURST":
+                return f"ERR BUSY {verb}"
+            value = float(arg)
+            if verb == "FREQ":
+                self.freq = value
+            else:
+                self.duty = value
+            return f"OK {verb} {value:.4f}"
+        if line == "START":
+            self.mode = "CONTINUOUS"
+            return "OK START"
+        if line == "STOP":
+            self.mode = "STOPPED"
+            return "OK STOP"
+        if verb == "BURST":
+            if self.duty <= 0 or self.duty >= 100:
+                return "ERR BADARGS BURST"
+            self.mode, self.requested, self.emitted = "BURST", int(arg), 0
+            return f"OK BURST {arg}"
+        if line == "COUNT CLEAR":
+            self.total = 0
+            return "OK COUNT CLEAR"
+        return f"ERR UNKNOWN {verb}"
