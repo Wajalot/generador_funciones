@@ -16,7 +16,7 @@ Desarrollo en Debian Trixie. El generador se maneja por USB y por WiFi en la red
 
 ## Alcance
 
-Decidido el 09/12/2026. Detalle y motivos en `docs/especificacion.md`; materiales en `docs/lista_de_materiales.md`.
+Decidido el 09/12/2026. Detalle y motivos en `docs/especificacion.md`; materiales en `docs/lista_de_materiales.md`. Para qué sirve y cómo se usa, con ejemplos, en lenguaje llano: `docs/guia_de_uso.md`.
 
 **Hecho**
 - Firmware del generador de pulsos para ESP32 clásico: frecuencia (0,1 Hz–40 kHz, con decimales) y ciclo de trabajo programables por puerto serie. Flasheado en la ideaspark y verificado con el analizador lógico el 09/12/2026: de 0,75 Hz a 40 kHz, con la frecuencia dentro de unas 50 partes por millón y el duty exacto.
@@ -63,7 +63,7 @@ Decidido el 09/12/2026. Detalle y motivos en `docs/especificacion.md`; materiale
 firmware/   Código del generador (ESP32 clásico en la ideaspark, PlatformIO)
 gui/        Aplicación de escritorio Python + Qt (por empezar)
 tools/      Scripts de verificación con el analizador (sigrok)
-docs/       Especificación, lista de materiales y referencias
+docs/       Especificación, guía de uso, lista de materiales y referencias
 ```
 
 ## Fuera de alcance (por ahora)
