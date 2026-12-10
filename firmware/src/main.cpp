@@ -6,6 +6,8 @@
 #include "PulseCounter.h"
 #include "PulseGenerator.h"
 #include "SerialProtocol.h"
+#include "StatusDisplay.h"
+#include "StatusView.h"
 #include "WifiLink.h"
 
 namespace {
@@ -18,6 +20,11 @@ constexpr uint8_t kCounterInputPin = 35;
 // TCP port of the protocol: 5025 is the usual one for instruments that take
 // text commands over a raw socket (SCPI). The lab firewall lets it through.
 constexpr uint16_t kCommandPort = 5025;
+// The board's screen: SPI on 23 (MOSI) and 18 (SCLK), CS 15, DC 2 (also the
+// on-board LED, which flickers while the screen is written), RST 4 and the
+// backlight on 32.
+constexpr StatusDisplay::Pins kDisplayPins = {23, 18, 15, 2, 4, 32};
+constexpr uint32_t kScreenPeriodMs = 200;  // at most 5 redraws a second, and only on changes
 
 void handleLine(const std::string& line, Print& out);
 
@@ -26,6 +33,38 @@ PulseCounter counter(kCounterInputPin);
 WifiLink wifi;
 CommandServer server(kCommandPort, kMaxLineLength, handleLine);
 LineAssembler usbLines(kMaxLineLength);
+StatusDisplay display(kDisplayPins);
+
+StatusSnapshot snapshot() {
+    StatusSnapshot s;
+    s.output = generator.burstActive() ? OutputState::Burst
+             : generator.running()     ? OutputState::Running
+                                       : OutputState::Stopped;
+    s.frequencyHz = generator.frequencyHz();
+    s.dutyPercent = generator.dutyPercent();
+    if (s.output == OutputState::Burst) {
+        s.burstDone = generator.burstEmitted();
+        s.burstTotal = generator.burstRequested();
+    }
+
+    const CounterMeasurement& m = counter.measurement();
+    s.counterTotal = counter.total();
+    s.counterValid = m.valid;
+    s.counterHz = m.frequencyHz;
+    s.counterDutyValid = m.valid && m.dutyValid;
+    s.counterDutyPercent = m.dutyPercent;
+
+    const WifiInfo w = wifi.info();
+    s.lab = w.lab == WifiInfo::Lab::Joined    ? LabNetwork::Joined
+          : w.lab == WifiInfo::Lab::Joining ? LabNetwork::Joining
+                                            : LabNetwork::Off;
+    s.labIp = w.ip.c_str();
+    s.apOn = w.apOn;
+    s.apSsid = w.apSsid;
+    s.apIp = w.apIp.c_str();
+    s.tcpClients = server.clients();
+    return s;
+}
 
 void printStatus(Print& out) {
     // Reports what the hardware really outputs (quantized), not what was asked.
@@ -217,6 +256,9 @@ void setup() {
     if (!counter.begin()) {
         Serial.print("ERR INIT COUNTER\n");
     }
+    if (!display.begin()) {
+        Serial.print("ERR INIT DISPLAY\n");
+    }
     wifi.begin();
 }
 
@@ -239,4 +281,10 @@ void loop() {
 
     wifi.update();
     server.update(wifi.radioOn());
+
+    static uint32_t lastScreenMs = 0;
+    if (millis() - lastScreenMs >= kScreenPeriodMs) {
+        lastScreenMs = millis();
+        display.show(describeStatus(snapshot()));
+    }
 }

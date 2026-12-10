@@ -56,6 +56,7 @@ public:
     bool burstActive() const;          // a burst is running, its last pulse included
     uint64_t burstRemaining() const;  // pulses still to go; 0 without a burst
     uint64_t burstEmitted() const;    // pulses of the current or last burst, read back from the pin
+    uint64_t burstRequested() const { return burstRequested_; }  // pulses asked for in the current or last burst
 
     // What the hardware actually outputs after quantization, not what was asked.
     double frequencyHz() const { return plan_.actualHz; }

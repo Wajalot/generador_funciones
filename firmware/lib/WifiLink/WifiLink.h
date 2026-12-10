@@ -15,6 +15,21 @@
 //
 // Changes that drop links (CONNECT, FORGET, a new fallback key) wait a
 // moment, so the reply reaches whoever asked before their link goes.
+// What the radio is doing, for WIFI STATUS and the screen. No passwords.
+struct WifiInfo {
+    enum class Lab : uint8_t { Off, Joining, Joined };
+    Lab lab = Lab::Off;      // Off: no lab network stored
+    String ip;               // on the lab network, when joined
+    int rssi = 0;            // dBm, when joined
+    bool apKey = false;      // the fallback has its key
+    bool apOn = false;
+    String apIp;
+    unsigned apStations = 0;
+    const char* apSsid = "";
+    const char* ssid = "";   // the lab network in use; "" if none
+    uint8_t mac[6] = {};
+};
+
 class WifiLink {
 public:
     static constexpr const char* kHostname = "generador";
@@ -37,6 +52,7 @@ public:
     // Drops the stored network; false if the flash write failed.
     bool forget();
 
+    WifiInfo info() const;
     // One line: WIFI STA=... (see firmware/README.md). No password.
     void printStatus(Print& out, uint16_t port, unsigned tcpClients) const;
 

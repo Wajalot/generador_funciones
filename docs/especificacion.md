@@ -100,7 +100,7 @@ Una placa pequeña en una caja de plástico comprada. En el banco va unida al ge
   - la GUI y los scripts manejarían así el generador y la Kiprim por el mismo camino;
   - los conteos largos quedarían en InfluxDB y se verían en Grafana sin trabajo extra.
 - **Perfiles de caudalímetro:** eliges el sensor y los L/min, y el aparato calcula los Hz (YF-S201 ≈ 7,5 Hz por L/min; FS400A según su hoja de datos). Se guardan en la app; si hace falta usarlos sin ella, también en la flash (decisión abierta).
-- **La pantalla de 1,14"** (135×240, ST7789) solo enseña el estado: en marcha o parado, frecuencia, duty, cuenta y la dirección IP. No es táctil.
+- **La pantalla de 1,14"** (135×240, ST7789) solo enseña el estado: en marcha o parado, frecuencia, duty, cuenta y la dirección IP. No es táctil. **Hecha el 10/12/2026**, con el diseño de Joseba (detalle en `firmware/README.md`).
 - **Todas las vías son clientes del mismo motor:** si se cae una, la salida no se entera y las demás siguen funcionando.
 
 ### 4.5 GUI y scripts en el PC (Python + Qt, estilo KiBarra)
@@ -142,7 +142,7 @@ Una placa pequeña en una caja de plástico comprada. En el banco va unida al ge
 
 1. **De dónde sale el 5 V del adaptador.** Del pin VIN de la ideaspark, que con USB debería dar los 5 V del USB (*por comprobar*), o de una fuente aparte.
 2. **Entrada del contador:** dos rangos con puente, o un comparador con umbral fijo.
-3. **Biblioteca de la pantalla:** Adafruit_ST7789 (la que usa el ejemplo de ideaspark), TFT_eSPI o LovyanGFX. Para una pantalla de estado basta la más sencilla.
+3. ~~**Biblioteca de la pantalla:** Adafruit_ST7789 (la que usa el ejemplo de ideaspark), TFT_eSPI o LovyanGFX. Para una pantalla de estado basta la más sencilla.~~ Resuelto el 10/12/2026: Adafruit_ST7789, con las fuentes de U8g2 (tienen tildes).
 4. ~~**Ráfagas:** PCNT con parada del LEDC, o RMT.~~ Resuelto el 09/12/2026: PCNT que lee la salida y corte por duty 0, verificado.
 5. **Tope de frecuencia:** subir de 40 kHz solo si un uso lo pide.
 6. **Caja del adaptador:** el modelo, cuando se dibuje el esquema.

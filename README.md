@@ -22,12 +22,12 @@ Decidido el 09/12/2026. Detalle y motivos en `docs/especificacion.md`; materiale
 - Firmware del generador de pulsos para ESP32 clásico: frecuencia (0,1 Hz–40 kHz, con decimales) y ciclo de trabajo programables por puerto serie. Flasheado en la ideaspark y verificado con el analizador lógico el 09/12/2026: de 0,75 Hz a 40 kHz, con la frecuencia dentro de unas 50 partes por millón y el duty exacto.
 - Ráfagas de N pulsos exactos (`BURST`), verificadas con el analizador el 09/12/2026: de 1 a 1.000.000 de pulsos y de 7,5 Hz a 40 kHz, ni uno de más ni de menos.
 - Contador de pulsos y frecuencímetro en GPIO35 (`COUNT`), verificado en la placa el 10/12/2026 con un cable de GPIO22 a GPIO35: de 0,75 Hz a 40 kHz, a menos de 4 ppm del generador, y cuenta exactas las ráfagas de hasta un millón de pulsos.
+- Pantalla de estado (10/12/2026): arriba, lo que sale, sobre verde si está en marcha y rojo si está parado; en medio, lo que lee el contador; abajo, la IP.
 - WiFi en el generador (09–10/12/2026): el mismo protocolo que por USB, por TCP en el puerto 5025, en la red del laboratorio con IP fija (10.50.0.11), y su propia red de respaldo si no la encuentra. Verificado en la placa: las ráfagas siguen exactas con la radio encendida y con tráfico TCP.
 
 **Se construye**
 - El generador en la placa ideaspark (ESP32 clásico, pantalla de 1,14", pines Dupont).
 - Una app para el móvil, con perfiles de caudalímetro (YF-S201 ≈ 7,5 Hz por L/min; FS400A según hoja de datos). Joseba prefiere app a página web (09/12/2026).
-- La pantalla de la placa, para el estado: en marcha o parado, frecuencia, cuenta y dirección IP.
 - Cuadratura (A/B), cuando un uso la pida.
 - Adaptador de salida y entrada: niveles de 3,3 y 5 V, colector abierto hasta 24 V y entrada protegida.
 - GUI en Python + Qt (estilo [KiBarra](https://github.com/Wajalot/lab_Kiprim)), con perfiles guardables (ej. "caudal 5 L/min", "fuga 2 L/min"), que maneje el generador, el ADALM2000 y la Kiprim.

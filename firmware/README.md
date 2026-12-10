@@ -11,7 +11,7 @@ Generador de pulsos por LEDC, con ráfagas exactas y un contador de pulsos, cont
   - **GPIO22: salida A de pulsos**, a 3,3 V. **Los pines del ESP32 no toleran 5 V.**
   - **GPIO27:** segunda salida, para cuadratura o sincronismo.
   - **GPIO35:** entrada del contador y frecuencímetro. Es solo de entrada y no tiene resistencias internas de pull-up ni de pull-down.
-- **Pines de la pantalla** (ficha de ideaspark; un proyecto público para la placa usa los mismos; aún sin probar en esta unidad): 23 (MOSI), 18 (SCLK), 15 (CS), 2 (DC), 4 (RST) y 32 (retroiluminación). Salen a las tiras de pines, pero **no se usan para otra cosa**. El GPIO2 también lleva el LED de la placa.
+- **Pines de la pantalla** (ficha de ideaspark; comprobados en esta unidad el 10/12/2026): 23 (MOSI), 18 (SCLK), 15 (CS), 2 (DC), 4 (RST) y 32 (retroiluminación). Salen a las tiras de pines, pero **no se usan para otra cosa**. El GPIO2 también lleva el LED de la placa.
 - **Libres para más adelante:** 13, 14, 16, 17, 19, 21, 25, 26 y 33. Los pines 34, 36 (VP) y 39 (VN) son solo de entrada. Los dos DAC (25 y 26) quedan libres, pero lo analógico sigue siendo cosa del ADALM2000.
 - **Pines que conviene evitar:**
   - **12:** es de arranque. Si está alto al encender, el ESP32 pone la flash a 1,8 V y no arranca.
@@ -117,7 +117,19 @@ Una segunda unidad PCNT cuenta los flancos de subida de la propia salida, leída
 - **Sin autenticación en el puerto 5025:** lo protegen el cortafuegos de la VLAN 50 y el WPA2 de la red de respaldo. Las claves que se manden por TCP viajan en claro dentro de esas redes.
 - **Detalle del framework:** la primera vez que se levanta la red de respaldo, el driver arranca unos milisegundos con su configuración por defecto (abierta) antes de recibir la buena. Es el camino normal de `softAP()` en Arduino; no se ha intentado evitar.
 - **La radio y el generador:** la WiFi y lwIP corren en el núcleo 0, y el lazo y la interrupción de las ráfagas en el 1. La interrupción y todo lo que llama están en IRAM, así que también aguantan una escritura en la flash; aun así, los `WIFI` que escriben en la flash responden `ERR BUSY` durante una ráfaga.
-- **Flash:** el programa ocupa unos 983 KB, el 75 % de la partición de 1,25 MB de `esp32dev`. La pantalla cabe, pero si llega OTA o algo grande, hay que pasar a la tabla de 8 MB (`default_8MB.csv`, con dos particiones de unos 3,2 MB), que deja la NVS en el mismo sitio.
+- **Flash:** con la pantalla, el programa ocupa unos 1043 KB, el 80 % de la partición de 1,25 MB de `esp32dev`. Si llega OTA o algo grande, hay que pasar a la tabla de 8 MB (`default_8MB.csv`, con dos particiones de unos 3,2 MB), que deja la NVS en el mismo sitio.
+
+## Pantalla de estado
+
+- **Qué enseña** (diseño de Joseba, 10/12/2026), en horizontal y girada para que el cable USB quede como lo tiene en el banco:
+  - **arriba, lo que sale por GPIO22**, sobre verde si está en marcha (también en una ráfaga) y sobre rojo si está parado: la frecuencia en grande y el ciclo de trabajo; durante una ráfaga, en lugar del ciclo, su avance («Ráfaga 1.234 de 5.000»). Son los valores que da el hardware tras el redondeo: calculados, no medidos;
+  - **en medio, lo que lee el contador en GPIO35**, medido: la frecuencia, el ciclo de trabajo (solo hasta unos 2 kHz) y el total de pulsos;
+  - **abajo, la red**: «IP 10.50.0.11», los clientes TCP conectados o la red de respaldo.
+- **Textos y formatos** en `lib/StatusView`, lógica pura con tests: coma decimal, punto de miles y seis cifras significativas (`1,00000 kHz`, `37,5004 Hz`).
+- **Dibujo** en `lib/StatusDisplay`: Adafruit ST7789 (la del ejemplo de ideaspark) y las fuentes de U8g2 por encima, que tienen tildes y eñes. La imagen se monta en memoria (65 KB de RAM) y se manda de una vez: no parpadea. Solo se repinta si cambia algo, como mucho 5 veces por segundo. Cada repintado ocupa el lazo unos milisegundos: por TCP, la respuesta media pasó de unos 10 a unos 14 ms.
+- **GPIO19 queda libre:** el SPI se arranca sin línea de datos de entrada, que la pantalla no tiene.
+- **El LED de la placa parpadea** al repintar, porque comparte el GPIO2 con la línea DC de la pantalla.
+- **Un fallo que destapó la pantalla:** con su código, el primer pulso de las ráfagas a 33–40 kHz salía unos 4 µs más largo. Los dos pasos que sueltan la salida (devolver el pin al LEDC y arrancar el temporizador) se ejecutaban desde la flash, y un fallo de caché entre los dos paraba la CPU con el pin ya en alto. Ahora están en IRAM (`releaseOutput`); con eso, todo OK otra vez. Regla: **lo que pase entre esos dos pasos, o dentro de un corte, tiene que estar en IRAM.**
 
 ## Verificación en la placa
 

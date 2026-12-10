@@ -147,7 +147,12 @@ FreshStart loadDutyDetached(uint8_t pin, uint32_t counts) {
 // Step 2. Task context, interrupts off. The counter sits at 0, where the pulse
 // begins (hpoint 0): the pin goes high as it returns to the LEDC and the timer
 // runs one register write later.
-void releaseOutput(uint8_t pin, const FreshStart& fs) {
+//
+// In IRAM, and not inlined into its flash callers: a flash cache miss between
+// the two writes stalls the CPU for microseconds with the pin already high,
+// and the first pulse comes out that much longer. It happened once the screen
+// code pushed this path out of the cache: +4 us at 33-40 kHz (10/12/2026).
+IRAM_ATTR __attribute__((noinline)) void releaseOutput(uint8_t pin, const FreshStart& fs) {
     GPIO.func_out_sel_cfg[pin].val = fs.pinRoute;
     LEDC.timer_group[kMode].timer[kTimer].conf.val = fs.timerConf;
 }

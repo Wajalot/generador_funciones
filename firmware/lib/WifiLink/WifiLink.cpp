@@ -165,19 +165,35 @@ bool WifiLink::forget() {
     return true;
 }
 
-void WifiLink::printStatus(Print& out, uint16_t port, unsigned tcpClients) const {
+WifiInfo WifiLink::info() const {
+    WifiInfo i;
     const bool on = joined();
-    const char* sta = active_.ssid.empty() ? "OFF" : on ? "JOINED" : "JOINING";
-    String ip = on ? WiFi.localIP().toString() : String("-");
-    String rssi = on ? String(WiFi.RSSI()) : String("-");
-    const char* ap = apPassword_.empty() ? "NOKEY" : apUp_ ? "ON" : "OFF";
-    String apIp = apUp_ ? WiFi.softAPIP().toString() : String("-");
-    const unsigned stations = apUp_ ? WiFi.softAPgetStationNum() : 0;
-    uint8_t mac[6];
-    WiFi.macAddress(mac);
+    i.lab = active_.ssid.empty() ? WifiInfo::Lab::Off : on ? WifiInfo::Lab::Joined : WifiInfo::Lab::Joining;
+    if (on) {
+        i.ip = WiFi.localIP().toString();
+        i.rssi = WiFi.RSSI();
+    }
+    i.apKey = !apPassword_.empty();
+    i.apOn = apUp_;
+    if (apUp_) {
+        i.apIp = WiFi.softAPIP().toString();
+        i.apStations = WiFi.softAPgetStationNum();
+    }
+    i.apSsid = apSsid_;
+    i.ssid = active_.ssid.c_str();
+    WiFi.macAddress(i.mac);
+    return i;
+}
+
+void WifiLink::printStatus(Print& out, uint16_t port, unsigned tcpClients) const {
+    const WifiInfo i = info();
+    const bool joined = i.lab == WifiInfo::Lab::Joined;
+    const char* sta = i.lab == WifiInfo::Lab::Off ? "OFF" : joined ? "JOINED" : "JOINING";
+    const String rssi = joined ? String(i.rssi) : String("-");
+    const char* ap = !i.apKey ? "NOKEY" : i.apOn ? "ON" : "OFF";
     out.printf("WIFI STA=%s IP=%s RSSI=%s AP=%s APIP=%s APSTATIONS=%u PORT=%u CLIENTS=%u "
                "MAC=%02X:%02X:%02X:%02X:%02X:%02X APSSID=%s SSID=%s\n",
-               sta, ip.c_str(), rssi.c_str(), ap, apIp.c_str(), stations, static_cast<unsigned>(port),
-               tcpClients, mac[0], mac[1], mac[2], mac[3], mac[4], mac[5], apSsid_,
-               active_.ssid.empty() ? "-" : active_.ssid.c_str());
+               sta, joined ? i.ip.c_str() : "-", rssi.c_str(), ap, i.apOn ? i.apIp.c_str() : "-", i.apStations,
+               static_cast<unsigned>(port), tcpClients, i.mac[0], i.mac[1], i.mac[2], i.mac[3], i.mac[4], i.mac[5],
+               i.apSsid, *i.ssid ? i.ssid : "-");
 }
