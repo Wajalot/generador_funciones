@@ -140,7 +140,7 @@ Una segunda unidad PCNT cuenta los flancos de subida de la propia salida, leída
   - `tools/ota.py` espera 30 s cada respuesta (`espota` trae 10 s) y apunta el motivo exacto de un corte, que `espota` se traga;
   - si la subida se corta, `tools/ota.py` espera a que la placa conteste y lo reintenta, hasta tres veces.
 
-  De 13 actualizaciones con los reintentos, 12 acabaron bien y una agotó los tres intentos. Un corte nunca deja la placa a medias: la imagen nueva solo arranca si llegó entera y con su MD5 bien. **Lo que falta es la causa de esos ratos sin red:** en 3 minutos vigilando por USB y con ping, no pasó.
+  De 12 actualizaciones con los reintentos, 11 acabaron bien y una agotó los tres intentos. La última, a las 10:35, dejó la placa con `41d877a` sin cortes. Un corte nunca deja la placa a medias: la imagen nueva solo arranca si llegó entera y con su MD5 bien. **Lo que falta es la causa de esos ratos sin red:** en 3 minutos vigilando por USB y con ping, no pasó.
 - **Durante una ráfaga, no:** el servicio se cierra, la invitación se queda sin respuesta y `WIFI STATUS` dice `OTA=BUSY`. `tools/ota.py` lo mira antes y lo explica. Al empezar una actualización, la salida se para.
 - **Mientras llega la imagen, el lazo está parado** (ArduinoOTA trabaja así): ni el USB ni el TCP contestan. La pantalla enseña el avance sobre ámbar («Actualizando 45 %»). Si falla, dice «Actualización fallida» unos segundos y la placa sigue con el firmware de antes.
 - **Vuelta atrás:** el cargador de arranque del framework la trae activada (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`).
