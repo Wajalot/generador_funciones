@@ -261,8 +261,9 @@ europeas); los precios, en el carrito. La referencia del fabricante sirve tambi�
 | — | Placa perforada de puntos a 2,54 mm, cable, Dupont hembra-hembra | — | — | — | del cajón |
 
 - **Las piezas DIP**, no las de montaje superficial: los 74HC14D y 74HCT125D («D» al final) no entran en el zócalo.
-- **Las resistencias MRS25** se venden de diez en diez. Con un surtido de 1/4 W en el cajón, sirven todas menos la de
-  4,7 kΩ, que conviene que sea de 0,6 W.
+- **Las resistencias MRS25** se venden de diez en diez. Con un surtido de 1/4 W en el cajón, no hace falta pedirlas:
+  sirven todas, también la de 4,7 kΩ. En el peor caso (30 V en la entrada) esa disipa unos 0,15 W; la de 0,6 W solo da
+  más margen.
 - **Los repuestos** (la columna «Se piden») son para lo que se puede romper con un error de conexión: los chips, los
   diodos y los fusibles. El tercer IRL510 es opcional.
 - A ojo, unos 15–20 € en Farnell, más la placa perforada.
