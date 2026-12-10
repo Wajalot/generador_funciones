@@ -113,6 +113,7 @@ placa y explicada; un perfil; y poner el total a cero. Con un cable de GPIO22 a 
 1,00000 kHz con el 50,00 % y luego el 25,00 %, 7,50003 Hz, y una ráfaga de 450 pulsos a 75 Hz cuenta 450 exactos.
 
 Joseba la probó el mismo día por USB y por WiFi, con la app del móvil abierta a la vez: el PC, la pantalla de la placa
-y el móvil enseñan lo mismo.
+y el móvil enseñan lo mismo. También actualizó el firmware desde la app instalada: compiló, mandó la imagen, y la placa
+volvió con ella (`FW=4f395e5`, en la otra mitad de la flash) y la dio por buena (`CHECK=OK`).
 
-**Falta probar en la placa:** una actualización por WiFi completa desde la app.
+Todo lo de esta app está probado ya en la placa.

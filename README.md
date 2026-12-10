@@ -138,7 +138,6 @@ apuntadas en [`firmware/README.md`](firmware/README.md).
   por WiFi.
 - **Por hacer:**
   - un adaptador de salida y entrada (5 V, colector abierto hasta 24 V y entrada protegida);
-  - probar en la placa lo que falta de la app del PC: las órdenes, el USB y una actualización por WiFi;
   - la segunda salida, en cuadratura;
   - las pruebas con los circuitos de verdad.
 - **Problema conocido:** a ratos, la placa pasa de 30 a 40 s sin red, con buena señal. Se está buscando la causa; la
