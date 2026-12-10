@@ -112,4 +112,7 @@ pulsos a 1 kHz, con su avance («Ráfaga 522 de 2.000») y la parada sola al aca
 placa y explicada; un perfil; y poner el total a cero. Con un cable de GPIO22 a GPIO35, el contador lee lo que sale:
 1,00000 kHz con el 50,00 % y luego el 25,00 %, 7,50003 Hz, y una ráfaga de 450 pulsos a 75 Hz cuenta 450 exactos.
 
-**Falta probar en la placa:** el USB y una actualización por WiFi completa.
+Joseba la probó el mismo día por USB y por WiFi, con la app del móvil abierta a la vez: el PC, la pantalla de la placa
+y el móvil enseñan lo mismo.
+
+**Falta probar en la placa:** una actualización por WiFi completa desde la app.
