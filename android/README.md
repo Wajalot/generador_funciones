@@ -90,6 +90,7 @@ python3 icono/make_icon.py icono/logo-ib.png app/src/main/res pulse
 - **Sin probar:**
   - en un móvil de verdad;
   - dentro de la red propia del generador (el atado a la WiFi de `NetworkPicker`);
-  - con la VPN;
-  - con el firmware que trae `MODE` y `REQUESTED`: está compilado y con tests, pero sin flashear.
+  - con la VPN.
+
+  Instalada en el móvil de Joseba (realme GT 7 Pro, Android 17) el 10/12/2026. El firmware con `MODE` y `REQUESTED` está flasheado y comprobado el mismo día: en una ráfaga de 2 pulsos a 0,5 Hz, `BURST` vale 0 durante el último pulso y `MODE` sigue en `BURST`.
 - **Fuera de esta versión:** configurar la WiFi del generador desde la app (los `WIFI`), OTA y MQTT.

@@ -213,7 +213,7 @@ void PulseCounter::update() {
         portEXIT_CRITICAL(&shared.mux);
 
         if (got) {
-            last_ = measureWindow(window, prescale_, tickHz_);
+            last_ = keepDuty(last_, measureWindow(window, prescale_, tickHz_), prescale_);
         }
 
         // No capture for three capture intervals (at least 1.5 s, at most the

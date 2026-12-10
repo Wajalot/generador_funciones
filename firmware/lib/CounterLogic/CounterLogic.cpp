@@ -23,6 +23,14 @@ CounterMeasurement measureWindow(const CounterWindow& window, uint32_t prescale,
     return m;
 }
 
+CounterMeasurement keepDuty(const CounterMeasurement& previous, CounterMeasurement current, uint32_t prescale) {
+    if (prescale == 1 && current.valid && !current.dutyValid && previous.valid && previous.dutyValid) {
+        current.dutyValid = true;
+        current.dutyPercent = previous.dutyPercent;
+    }
+    return current;
+}
+
 uint32_t choosePrescale(double estimatedHz, uint32_t currentPrescale, double maxCapturesPerSecond) {
     if (currentPrescale < 1) currentPrescale = 1;
     if (currentPrescale > kMaxCapturePrescale) currentPrescale = kMaxCapturePrescale;

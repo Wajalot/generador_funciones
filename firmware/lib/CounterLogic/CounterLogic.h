@@ -92,6 +92,13 @@ struct CounterMeasurement {
 // timer clock (the APB clock, 80 MHz).
 CounterMeasurement measureWindow(const CounterWindow& window, uint32_t prescale, double tickHz);
 
+// A window of a signal slower than the window holds a whole period, but can
+// miss its high time when the fall that closed it went into the window before
+// (one window in four at 0.75 Hz, seen on the board on 10/12/2026). Then the
+// duty of the previous window is kept, instead of vanishing for a window.
+// Only without prescaler, the only mode that measures duty.
+CounterMeasurement keepDuty(const CounterMeasurement& previous, CounterMeasurement current, uint32_t prescale);
+
 // Capture prescaler: 1 (every edge, both edges captured, duty available) or a
 // power of two up to 256 (every N-th rising edge, no duty). Chosen so that no
 // more than `maxCapturesPerSecond` captures reach the interrupt. Goes up at

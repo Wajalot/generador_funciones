@@ -2,6 +2,7 @@
 
 #include <cmath>
 #include <cstdint>
+#include <initializer_list>
 
 #include "CounterLogic.h"
 
@@ -18,6 +19,46 @@ void feedSquare(EdgeTimer& t, uint32_t start, uint32_t periodTicks, uint32_t hig
         if (i % prescale == 0) t.onRise(rise);
         if (prescale == 1 && i < periods) t.onFall(rise + highTicks);
     }
+}
+
+// Replays a slow square wave through the windows as lib/PulseCounter takes
+// them: every second, but only once a full interval is in. Counts the windows
+// that gave a frequency and how many of them also gave the duty, with or
+// without keepDuty().
+struct SlowRun {
+    int measured = 0;
+    int withDuty = 0;
+};
+
+SlowRun replaySlowSignal(double hz, double dutyPercent, int seconds, bool useKeepDuty) {
+    EdgeTimer t;
+    const double period = kTickHz / hz;
+    const double high = period * dutyPercent / 100.0;
+    const double offset = 0.1 * kTickHz;  // so that no edge falls exactly on a window boundary
+    CounterMeasurement last;
+    SlowRun run;
+    double nextEdge = offset;
+    bool nextIsRise = true;
+    for (int w = 1; w <= seconds; w++) {
+        const double windowEnd = w * kTickHz;
+        while (nextEdge < windowEnd) {
+            if (nextIsRise) {
+                t.onRise(static_cast<uint32_t>(nextEdge));
+                nextEdge += high;
+            } else {
+                t.onFall(static_cast<uint32_t>(nextEdge));
+                nextEdge += period - high;
+            }
+            nextIsRise = !nextIsRise;
+        }
+        if (t.pendingIntervals() > 0) {
+            const CounterMeasurement m = measureWindow(t.take(), 1, kTickHz);
+            last = useKeepDuty ? keepDuty(last, m, 1) : m;
+            run.measured++;
+            if (last.dutyValid) run.withDuty++;
+        }
+    }
+    return run;
 }
 } // namespace
 
@@ -151,6 +192,51 @@ void test_prescale_without_signal_keeps_current() {
     TEST_ASSERT_EQUAL_UINT32(1, choosePrescale(0.0, 0));
 }
 
+void test_slow_signal_loses_the_duty_without_keep_duty() {
+    // The cause, as seen on the board (10/12/2026): at 0.75 Hz, about one
+    // window in four holds a whole period but not its high time, because the
+    // fall that closed it went into the window before.
+    const SlowRun run = replaySlowSignal(0.75, 50.0, 40, false);
+    TEST_ASSERT_GREATER_THAN(20, run.measured);
+    TEST_ASSERT_LESS_THAN(run.measured, run.withDuty);
+}
+
+void test_slow_signal_keeps_the_duty() {
+    for (double hz : {0.3, 0.5, 0.75, 0.9}) {
+        const SlowRun run = replaySlowSignal(hz, 50.0, 60, true);
+        TEST_ASSERT_GREATER_THAN(10, run.measured);
+        TEST_ASSERT_EQUAL_INT(run.measured, run.withDuty);
+    }
+    const SlowRun narrow = replaySlowSignal(0.75, 10.0, 60, true);
+    TEST_ASSERT_EQUAL_INT(narrow.measured, narrow.withDuty);
+}
+
+void test_keep_duty_rules() {
+    CounterMeasurement before;
+    before.valid = true;
+    before.dutyValid = true;
+    before.dutyPercent = 25.0;
+    CounterMeasurement now;
+    now.valid = true;
+    now.frequencyHz = 0.75;
+
+    const CounterMeasurement kept = keepDuty(before, now, 1);
+    TEST_ASSERT_TRUE(kept.dutyValid);
+    TEST_ASSERT_EQUAL_DOUBLE(25.0, kept.dutyPercent);
+    TEST_ASSERT_EQUAL_DOUBLE(0.75, kept.frequencyHz);
+
+    // With the prescaler on there is no duty to keep: only rising edges.
+    TEST_ASSERT_FALSE(keepDuty(before, now, 2).dutyValid);
+    // A duty of its own wins.
+    CounterMeasurement own = now;
+    own.dutyValid = true;
+    own.dutyPercent = 60.0;
+    TEST_ASSERT_EQUAL_DOUBLE(60.0, keepDuty(before, own, 1).dutyPercent);
+    // Nothing to keep from, or nothing measured now.
+    TEST_ASSERT_FALSE(keepDuty(CounterMeasurement{}, now, 1).dutyValid);
+    TEST_ASSERT_FALSE(keepDuty(before, CounterMeasurement{}, 1).valid);
+}
+
 int main(int, char**) {
     UNITY_BEGIN();
     RUN_TEST(test_no_interval_is_not_a_measurement);
@@ -165,5 +251,8 @@ int main(int, char**) {
     RUN_TEST(test_prescale_comes_down_with_hysteresis);
     RUN_TEST(test_prescale_register_field);
     RUN_TEST(test_prescale_without_signal_keeps_current);
+    RUN_TEST(test_slow_signal_loses_the_duty_without_keep_duty);
+    RUN_TEST(test_slow_signal_keeps_the_duty);
+    RUN_TEST(test_keep_duty_rules);
     return UNITY_END();
 }
