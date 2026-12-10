@@ -35,16 +35,21 @@ CommandServer server(kCommandPort, kMaxLineLength, handleLine);
 LineAssembler usbLines(kMaxLineLength);
 StatusDisplay display(kDisplayPins);
 
+OutputState outputState(const PulseGenerator::BurstProgress& burst) {
+    return burst.active         ? OutputState::Burst
+         : generator.running() ? OutputState::Running
+                               : OutputState::Stopped;
+}
+
 StatusSnapshot snapshot() {
     StatusSnapshot s;
-    s.output = generator.burstActive() ? OutputState::Burst
-             : generator.running()     ? OutputState::Running
-                                       : OutputState::Stopped;
+    const PulseGenerator::BurstProgress burst = generator.burstProgress();
+    s.output = outputState(burst);
     s.frequencyHz = generator.frequencyHz();
     s.dutyPercent = generator.dutyPercent();
     if (s.output == OutputState::Burst) {
-        s.burstDone = generator.burstEmitted();
-        s.burstTotal = generator.burstRequested();
+        s.burstDone = burst.emitted;
+        s.burstTotal = burst.requested;
     }
 
     const CounterMeasurement& m = counter.measurement();
@@ -68,10 +73,18 @@ StatusSnapshot snapshot() {
 
 void printStatus(Print& out) {
     // Reports what the hardware really outputs (quantized), not what was asked.
-    out.printf("STATUS FREQ=%.4f DUTY=%.3f RUNNING=%d BITS=%u BURST=%llu PULSES=%llu\n",
+    // MODE and REQUESTED came later than the rest: clients read the fields by
+    // name, so new ones go at the end.
+    const PulseGenerator::BurstProgress burst = generator.burstProgress();
+    const OutputState state = outputState(burst);
+    const char* mode = state == OutputState::Burst     ? "BURST"
+                     : state == OutputState::Running   ? "CONTINUOUS"
+                                                       : "STOPPED";
+    out.printf("STATUS FREQ=%.4f DUTY=%.3f RUNNING=%d BITS=%u BURST=%llu PULSES=%llu MODE=%s REQUESTED=%llu\n",
                   generator.frequencyHz(), generator.dutyPercent(), generator.running() ? 1 : 0,
-                  generator.dutyBits(), static_cast<unsigned long long>(generator.burstRemaining()),
-                  static_cast<unsigned long long>(generator.burstEmitted()));
+                  generator.dutyBits(), static_cast<unsigned long long>(burst.remaining()),
+                  static_cast<unsigned long long>(burst.emitted), mode,
+                  static_cast<unsigned long long>(burst.requested));
 }
 
 void printCount(Print& out) {

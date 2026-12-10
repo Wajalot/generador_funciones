@@ -69,7 +69,7 @@ Texto plano, un comando por línea (`\n`; un `\r` delante se ignora) y una respu
 | `START` | `OK START` | Activa la salida (si ya estaba en marcha, sigue sin reiniciarla; si había una ráfaga, pasa a continua) |
 | `STOP` | `OK STOP` | Desactiva la salida (nivel bajo); cancela una ráfaga |
 | `BURST <n>` | `OK BURST <n>` | Exactamente n pulsos (1 a 4294967295) con la frecuencia y el duty actuales; luego, nivel bajo |
-| `STATUS` | `STATUS FREQ=.. DUTY=.. RUNNING=.. BITS=.. BURST=.. PULSES=..` | Estado real: resolución de duty en bits, pulsos que le faltan a la ráfaga y pulsos que lleva (o que sacó la última), leídos del propio pin |
+| `STATUS` | `STATUS FREQ=.. DUTY=.. RUNNING=.. BITS=.. BURST=.. PULSES=.. MODE=.. REQUESTED=..` | Estado real: resolución de duty en bits, pulsos que le faltan a la ráfaga, pulsos que lleva (o que sacó la última), leídos del propio pin, modo de la salida (`STOPPED`, `CONTINUOUS` o `BURST`) y pulsos pedidos en la ráfaga actual o en la última. `BURST` ya vale 0 durante el último pulso, que a baja frecuencia dura mucho: si la ráfaga sigue, lo dice `MODE`. Los campos se leen por su nombre: los nuevos se añaden al final |
 | `COUNT` | `COUNT TOTAL=.. FREQ=.. DUTY=.. LEVEL=..` | Contador de GPIO35: flancos de subida desde el último borrado, frecuencia medida (0 sin señal), duty (`-` si no se mide) y nivel de la entrada |
 | `COUNT CLEAR` | `OK COUNT CLEAR` | Pone el total a 0 |
 | `WIFI` o `WIFI STATUS` | `WIFI STA=.. IP=.. RSSI=.. AP=.. APIP=.. APSTATIONS=.. PORT=.. CLIENTS=.. MAC=.. APSSID=.. SSID=..` | Estado de la WiFi (ver la sección WiFi). `SSID` va al final porque puede llevar espacios |

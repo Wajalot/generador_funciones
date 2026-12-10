@@ -53,10 +53,18 @@ public:
     BurstStart startBurst(uint32_t pulses);
     // Ends the burst once its last pulse is out. Call it often from loop().
     void update();
-    bool burstActive() const;          // a burst is running, its last pulse included
-    uint64_t burstRemaining() const;  // pulses still to go; 0 without a burst
-    uint64_t burstEmitted() const;    // pulses of the current or last burst, read back from the pin
-    uint64_t burstRequested() const { return burstRequested_; }  // pulses asked for in the current or last burst
+    bool burstActive() const;  // a burst is running, its last pulse included
+
+    // The current or last burst, from a single read of the pin counter, so
+    // that the fields agree with each other.
+    struct BurstProgress {
+        bool active = false;     // running, its last pulse included
+        uint64_t requested = 0;  // pulses asked for
+        uint64_t emitted = 0;    // pulses out so far, read back from the pin
+        // Pulses still to go; 0 without a burst, and also during the last pulse.
+        uint64_t remaining() const { return active && emitted < requested ? requested - emitted : 0; }
+    };
+    BurstProgress burstProgress() const;
 
     // What the hardware actually outputs after quantization, not what was asked.
     double frequencyHz() const { return plan_.actualHz; }

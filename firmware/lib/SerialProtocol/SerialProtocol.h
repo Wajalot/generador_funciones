@@ -19,6 +19,11 @@
 //   STATUS                -> STATUS FREQ=<hz> DUTY=<percent> RUNNING=<0|1> BITS=<duty bits>
 //                            BURST=<pulses still to go, 0 if none> PULSES=<pulses emitted by the
 //                            current or last burst, read back from the output pin>
+//                            MODE=<STOPPED|CONTINUOUS|BURST> REQUESTED=<pulses asked for in the
+//                            current or last burst, 0 if none yet>
+//                            (BURST is already 0 during the last pulse of a burst, which can be
+//                            long at low frequencies: MODE says whether it is still running.
+//                            Read the fields by name: new ones are added at the end)
 //   COUNT                 -> COUNT TOTAL=<n> FREQ=<hz> DUTY=<percent|-> LEVEL=<0|1>
 //                            (counter input: rising edges since the last clear, measured
 //                            frequency, 0 without signal, and duty, "-" when not measured)

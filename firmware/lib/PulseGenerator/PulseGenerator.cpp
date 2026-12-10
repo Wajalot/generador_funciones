@@ -356,20 +356,12 @@ bool PulseGenerator::burstActive() const {
     return active;
 }
 
-uint64_t PulseGenerator::burstRemaining() const {
-    portENTER_CRITICAL(&burst.mux);
-    const bool active = burst.active;
-    portEXIT_CRITICAL(&burst.mux);
-    if (!active) return 0;
-    const uint64_t emitted = readBurstCount();
-    return emitted >= burstRequested_ ? 0 : burstRequested_ - emitted;
-}
-
-uint64_t PulseGenerator::burstEmitted() const {
-    portENTER_CRITICAL(&burst.mux);
-    const bool active = burst.active;
-    portEXIT_CRITICAL(&burst.mux);
-    return active ? readBurstCount() : lastBurstEmitted_;
+PulseGenerator::BurstProgress PulseGenerator::burstProgress() const {
+    BurstProgress p;
+    p.active = burstActive();
+    p.requested = burstRequested_;
+    p.emitted = p.active ? readBurstCount() : lastBurstEmitted_;
+    return p;
 }
 
 bool PulseGenerator::setFrequencyHz(double hz) {
