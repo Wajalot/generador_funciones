@@ -4,6 +4,7 @@ the flow meter calculator (the phone's ProfilesScreen)."""
 
 from __future__ import annotations
 
+from pathlib import Path
 from typing import Callable
 
 from PySide6.QtCore import Qt, Signal
@@ -283,7 +284,8 @@ class ProfilesPanel(QFrame):
         self.rows.setSpacing(8)
         col.addLayout(self.rows)
         col.addStretch()
-        where = QLabel(f"Tus perfiles se guardan en {book.store.path}")
+        path = str(book.store.path).replace(str(Path.home()), "~", 1)
+        where = QLabel(f"Tus perfiles se guardan en {path}")
         where.setWordWrap(True)
         where.setTextInteractionFlags(Qt.TextSelectableByMouse)
         where.setStyleSheet(f"color: {st.DIM}; font-size: 8.5pt;")

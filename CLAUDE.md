@@ -2,7 +2,7 @@
 
 Generador de pulsos de banco: ESP32 clásico en una placa ideaspark con pantalla de 1,14" (firmware PlatformIO), manejable por USB y por WiFi desde una app: GUI de escritorio Python/Qt y app del móvil, como KiBarra (github.com/Wajalot/lab_Kiprim). La parte analógica y el osciloscopio de banco los pone un ADALM2000 comprado. Sirve para probar circuitos propios (nodos de humedad, caudalímetros YF-S201/FS400A) y para experimentos de física y química. Método: estímulo-respuesta.
 
-Estructura: `firmware/` (la ideaspark, ESP32 clásico), `android/` (la app del móvil, iBGenP), `gui/` (Python + Qt, por empezar), `tools/` (verificación con el analizador), `hardware/` (el esquema del adaptador en KiCad, generado y comprobado por scripts), `docs/` (especificación, guía de uso en lenguaje llano, lista de materiales, referencias).
+Estructura: `firmware/` (la ideaspark, ESP32 clásico), `android/` (la app del móvil, iBGenP), `gui/` (iBGenP para el PC: Python + PySide6, con su .deb), `tools/` (verificación con el analizador), `hardware/` (el esquema del adaptador en KiCad, generado y comprobado por scripts), `docs/` (especificación, guía de uso en lenguaje llano, lista de materiales, referencias).
 
 ## Lo que no va a git
 
@@ -87,6 +87,14 @@ cortafuegos, ni nombres de sesiones. Tampoco, como siempre, claves ni el nombre 
   - el bloque de la salida va en el verde y el rojo de la pantalla de la placa.
 
   Para compilar, la misma cadena que KiBarra (Gradle 8.14, AGP 8.13.2, Kotlin 2.1.0), con el JDK 21 de `~/.gradle/gradle.properties`. Hay un emulador, `ibgenp` (API 36), que llega a la placa a través del PC. Ojo con el móvil de Joseba (ver `CLAUDE.local.md`): **no instalar nada en él sin preguntar.** Detalle, y lo probado y sin probar, en `android/README.md`.
+- **App del PC: iBGenP** (empezada el 10/12/2026), en `gui/`: la misma app que la del móvil, más el USB y la
+  actualización por WiFi con barra de progreso. Aspecto de KiBarra (sin marco, barra de título propia, panel de
+  perfiles plegable) con los colores de iBGenP. Lo que no es ventana es Python puro, con los casos de prueba de la app
+  del móvil; los perfiles, en el mismo JSON. **El protocolo de ArduinoOTA está escrito en `gui/ibgenp/ota.py`** (no
+  usa `espota.py`). El .deb (`gui/empaqueta_deb.sh`) usa el PySide6 y el pyserial de Debian (`python3-pyside6.*`,
+  `python3-serial`, instalados el 10/12/2026); para desarrollar, el venv `~/.local/venvs/ibgenp`. Los tests de la
+  ventana corren fuera de pantalla (`QT_QPA_PLATFORM=offscreen`): no abrir ventanas en el escritorio de Joseba sin
+  avisar. Detalle en `gui/README.md`.
 - **LEDC:** el driver usa `ledc_timer_set()` de ESP-IDF con el divisor fraccionario que calcula `lib/LedcPlanner`, que es lógica pura y se testea en el PC. **No volver a `ledcSetup`/`ledcChangeFrequency`**: solo admiten frecuencias enteras y resolución fija. Rango de 0,1 Hz a 40 kHz; las respuestas dan el valor real tras el redondeo.
 - **Protocolo** de texto propio, el mismo por USB y por TCP en el puerto 5025 (`PING`, `VERSION`, `FREQ`, `DUTY`, `START`, `STOP`, `BURST`, `STATUS`, `COUNT`, `COUNT CLEAR` y los `WIFI`; errores `ERR UNKNOWN`, `ERR BADARGS`, `ERR BUSY`, `ERR HW`, `ERR TOOLONG`, `ERR NOCONFIG` y `ERR FULL`; tabla en `firmware/README.md`). Todas las respuestas acaban en `\n`. **Los campos `CLAVE=valor` de `STATUS`, `COUNT` y `WIFI` se leen por su nombre:** los nuevos van al final (`STATUS` ganó `MODE` y `REQUESTED` el 10/12/2026, porque `BURST` ya vale 0 durante el último pulso de una ráfaga). `firmware/lib/SerialProtocol` es agnóstico de hardware y de transporte (recibe un `std::string`): mantenerlo así. El USB y el TCP ya pasan por el mismo `handleLine(línea, Print&)` de `src/main.cpp`; si llega MQTT, tiene que ser otro cliente del mismo motor, sin reescribirlo.
 - **Puerto serie: abrirlo con DTR y RTS en alto** (lo que hace pyserial por defecto). Bajarlos tras abrir reinicia la placa en cada apertura por el circuito de autorreinicio del CH340, y una vez la dejó en modo descarga, muda (09/12/2026). Con los dos en alto, abrir y cerrar el puerto no toca el generador. La GUI tiene que hacerlo igual. **Puertos USB del banco** (10/12/2026): la placa no se reconoce en el puerto `1-1.4.4`, el cuarto del hub Realtek por el que va también el analizador. Ahí el PC no consigue hablar con ella (errores -32 y -71) aunque le da corriente. En el `1-1.2`, el del hub VIA, va bien. Joseba tiene al menos un cable USB-C **solo de carga**: con él, la placa se enciende y el PC no ve nada. Si no aparece `/dev/ttyUSB0`, mirar `sudo dmesg` antes de culpar al firmware.

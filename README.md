@@ -1,8 +1,9 @@
 # Generador de pulsos de banco
 
 *A bench pulse generator on an ESP32 board with a small screen: 0.1 Hz to 40 kHz, exact bursts of up to a million
-pulses and a pulse counter/frequency meter. You drive it over USB or WiFi from an Android app (iBGenP) or with a plain
-text protocol, and update it over WiFi with automatic rollback. The docs are in Spanish.*
+pulses and a pulse counter/frequency meter. You drive it over USB or WiFi from an Android app or a Linux desktop app
+(both called iBGenP) or with a plain text protocol, and update it over WiFi with automatic rollback. The docs are in
+Spanish.*
 
 Un generador de pulsos para el banco de electrónica, hecho con una placa ESP32 que lleva una pantalla de 1,14". Sirve
 para probar circuitos por el método de estímulo-respuesta: se le da al circuito una señal conocida y se mira qué
@@ -36,6 +37,8 @@ Todo lo de esta lista está medido en la placa con un analizador lógico (ver «
   de casa.
 - **App Android, iBGenP:** control y estado en directo, ráfagas, perfiles guardados y una calculadora de caudalímetro
   (de L/min a Hz y de litros a pulsos).
+- **App de escritorio para Linux, también iBGenP:** lo mismo que la del móvil, también por USB, y la actualización del
+  firmware por WiFi con barra de progreso.
 - **Actualizaciones por WiFi,** con clave y vuelta atrás automática: si la versión nueva no consigue red en dos minutos,
   la placa vuelve sola a la anterior.
 
@@ -91,6 +94,14 @@ cd android
 
 La IP del generador se elige en la pestaña «Conexión». Más en [`android/README.md`](android/README.md).
 
+### App del PC
+
+```bash
+gui/empaqueta_deb.sh && sudo apt install ./gui/dist/ibgenp_0.1.0_all.deb
+```
+
+Usa el PySide6 de Debian. Cómo usarla desde el código y cómo está hecha, en [`gui/README.md`](gui/README.md).
+
 ### Sin app: el protocolo
 
 Una orden por línea y una respuesta por orden. Vale cualquier terminal serie, o `nc <ip> 5025` por WiFi:
@@ -109,8 +120,8 @@ La tabla completa de órdenes y errores está en [`firmware/README.md`](firmware
 ## Cómo se ha comprobado
 
 - **La lógica, en el PC:** el protocolo, el cálculo de frecuencias, las ráfagas, el contador, la WiFi, la actualización
-  y los textos de la pantalla son código sin hardware, con tests (`pio test -e native`). La app tiene los suyos
-  (`./gradlew testDebugUnitTest`).
+  y los textos de la pantalla son código sin hardware, con tests (`pio test -e native`). Las apps tienen los suyos
+  (`./gradlew testDebugUnitTest` la del móvil y `python -m pytest` en `gui/` la del PC).
 - **En la placa, con un analizador lógico** de 24 MHz y `sigrok-cli`:
   - [`tools/verify_signal.py`](tools/verify_signal.py): frecuencia y ciclo de trabajo, de 0,75 Hz a 40 kHz;
   - [`tools/verify_bursts.py`](tools/verify_bursts.py): ráfagas de 1 a 1.000.000 de pulsos, contados uno a uno;
@@ -123,10 +134,11 @@ apuntadas en [`firmware/README.md`](firmware/README.md).
 
 ## Estado
 
-- **Hecho:** pulsos, ráfagas, contador, pantalla, WiFi con red de respaldo, app Android y actualizaciones por WiFi.
+- **Hecho:** pulsos, ráfagas, contador, pantalla, WiFi con red de respaldo, app Android, app del PC y actualizaciones
+  por WiFi.
 - **Por hacer:**
   - un adaptador de salida y entrada (5 V, colector abierto hasta 24 V y entrada protegida);
-  - la aplicación de escritorio en Python + Qt;
+  - probar en la placa lo que falta de la app del PC: las órdenes, el USB y una actualización por WiFi;
   - la segunda salida, en cuadratura;
   - las pruebas con los circuitos de verdad.
 - **Problema conocido:** a ratos, la placa pasa de 30 a 40 s sin red, con buena señal. Se está buscando la causa; la
@@ -140,7 +152,7 @@ android/    La app del móvil, iBGenP (Kotlin + Jetpack Compose)
 tools/      Scripts del PC: verificación con el analizador, alta de la WiFi, QR y actualización por WiFi
 hardware/   El adaptador de salida y entrada: esquema en KiCad, con el script que lo genera y el que lo comprueba
 docs/       Especificación, guía de uso en lenguaje llano, lista de materiales y referencias
-gui/        La aplicación de escritorio (por empezar)
+gui/        La app del PC, iBGenP (Python + Qt, con PySide6), y su paquete .deb
 ```
 
 Para qué sirve y cómo se usa, con ejemplos de riego, física y química y sin tecnicismos:

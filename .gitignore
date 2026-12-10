@@ -28,3 +28,4 @@ CLAUDE.local.md
 fp-info-cache
 _autosave-*
 *.lck
+gui/dist/
