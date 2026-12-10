@@ -59,6 +59,25 @@ void WifiLink::begin() {
     WiFi.setSleep(false);          // modem sleep delays replies; applied when the STA starts
     WiFi.setHostname(kHostname);   // DHCP name; applied when the STA starts
 
+    // Drops and failed joins, with the driver's reason (#246). The events
+    // arrive on the driver's event task.
+    WiFi.onEvent(
+        [this](arduino_event_id_t, arduino_event_info_t event) {
+            const uint32_t at = millis();
+            portENTER_CRITICAL(&dropLock_);
+            dropLog_.disconnected(at, event.wifi_sta_disconnected.reason);
+            portEXIT_CRITICAL(&dropLock_);
+        },
+        ARDUINO_EVENT_WIFI_STA_DISCONNECTED);
+    WiFi.onEvent(
+        [this](arduino_event_id_t, arduino_event_info_t) {
+            const uint32_t at = millis();
+            portENTER_CRITICAL(&dropLock_);
+            dropLog_.gotIp(at);
+            portEXIT_CRITICAL(&dropLock_);
+        },
+        ARDUINO_EVENT_WIFI_STA_GOT_IP);
+
     const uint32_t now = millis();
     policy_.restart(now);
     lastStepMs_ = now - kStepMs;
@@ -86,6 +105,7 @@ void WifiLink::update() {
 
 void WifiLink::runPending(uint32_t nowMs) {
     if (pendingForget_) {
+        markLeaving();
         WiFi.disconnect(false, true);  // also drops the driver's copy of the network
         policy_.restart(nowMs);
     }
@@ -118,8 +138,22 @@ void WifiLink::startAp() {
 }
 
 void WifiLink::join() {
+    markLeaving();
     WiFi.disconnect(false, false);  // drop a half-made attempt; keeps the radio on
     WiFi.begin(active_.ssid.c_str(), active_.password.empty() ? nullptr : active_.password.c_str());
+}
+
+void WifiLink::markLeaving() {
+    portENTER_CRITICAL(&dropLock_);
+    dropLog_.leaving();
+    portEXIT_CRITICAL(&dropLock_);
+}
+
+WifiDropStats WifiLink::dropStats() const {
+    portENTER_CRITICAL(&dropLock_);
+    const WifiDropStats s = dropLog_.stats();
+    portEXIT_CRITICAL(&dropLock_);
+    return s;
 }
 
 bool WifiLink::joined() const {
@@ -199,11 +233,26 @@ void WifiLink::printStatus(Print& out, uint16_t port, unsigned tcpClients, const
     const char* sta = i.lab == WifiInfo::Lab::Off ? "OFF" : joined ? "JOINED" : "JOINING";
     const String rssi = joined ? String(i.rssi) : String("-");
     const char* ap = !i.apKey ? "NOKEY" : i.apOn ? "ON" : "OFF";
-    // OTA came later (10/12/2026): before SSID, which has to stay last (it
-    // may have spaces). Clients read the fields by name.
+
+    // Which access point and channel (the lab has two with the same name),
+    // and the drops so far (#246). "-" when there is nothing to say.
+    const String bssid = joined ? WiFi.BSSIDstr() : String("-");
+    const String channel = joined ? String(WiFi.channel()) : String("-");
+    const WifiDropStats d = dropStats();
+    const String dropReason = d.drops ? String(d.dropReason) : String("-");
+    const String dropAgo = d.drops ? String((millis() - d.dropAtMs) / 1000) : String("-");
+    const String downtime = d.haveDowntime ? String(d.downtimeMs) : String("-");
+    const String failReason = d.fails ? String(d.failReason) : String("-");
+
+    // OTA came later (10/12/2026), and the drop fields after it: all before
+    // SSID, which has to stay last (it may have spaces). Clients read the
+    // fields by name.
     out.printf("WIFI STA=%s IP=%s RSSI=%s AP=%s APIP=%s APSTATIONS=%u PORT=%u CLIENTS=%u "
-               "MAC=%02X:%02X:%02X:%02X:%02X:%02X APSSID=%s OTA=%s SSID=%s\n",
+               "MAC=%02X:%02X:%02X:%02X:%02X:%02X APSSID=%s OTA=%s BSSID=%s CH=%s DROPS=%lu DROPREASON=%s "
+               "DROPAGO=%s DOWNTIME=%s FAILS=%lu FAILREASON=%s SSID=%s\n",
                sta, joined ? i.ip.c_str() : "-", rssi.c_str(), ap, i.apOn ? i.apIp.c_str() : "-", i.apStations,
                static_cast<unsigned>(port), tcpClients, i.mac[0], i.mac[1], i.mac[2], i.mac[3], i.mac[4], i.mac[5],
-               i.apSsid, ota, *i.ssid ? i.ssid : "-");
+               i.apSsid, ota, bssid.c_str(), channel.c_str(), static_cast<unsigned long>(d.drops), dropReason.c_str(),
+               dropAgo.c_str(), downtime.c_str(), static_cast<unsigned long>(d.fails), failReason.c_str(),
+               *i.ssid ? i.ssid : "-");
 }

@@ -4,6 +4,7 @@
 
 #include <string>
 
+#include "WifiDropLog.h"
 #include "WifiPolicy.h"
 
 // The board's WiFi: joins the lab network (stored in flash, in NVS) and,
@@ -60,6 +61,9 @@ public:
     // update service's state (OtaService::state()).
     void printStatus(Print& out, uint16_t port, unsigned tcpClients, const char* ota) const;
 
+    // The lab network's drops and failed joins so far (lib/WifiDiag).
+    WifiDropStats dropStats() const;
+
     // The radio is on (so a server can listen).
     bool radioOn() const;
     // Someone can reach the board: joined to the lab network, or the fallback is up.
@@ -70,6 +74,7 @@ private:
     void apply(const WifiDecision& d);
     void startAp();
     void join();
+    void markLeaving();  // the next disconnection is ours, not a drop
     void runPending(uint32_t nowMs);
 
     struct Network {
@@ -78,6 +83,9 @@ private:
     };
 
     WifiPolicy policy_;
+    // Fed from the driver's event task, read from the loop: behind the lock.
+    WifiDropLog dropLog_;
+    mutable portMUX_TYPE dropLock_ = portMUX_INITIALIZER_UNLOCKED;
     Network stored_;  // what is in flash
     Network active_;  // what the radio uses: stored_ as of power-up or the last connect()
     std::string apPassword_;
