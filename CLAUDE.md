@@ -32,14 +32,16 @@ cambian cómo se trabaja.
   `lab/<alias>/cmd/...` (la Kiprim publica en `lab/kiprim_dc605s/...`); los nombres de los topics no se traducen.
   Ojo: la app Android de KiBarra habla MQTT; la nuestra, mientras MQTT esté aparcado, irá directa por WiFi. Sin red,
   todo tiene que seguir funcionando por USB. Joseba quitó la restricción «nada de Proxmox» el 09/12/2026.
-- **Red WiFi:** la lleva la instancia de Claude en la sesión «joseba-a4», que controla la WiFi y la red. Para dar de
+- **Red WiFi:** la lleva una instancia de Claude que controla la WiFi y la red. Su nombre de sesión cambia en cada arranque
+  (fue «joseba-a4» el 09/12/2026 y «joseba-b0» el 10/12/2026): se busca entre las sesiones abiertas, y si no está,
+  se le pide a Joseba que la abra. Para dar de
   alta el generador en la red, se le escribe por mensaje directo y se resuelve con ella (Joseba dio permiso total el
   09/12/2026; la clave la dejó en el fichero la sesión «joseba-58», que también confirmó la reserva). **Alta hecha el
   09–10/12/2026:** VLAN 50 (10.50.0.0/24, 2,4 GHz, WPA2 sin PMF), **IP 10.50.0.11** reservada en el DHCP (Kea) por
   la MAC 7C:87:CE:D7:42:38, nombre `generador`. El puerto **TCP 5025** llega desde el PC (10.20.0.10), el móvil, la
   tablet y la VPN. Usar la IP, no mDNS. La VLAN 50 no puede abrir conexiones a las redes internas (salvo DNS/NTP,
-  webs del proxy, Navidrome y MQTT `10.30.0.31:1883`). Para la OTA, la placa abre una conexión al PC (TCP 3233): hace
-  falta la regla 10.50.0.11 → 10.20.0.10:3233 a la sesión de la red; el UDP 3232 del PC a la placa ya pasa. Red propia de respaldo: `generador-4238`, WPA2, 192.168.4.1.
+  webs del proxy, Navidrome y MQTT `10.30.0.31:1883`). Para la OTA, la placa abre una conexión al PC (TCP 3233): la
+  regla 10.50.0.11 → 10.20.0.10:3233 está puesta desde el 10/12/2026; el UDP 3232 del PC a la placa ya pasaba. Red propia de respaldo: `generador-4238`, WPA2, 192.168.4.1.
 - **Placa: ideaspark ESP32 con pantalla TFT de 1,14"** (135×240, ST7789; USB-C por CH340), elegida por Joseba el
   09/12/2026 en lugar de la CYD. El chip, leído con esptool, es un ESP32-D0WD-V3 con 8 MB de flash (la ficha dice 4).
   Motivos:
@@ -86,6 +88,9 @@ cambian cómo se trabaja.
     el framework acepta cualquier imagen nada más arrancar.
   - **Flash:** tabla de 8 MB (`default_8MB.csv`, dos huecos de 3,2 MB). Una tabla nueva solo entra por USB.
   - **Durante una ráfaga, la OTA no se atiende;** al empezar una, la salida se para.
+
+  - **Probada en la placa el 10/12/2026:** una actualización entera y la vuelta atrás (dos veces). La sesión de
+    la red puso la regla 10.50.0.11 → 10.20.0.10:3233.
 
   Detalle en `firmware/README.md`.
 - **App del móvil: iBGenP** (iBarra Generador de Pulsos; nombre de Joseba, 10/12/2026), en `android/`. Se decidió así:

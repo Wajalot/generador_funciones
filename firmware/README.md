@@ -133,7 +133,8 @@ Una segunda unidad PCNT cuenta los flancos de subida de la propia salida, leída
   3. La placa abre una conexión TCP al PC, puerto 3233, y recoge la imagen.
   4. La imagen va al otro hueco (`app0` o `app1`) y la placa se reinicia en él.
 - **Clave:** `OTA_PASSWORD` en `~/.config/generador-funciones/wifi.env`; se carga en la NVS por USB con `tools/wifi_alta.py --solo-ota` (es `WIFI OTAPASS`). Sin clave no hay servicio (`OTA=NOKEY`): nadie puede mandar firmware. Ningún script la escribe.
-- **Red:** el cortafuegos deja pasar el UDP 3232 del PC a la placa (comprobado el 10/12/2026: la placa contestó y aceptó la clave). Lo que no deja es que la VLAN 50 abra conexiones hacia las redes internas, y eso es lo que hace la placa en el paso 3. Hace falta la regla **10.50.0.11 → 10.20.0.10, TCP 3233**, que se pide a la sesión de Claude que lleva la red. El PC no filtra lo que le llega.
+- **Red:** el cortafuegos deja pasar el UDP 3232 del PC a la placa. La VLAN 50 no puede abrir conexiones hacia las redes internas, y eso es lo que hace la placa en el paso 3: para eso está la regla **10.50.0.11 → 10.20.0.10, TCP 3233**, que puso la sesión de la red el 10/12/2026. El PC no filtra lo que le llega. Desde otro sitio (la VPN, la red propia de la placa), la placa tendría que poder conectarse a ese ordenador: sin probar.
+- **`espota` abre el puerto 3233 sin `SO_REUSEADDR`:** justo después de otra actualización, el puerto sigue un minuto en `TIME_WAIT` y la siguiente fallaba con «Listen Failed». `tools/ota.py` le pasa un `socket` que lo pide.
 - **Durante una ráfaga, no:** el servicio se cierra, la invitación se queda sin respuesta y `WIFI STATUS` dice `OTA=BUSY`. `tools/ota.py` lo mira antes y lo explica. Al empezar una actualización, la salida se para.
 - **Mientras llega la imagen, el lazo está parado** (ArduinoOTA trabaja así): ni el USB ni el TCP contestan. La pantalla enseña el avance sobre ámbar («Actualizando 45 %»). Si falla, dice «Actualización fallida» unos segundos y la placa sigue con el firmware de antes.
 - **Vuelta atrás:** el cargador de arranque del framework la trae activada (`CONFIG_BOOTLOADER_APP_ROLLBACK_ENABLE`).
@@ -201,7 +202,13 @@ Ninguna de las dos puede dar un OK falso: una velocidad equivocada desvía la fr
 **Con la OTA** (10/12/2026, mismo banco):
 
 - **El firmware con la OTA y la tabla de 8 MB, grabado por USB:** `verify_signal.py`, `verify_bursts.py --lazo` y `verify_counter.py`, todo OK. Las claves de la WiFi siguieron en la NVS tras el cambio de tabla, y `VERSION` da `SLOT=app0 CHECK=-`.
-- **Primer intento por WiFi:** la placa contestó a la invitación (UDP 3232) y aceptó la clave, pero no pudo abrir la conexión al PC (TCP 3233), porque el cortafuegos no deja a la VLAN 50 conectarse hacia dentro. La placa siguió con su firmware, `OTA=ON`. **Sin probar:** una actualización entera y la vuelta atrás.
+- **Primer intento por WiFi:** la placa contestó a la invitación (UDP 3232) y aceptó la clave, pero no pudo abrir la conexión al PC (TCP 3233), porque el cortafuegos no deja a la VLAN 50 conectarse hacia dentro. La placa siguió con su firmware, `OTA=ON`.
+- **Actualización entera, con la regla puesta:** `tools/ota.py` compiló, mandó 1,1 MB y la placa volvió con la imagen nueva en `app1` (`FW` y `BUILT` iguales a lo compilado). La aceptó (`CHECK=OK`) a los ~30 s. Todo en 70 s, compilación incluida.
+- **Vuelta atrás, dos veces:** otra actualización, y nada más arrancar la imagen nueva (`app0`, `CHECK=PENDING`) se le quitó la clave por USB (`WIFI OTAPASS` vacío). Así no cumplía la condición. A los 120 s justos del arranque, la placa volvió sola a la imagen anterior (`app1`, `CHECK=OK`). Después se le devolvió la clave.
+- **Dos fallos de `tools/ota.py` que salieron en estas pruebas, corregidos:**
+  - en la primera vuelta atrás dijo «Actualizada y confirmada», porque la imagen anterior también da `CHECK=OK`; ahora compara `FW` y `BUILT`, y en la segunda dijo que la placa había vuelto a la anterior;
+  - una actualización lanzada justo después de otra fallaba con «Listen Failed» (el `SO_REUSEADDR`, más arriba).
+- **Sin probar:** la vuelta atrás por un cuelgue (la placa se reinicia antes de aceptar la imagen); la da el cargador de arranque, no el código del proyecto.
 
 ## Placa anterior: la CYD (ESP32-2432S028)
 

@@ -109,6 +109,22 @@ def mirar_placa(ip):
     return version
 
 
+class SocketsReutilizables:
+    """El módulo socket para espota, que abre el TCP 3233 sin SO_REUSEADDR: justo
+    después de otra actualización el puerto sigue en TIME_WAIT (un minuto) y la
+    siguiente fallaba con «Listen Failed» (visto el 10/12/2026)."""
+
+    def __getattr__(self, nombre):
+        return getattr(socket, nombre)
+
+    @staticmethod
+    def socket(family=socket.AF_INET, type=socket.SOCK_STREAM, *resto):
+        s = socket.socket(family, type, *resto)
+        if type == socket.SOCK_STREAM:
+            s.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+        return s
+
+
 class Recuerdo(logging.Handler):
     """Guarda los mensajes de espota para explicar un fallo."""
 
@@ -127,6 +143,7 @@ def mandar(ip, clave, imagen):
     except ImportError:
         sys.exit(f"No encuentro espota.py en {ESPOTA}")
     espota.TIMEOUT = 3     # por invitación; espota lo intenta 10 veces
+    espota.socket = SocketsReutilizables()
     espota.PROGRESS = True
     recuerdo = Recuerdo()
     logging.basicConfig(level=logging.INFO, format="  %(message)s")
@@ -141,6 +158,8 @@ def mandar(ip, clave, imagen):
     if rc == 0:
         return
     texto = " ".join(recuerdo.mensajes)
+    if "Listen Failed" in texto:
+        sys.exit(f"El PC no puede abrir su puerto TCP {PORT_PC}: ¿lo usa otro programa?")
     if "No response from the ESP" in texto:
         sys.exit(f"La placa no contesta a la invitación (UDP {PORT_OTA}): ¿deja pasar el cortafuegos "
                  f"el UDP {PORT_OTA} del PC a {ip}?")
@@ -170,13 +189,19 @@ def esperar_vuelta(ip, esperado):
                 sys.exit(f"La placa no ha vuelto en {VUELTA_S} s: mírala por USB")
             time.sleep(2)
     print(f"  ahora: {version}")
-    v = campos(version)
-    if (v.get("FW"), v.get("BUILT")) != (esperado.get("FW"), esperado.get("BUILT")):
+    if not es_la_mandada(version, esperado):
         sys.exit("No corre la imagen que se mandó (la placa sigue con otra): mírala por USB")
     return version
 
 
-def esperar_confirmacion(ip):
+def es_la_mandada(version, esperado):
+    v = campos(version)
+    return (v.get("FW"), v.get("BUILT")) == (esperado.get("FW"), esperado.get("BUILT"))
+
+
+def esperar_confirmacion(ip, esperado):
+    """True si la placa acepta la imagen mandada. Ojo: si vuelve atrás, la
+    anterior también dice CHECK=OK; por eso se compara FW y BUILT."""
     print("Esperando a que la placa dé por buena la imagen nueva (CHECK=OK; unos 30 s con red)...")
     limite = time.time() + CONFIRMACION_S
     ultimo = ""
@@ -185,18 +210,22 @@ def esperar_confirmacion(ip):
         try:
             placa = Placa(ip, timeout=3)
             try:
-                ultimo = placa.orden("VERSION")
+                version = placa.orden("VERSION")
             finally:
                 placa.cerrar()
         except OSError:
             continue  # quizá se está reiniciando
+        if version != ultimo:
+            print(f"  {version}")
+        ultimo = version
+        if not es_la_mandada(ultimo, esperado):
+            sys.exit("La placa ha vuelto a la imagen anterior: la nueva no consiguió red a tiempo, "
+                     "o se reinició antes de aceptarla.")
         check = campos(ultimo).get("CHECK")
         if check == "OK":
-            print(f"  {ultimo}")
             return True
         if check != "PENDING":
             break
-    print(f"  último: {ultimo or '(sin respuesta)'}")
     return False
 
 
@@ -228,11 +257,10 @@ def main():
     print(f"Antes:  {mirar_placa(args.ip)}")
     mandar(args.ip, clave, imagen)
     esperar_vuelta(args.ip, esperado)
-    if esperar_confirmacion(args.ip):
+    if esperar_confirmacion(args.ip, esperado):
         print("Actualizada y confirmada.")
         return
-    sys.exit("La placa no ha confirmado la imagen nueva: si no tenía red, habrá vuelto a la anterior. "
-             "Mira VERSION.")
+    sys.exit(f"La placa no ha confirmado la imagen nueva en {CONFIRMACION_S} s: mira VERSION.")
 
 
 if __name__ == "__main__":
