@@ -2,8 +2,9 @@
 
 *A bench pulse generator on an ESP32 board with a small screen: 0.1 Hz to 40 kHz, exact bursts of up to a million
 pulses and a pulse counter/frequency meter. You drive it over USB or WiFi from an Android app or a Linux desktop app
-(both called iBGenP) or with a plain text protocol, and update it over WiFi with automatic rollback. The docs are in
-Spanish.*
+(both called iBGenP, with saved settings shared between them through the board) or with a plain text protocol, and
+update it over WiFi with automatic rollback. An output and input adapter (5 V, open collector up to 24 V, protected
+input) is designed but not built yet. The docs are in Spanish.*
 
 Un generador de pulsos para el banco de electrónica, hecho con una placa ESP32 que lleva una pantalla de 1,14". Sirve
 para probar circuitos por el método de estímulo-respuesta: se le da al circuito una señal conocida y se mira qué
@@ -21,9 +22,16 @@ de verdad.
 derecha, la app del móvil durante una ráfaga de un millón de pulsos a 40 kHz: va por el pulso 617.811, y el contador de
 la entrada mide 40 kHz.*
 
+<p align="center">
+  <img src="docs/img/app-pc.png" alt="iBGenP en el PC durante una ráfaga a 4,5 kHz: la salida en verde, la entrada midiendo la misma frecuencia, los mandos y el botón de actualizar el firmware" width="620">
+</p>
+
+*La app del PC durante una ráfaga de dos millones de pulsos a 4,5 kHz, de unos siete minutos y medio, con el contador
+de la entrada midiendo la misma señal.*
+
 ## Qué hace
 
-Todo lo de esta lista está medido en la placa con un analizador lógico (ver «Cómo se ha comprobado»).
+Las señales de esta lista están medidas en la placa con un analizador lógico (ver «Cómo se ha comprobado»).
 
 - **Pulsos** por GPIO22: de 0,1 Hz a 40 kHz, con decimales, y un ciclo de trabajo de 0 a 100 %. Las respuestas dan el
   valor que sale de verdad, tras el redondeo del hardware. La frecuencia queda entre 40 y 50 partes por millón por
@@ -39,11 +47,14 @@ Todo lo de esta lista está medido en la placa con un analizador lógico (ver «
   (de L/min a Hz y de litros a pulsos).
 - **App de escritorio para Linux, también iBGenP:** lo mismo que la del móvil, también por USB, y la actualización del
   firmware por WiFi con barra de progreso.
+- **Perfiles compartidos:** los ajustes que guardas en una app salen en la otra. Los guarda la placa, y cada app se
+  pone al día al conectar; de cada perfil gana el último cambio, y borrar uno lo borra en las dos. Durante una ráfaga
+  esperan a que acabe.
 - **Actualizaciones por WiFi,** con clave y vuelta atrás automática: si la versión nueva no consigue red en dos minutos,
   la placa vuelve sola a la anterior.
 
 Lo que **no** hace: señales analógicas (seno, triangular, rampas), barridos ni diagramas de Bode. Para eso, y para ver
-las señales, el banco usa un ADALM2000 de Analog Devices. Este proyecto se queda en lo digital, donde un ESP32 es exacto.
+las señales, el banco usará un ADALM2000 de Analog Devices. Este proyecto se queda en lo digital, donde un ESP32 es exacto.
 
 ## El hardware
 
@@ -53,6 +64,11 @@ las señales, el banco usa un ADALM2000 de Analog Devices. Este proyecto se qued
 - **Pines:** salida en **GPIO22**; entrada del contador en **GPIO35**, que es solo de entrada y no tiene pull-up
   interno; GPIO27 queda reservado para una segunda salida. Todo a **3,3 V**: los pines del ESP32 no aguantan 5 V.
 - **Adaptador de bornas MRD068A** (opcional), para conectar cables sin soldar.
+- **Adaptador de salida y entrada,** diseñado y **todavía sin montar ni probar**: salidas a 3,3 y 5 V, colector
+  abierto hasta 24 V y 100 mA (como se comporta un caudalímetro), entrada del contador protegida, de 3,3 a 24 V, y
+  5 V para alimentar un sensor. Va en placa perforada, con tres chips y dos transistores de agujero pasante. El esquema
+  por bloques, la lista de piezas y cómo se va a probar, en [`docs/adaptador.md`](docs/adaptador.md); el esquema en
+  KiCad, en [`hardware/adaptador/`](hardware/adaptador/).
 - La lista completa de pines, los que conviene evitar y por qué está en [`firmware/README.md`](firmware/README.md).
 
 ## Puesta en marcha
@@ -113,14 +129,15 @@ DUTY 50       ->  OK DUTY 50.000
 BURST 450     ->  OK BURST 450          (450 pulsos: 1 litro a 10 L/min en un YF-S201)
 STATUS        ->  STATUS FREQ=7.5000 DUTY=50.000 RUNNING=1 ... MODE=BURST REQUESTED=450
 COUNT         ->  COUNT TOTAL=... FREQ=... DUTY=... LEVEL=...
+PROFILE INFO  ->  PROFILE INFO COUNT=... REV=... MAX=48   (los perfiles que comparten las apps)
 ```
 
 La tabla completa de órdenes y errores está en [`firmware/README.md`](firmware/README.md#protocolo-usb-y-wifi).
 
 ## Cómo se ha comprobado
 
-- **La lógica, en el PC:** el protocolo, el cálculo de frecuencias, las ráfagas, el contador, la WiFi, la actualización
-  y los textos de la pantalla son código sin hardware, con tests (`pio test -e native`). Las apps tienen los suyos
+- **La lógica, en el PC:** el protocolo, el cálculo de frecuencias, las ráfagas, el contador, la WiFi, la actualización,
+  los perfiles y los textos de la pantalla son código sin hardware, con tests (`pio test -e native`). Las apps tienen los suyos
   (`./gradlew testDebugUnitTest` la del móvil y `python -m pytest` en `gui/` la del PC).
 - **En la placa, con un analizador lógico** de 24 MHz y `sigrok-cli`:
   - [`tools/verify_signal.py`](tools/verify_signal.py): frecuencia y ciclo de trabajo, de 0,75 Hz a 40 kHz;
@@ -134,12 +151,12 @@ apuntadas en [`firmware/README.md`](firmware/README.md).
 
 ## Estado
 
-- **Hecho:** pulsos, ráfagas, contador, pantalla, WiFi con red de respaldo, app Android, app del PC y actualizaciones
-  por WiFi.
+- **Hecho:** pulsos, ráfagas, contador, pantalla, WiFi con red de respaldo, app Android, app del PC, actualizaciones
+  por WiFi y perfiles compartidos entre las dos apps.
 - **Por hacer:**
-  - un adaptador de salida y entrada (5 V, colector abierto hasta 24 V y entrada protegida);
-  - la segunda salida, en cuadratura;
-  - las pruebas con los circuitos de verdad.
+  - montar y probar el adaptador de salida y entrada;
+  - las pruebas con los circuitos y sensores de verdad;
+  - la segunda salida, en cuadratura, cuando un uso la pida.
 - **Problema conocido:** a ratos, la placa pasa de 30 a 40 s sin red, con buena señal. Se está buscando la causa; la
   actualización por WiFi ya lo aguanta con reintentos.
 
@@ -149,7 +166,7 @@ apuntadas en [`firmware/README.md`](firmware/README.md).
 firmware/   El generador: ESP32 clásico, PlatformIO, framework Arduino; la lógica pura en lib/, con tests
 android/    La app del móvil, iBGenP (Kotlin + Jetpack Compose)
 tools/      Scripts del PC: verificación con el analizador, alta de la WiFi, QR y actualización por WiFi
-hardware/   El adaptador de salida y entrada: esquema en KiCad, con el script que lo genera y el que lo comprueba
+hardware/   El adaptador de salida y entrada (sin montar): esquema en KiCad, con el script que lo genera y el que lo comprueba
 docs/       Especificación, guía de uso en lenguaje llano, lista de materiales y referencias
 gui/        La app del PC, iBGenP (Python + Qt, con PySide6), y su paquete .deb
 ```

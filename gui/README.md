@@ -6,7 +6,7 @@ la ventana va sin marco del sistema, con su propia barra de título y el panel d
 colores son los de iBGenP.
 
 <p align="center">
-  <img src="../docs/img/app-pc.png" alt="iBGenP en el PC: la salida parada a 1 kHz en rojo, la entrada sin señal, los mandos y el panel de perfiles" width="760">
+  <img src="../docs/img/app-pc.png" alt="iBGenP en el PC durante una ráfaga a 4,5 kHz: la salida en verde, la entrada midiendo la misma frecuencia y los mandos" width="620">
 </p>
 
 ## Qué tiene
@@ -24,7 +24,7 @@ colores son los de iBGenP.
   editable), y «Copiar lo que sale ahora» rellena la frecuencia y el ciclo con lo que da el generador.
 - **Perfiles compartidos con el móvil:** a través de la placa, que los guarda. Se ponen al día al conectar (por WiFi o
   por USB) y cuando cambian; de cada perfil gana el cambio más reciente, y borrar uno lo borra en los dos. Sin conexión
-  se pueden crear y borrar igual: se comparten al volver. Con la placa sin ese firmware, cada app tiene los suyos.
+  se pueden crear y borrar igual: se comparten al volver. Durante una ráfaga esperan a que acabe. Con la placa sin ese firmware, cada app tiene los suyos.
 - **Actualizar el firmware por WiFi** (botón de abajo a la derecha): los mismos pasos que `tools/ota.py`, con su
   estado, una barra de progreso, los detalles de la compilación y un botón para cancelar. Ver más abajo.
 - **Abajo:** por dónde va la conexión, el firmware que corre la placa y la señal de su WiFi. El nombre de la red no se
