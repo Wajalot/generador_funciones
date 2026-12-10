@@ -31,18 +31,25 @@ CASES = [
     (225, 50, "YF-S201 30 L/min"),
     (1000, 10, ""),
     (1000, 90, ""),
-    (2000, 50, "último con duty (2000 capturas/s)"),
+    (1800, 50, "con duty, cerca del límite de 2 kHz"),
+    (2000, 50, "en el límite: con o sin duty, según la estimación"),
     (3000, 50, "prescaler 2"),
-    (10000, 50, ""),
-    (33333, 33.3, "frecuencia 'fea'"),
-    (40000, 50, "tope"),
+    (5000, 50, "prescaler 4"),
+    (10000, 50, "prescaler 8"),
+    (20000, 50, "prescaler 16"),
+    (33333, 33.3, "prescaler 32; frecuencia 'fea'"),
+    (40000, 50, "prescaler 32; tope"),
 ]
 # (pulsos, frecuencia Hz) de las ráfagas que tiene que contar exactas
 BURSTS = [(450, 1000), (30000, 40000), (100000, 40000)]
 
 FREQ_TOL = 100e-6   # mismo cristal: solo cuantización y el redondeo de la ventana
 DUTY_TOL = 0.1      # puntos
-DUTY_MAX_HZ = 2000  # por encima, el contador usa prescaler y no mide el duty
+# El contador mide el duty sin prescaler, hasta 2000 Hz según su propia
+# estimación de la frecuencia, que baila un ±0,5 %: por debajo de DUTY_SURE_HZ
+# tiene que darlo; por encima de NO_DUTY_SURE_HZ, no; entre los dos, vale todo.
+DUTY_SURE_HZ = 1990
+NO_DUTY_SURE_HZ = 2020
 
 COUNT_RE = re.compile(r"TOTAL=(\d+) FREQ=([\d.e+-]+) DUTY=(\S+) LEVEL=(\d)")
 
@@ -96,13 +103,12 @@ def main():
         elif abs(ferr) > FREQ_TOL:
             problems.append("frecuencia")
         derr = None
-        if freq <= DUTY_MAX_HZ:
-            if c_duty is None:
-                problems.append("sin duty")
-            else:
-                derr = c_duty - g_duty
-                if abs(derr) > DUTY_TOL:
-                    problems.append("duty")
+        if c_duty is not None and freq < NO_DUTY_SURE_HZ:
+            derr = c_duty - g_duty
+            if abs(derr) > DUTY_TOL:
+                problems.append("duty")
+        elif c_duty is None and freq <= DUTY_SURE_HZ:
+            problems.append("sin duty")
         elif c_duty is not None:
             problems.append("duty con prescaler (no debería darlo)")
         failures += bool(problems)

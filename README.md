@@ -21,7 +21,7 @@ Decidido el 09/12/2026. Detalle y motivos en `docs/especificacion.md`; materiale
 **Hecho**
 - Firmware del generador de pulsos para ESP32 clásico: frecuencia (0,1 Hz–40 kHz, con decimales) y ciclo de trabajo programables por puerto serie. Flasheado en la ideaspark y verificado con el analizador lógico el 09/12/2026: de 0,75 Hz a 40 kHz, con la frecuencia dentro de unas 50 partes por millón y el duty exacto.
 - Ráfagas de N pulsos exactos (`BURST`), verificadas con el analizador el 09/12/2026: de 1 a 1.000.000 de pulsos y de 7,5 Hz a 40 kHz, ni uno de más ni de menos.
-- Contador de pulsos y frecuencímetro en GPIO35 (`COUNT`): escrito y con tests en el PC; **falta verificarlo en la placa**, con un cable de GPIO22 a GPIO35.
+- Contador de pulsos y frecuencímetro en GPIO35 (`COUNT`), verificado en la placa el 10/12/2026 con un cable de GPIO22 a GPIO35: de 0,75 Hz a 40 kHz, a menos de 4 ppm del generador, y cuenta exactas las ráfagas de hasta un millón de pulsos.
 - WiFi en el generador (09–10/12/2026): el mismo protocolo que por USB, por TCP en el puerto 5025, en la red del laboratorio con IP fija (10.50.0.11), y su propia red de respaldo si no la encuentra. Verificado en la placa: las ráfagas siguen exactas con la radio encendida y con tráfico TCP.
 
 **Se construye**

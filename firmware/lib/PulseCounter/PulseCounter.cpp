@@ -156,7 +156,9 @@ bool PulseCounter::level() const {
 
 void PulseCounter::applyPrescale(uint32_t prescale) {
     portENTER_CRITICAL(&shared.mux);
-    mcpwm_ll_capture_set_prescale(&MCPWM0, kCapIndex, prescale);
+    // Not mcpwm_ll_capture_set_prescale(): it writes prescale - 1, which the
+    // hardware takes as every 2·(prescale - 1) edges (see capturePrescaleField).
+    HAL_FORCE_MODIFY_U32_REG_FIELD(MCPWM0.cap_chn_cfg[kCapIndex], capn_prescale, capturePrescaleField(prescale));
     // Both edges (duty) only without prescaler; the prescaler counts rising edges.
     mcpwm_ll_capture_enable_negedge(&MCPWM0, kCapIndex, prescale == 1);
     shared.edges.restart();  // the next interval must start on a capture made with the new setting

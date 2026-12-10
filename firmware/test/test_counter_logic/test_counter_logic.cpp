@@ -131,6 +131,20 @@ void test_prescale_comes_down_with_hysteresis() {
     TEST_ASSERT_EQUAL_UINT32(1, choosePrescale(1000.0, 32));
 }
 
+void test_prescale_register_field() {
+    // Measured on the board: field v captures every 2·v edges.
+    TEST_ASSERT_EQUAL_UINT32(0, capturePrescaleField(1));    // no prescaler, both edges
+    TEST_ASSERT_EQUAL_UINT32(1, capturePrescaleField(2));
+    TEST_ASSERT_EQUAL_UINT32(2, capturePrescaleField(4));
+    TEST_ASSERT_EQUAL_UINT32(16, capturePrescaleField(32));  // 40 kHz
+    TEST_ASSERT_EQUAL_UINT32(128, capturePrescaleField(kMaxCapturePrescale));
+    TEST_ASSERT_TRUE(capturePrescaleField(kMaxCapturePrescale) <= 255);  // 8-bit field
+    // Every prescaler choosePrescale() can return maps back exactly.
+    for (uint32_t n = 2; n <= kMaxCapturePrescale; n *= 2) {
+        TEST_ASSERT_EQUAL_UINT32(n, 2 * capturePrescaleField(n));
+    }
+}
+
 void test_prescale_without_signal_keeps_current() {
     TEST_ASSERT_EQUAL_UINT32(8, choosePrescale(0.0, 8));
     TEST_ASSERT_EQUAL_UINT32(8, choosePrescale(NAN, 8));
@@ -149,6 +163,7 @@ int main(int, char**) {
     RUN_TEST(test_restart_forgets_the_last_edge);
     RUN_TEST(test_prescale_goes_up_at_once);
     RUN_TEST(test_prescale_comes_down_with_hysteresis);
+    RUN_TEST(test_prescale_register_field);
     RUN_TEST(test_prescale_without_signal_keeps_current);
     return UNITY_END();
 }

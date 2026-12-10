@@ -120,8 +120,8 @@ Una placa pequeña en una caja de plástico comprada. En el banco va unida al ge
 | Flancos | ADALM2000 | Se acotan, no se miden: un flanco de pocos ns no cabe en el ancho de banda de un aparato de 25 MHz |
 | Ráfagas exactas | Analizador lógico, o las entradas digitales del ADALM2000 | `tools/verify_bursts.py`: ráfagas de N pulsos, contar los flancos y medir el primer y el último pulso. **Hecho el 09/12/2026: todo OK, de 1 a 10⁶ pulsos y de 7,5 Hz a 40 kHz, en dos pasadas** |
 | Cuadratura | Analizador lógico | Medir el desfase entre GPIO22 y GPIO27 |
-| Contador | Lazo cerrado: GPIO22 a GPIO35 con un cable Dupont, con el generador ya verificado; el analizador o el ADALM2000, de referencia | `tools/verify_counter.py`: comparar lo contado y lo medido con lo mandado. **Pendiente del cable** |
-| App y WiFi | El propio banco | Que la WiFi haga lo mismo que el USB, y que la salida siga igual al cortar la WiFi |
+| Contador | Lazo cerrado: GPIO22 a GPIO35 con un cable Dupont, con el generador ya verificado; el analizador o el ADALM2000, de referencia | `tools/verify_counter.py`: comparar lo contado y lo medido con lo mandado. **Hecho el 10/12/2026: todo OK** de 0,75 Hz a 40 kHz (frecuencia a menos de 4 ppm del generador; duty a 0,02 puntos hasta 1,8 kHz), y las ráfagas de 1 a 10⁶ pulsos, iguales en el analizador, el generador y el contador. La prueba destapó un fallo del prescaler de captura del MCPWM, ya corregido |
+| App y WiFi | El propio banco | Que la WiFi haga lo mismo que el USB, y que la salida siga igual al cortar la WiFi. **Firmware hecho el 09–10/12/2026**: ráfagas y señal exactas con la radio encendida y con tráfico TCP (ver `firmware/README.md`); la app, por hacer |
 | Protecciones | Cortocircuito y tensión externa provocados | Con la Kiprim limitada en corriente; la salida debe seguir funcionando después |
 
 **Por confirmar con el aparato, cuando llegue:**

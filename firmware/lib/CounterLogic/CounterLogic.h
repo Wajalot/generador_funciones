@@ -99,6 +99,18 @@ CounterMeasurement measureWindow(const CounterWindow& window, uint32_t prescale,
 // current prescaler falls below a quarter of the maximum), so it does not
 // flap around a threshold.
 constexpr uint32_t kMaxCapturePrescale = 256;
+
+// Value for the MCPWM's cap_prescale field so that it captures every
+// `prescale`-th rising edge. Measured on the ideaspark board (10/12/2026,
+// eight frequencies from 3 to 40 kHz): with v in the field, the ESP32 captures
+// every 2·v rising edges, not every v + 1 as the reference manual and ESP-IDF's
+// mcpwm_ll_capture_set_prescale() say. It looks as if the prescaled signal
+// toggles every v edges and the capture takes its rising edges. The two only
+// agree at 2, so the error went unnoticed at 3 kHz and read 0.516 times the
+// frequency at 40 kHz. Hence 1 -> 0 (no prescaler) and an even N -> N / 2.
+constexpr uint32_t capturePrescaleField(uint32_t prescale) {
+    return prescale <= 1 ? 0 : prescale / 2;
+}
 constexpr double kDefaultMaxCapturesPerSecond = 2000.0;
 uint32_t choosePrescale(double estimatedHz, uint32_t currentPrescale,
                         double maxCapturesPerSecond = kDefaultMaxCapturesPerSecond);
