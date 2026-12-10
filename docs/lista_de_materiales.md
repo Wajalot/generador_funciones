@@ -33,7 +33,7 @@ No hay que comprar nada. Se maneja desde el móvil con una app por WiFi, y la pa
 
 | Qué | Cuánto | Cuándo |
 |---|---|---|
-| **ADALM2000** | 298 € con IVA y envío gratis en Farnell España (visto por Joseba, sin comprobar por mí); 305,69 € en DigiKey España | **Comprado** el 10/12/2026; a la espera de que llegue |
+| **ADALM2000** | 298,80 € con IVA (246,94 € + IVA) y envío gratis en Farnell España, según la cesta del pedido del 10/12/2026; 305,69 € en DigiKey España | **Comprado** el 10/12/2026; a la espera de que llegue |
 | **OWON HDS242** | 135,99 € en Amazon (09/12/2026) | Cuando se instale el riego. Tarea #238 |
 | Adaptador BNC del ADALM2000 (AD-M2KBNC-EBZ) | Unos 65–75 € con IVA (DigiKey Austria 54,01 € sin IVA; Farnell Finlandia 71,45 €) | Solo si hace falta |
 
@@ -41,7 +41,7 @@ No hay que comprar nada. Se maneja desde el móvil con una app por WiFi, y la pa
 
 | Cuándo | Qué | € orient. |
 |---|---|---|
-| **Ahora** | ADALM2000 (298, ya comprado) y adaptador (13–25) | **unos 311–323** |
+| **Ahora** | ADALM2000 (298,80) y piezas del adaptador en Farnell (22,72), en el mismo pedido del 10/12/2026; resistencias, condensadores, bornas, pines y placa perforada, del cajón | **321,52** |
 | Cuando se instale el riego | OWON HDS242 | 136 |
 | Solo si hace falta | Adaptador BNC | 65–75 |
 | **Con el HDS242** | | **unos 444–460** |
