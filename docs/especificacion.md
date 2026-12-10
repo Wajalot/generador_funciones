@@ -77,6 +77,8 @@ GPIO35 es solo de entrada y no tiene resistencias internas de pull-up ni de pull
 
 ### 4.3 Adaptador de salida y entrada (hardware)
 
+**Diseño detallado (10/12/2026), con esquema y piezas: [`docs/adaptador.md`](adaptador.md).** Cambia algunas piezas de esta tabla (ver allí por qué); la tabla queda como el planteamiento de partida.
+
 Una placa pequeña en una caja de plástico comprada. En el banco va unida al generador con cables Dupont. Para llevarlo fuera, mejor soldar la ideaspark y el adaptador en la misma placa perforada, porque los Dupont se sueltan.
 
 | Parte | Objetivo | Cómo (orientativo) |
@@ -140,8 +142,8 @@ Una placa pequeña en una caja de plástico comprada. En el banco va unida al ge
 
 ## 7. Decisiones abiertas
 
-1. **De dónde sale el 5 V del adaptador.** Del pin VIN de la ideaspark, que con USB debería dar los 5 V del USB (*por comprobar*), o de una fuente aparte.
-2. **Entrada del contador:** dos rangos con puente, o un comparador con umbral fijo.
+1. **De dónde sale el 5 V del adaptador.** Del pin VIN de la ideaspark, que con USB debería dar los 5 V del USB, quizá unos 4,7 V tras un diodo (*por medir*: el 74HCT125 pide al menos 4,5 V), o de una fuente aparte.
+2. ~~**Entrada del contador:** dos rangos con puente, o un comparador con umbral fijo.~~ Resuelto el 10/12/2026: un solo rango, con resistencia, diodos de enclavamiento y disparador Schmitt (74HC14). Ver `docs/adaptador.md`.
 3. ~~**Biblioteca de la pantalla:** Adafruit_ST7789 (la que usa el ejemplo de ideaspark), TFT_eSPI o LovyanGFX. Para una pantalla de estado basta la más sencilla.~~ Resuelto el 10/12/2026: Adafruit_ST7789, con las fuentes de U8g2 (tienen tildes).
 4. ~~**Ráfagas:** PCNT con parada del LEDC, o RMT.~~ Resuelto el 09/12/2026: PCNT que lee la salida y corte por duty 0, verificado.
 5. **Tope de frecuencia:** subir de 40 kHz solo si un uso lo pide.
@@ -154,4 +156,4 @@ Una placa pequeña en una caja de plástico comprada. En el banco va unida al ge
 10. **Batería:** el conector blanco de 2 pines y el interruptor de la ideaspark parecen de batería, pero la ficha no los menciona (*por comprobar* si cargan una LiPo, y con qué polaridad). La otra opción es una batería externa por el USB.
 11. **La app:** ~~cómo habla con el generador por WiFi~~ (resuelto el 09/12/2026: TCP en el puerto 5025, con el mismo protocolo de texto que el USB, hasta 4 clientes a la vez); ~~con qué se hace la del móvil~~ (resuelto el 10/12/2026: nativa, como KiBarra, en Kotlin + Jetpack Compose, en `android/` de este repo; se llama **iBGenP**, iBarra Generador de Pulsos, y tiene el aspecto de iBDoe); y si las órdenes por WiFi llevan contraseña (hoy no: protegen el cortafuegos de la red del laboratorio y el WPA2 de la red propia).
 
-**Coste orientativo:** unos 308–324 € ahora (ADALM2000 y adaptador), y 136 € más por el HDS242 cuando se instale el riego. El detalle está en `docs/lista_de_materiales.md`.
+**Coste orientativo:** unos 311–323 € ahora (ADALM2000, ya comprado, y adaptador), y 136 € más por el HDS242 cuando se instale el riego. El detalle está en `docs/lista_de_materiales.md`.

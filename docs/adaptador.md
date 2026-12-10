@@ -1,0 +1,280 @@
+# Adaptador de salida y entrada
+
+**Estado:** diseño del 10/12/2026, sin montar ni probar. Sustituye al borrador de la especificación (apartado 4.3) y de
+la lista de materiales (apartado 2); al final se explica qué cambia y por qué.
+
+## Para qué sirve
+
+La placa del generador solo sabe dar y leer señales de 3,3 V, con muy poca fuerza, y **sus pines se rompen con 5 V**.
+El adaptador se pone en medio, entre la placa y el circuito que se prueba, y hace cuatro cosas:
+
+1. **Saca la señal a 3,3 V o a 5 V**, según lo que espere el circuito. Así, el generador puede hacerse pasar por un
+   sensor de 3,3 V (un ESP32) o de 5 V (un Arduino).
+2. **Saca la señal como «colector abierto», hasta 24 V y 100 mA.** El adaptador no pone tensión: solo conecta la línea
+   a masa en cada pulso, y la tensión la pone el circuito. Así se comporta un caudalímetro como el YF-S201, y así se
+   puede manejar un relé de 24 V de continua.
+3. **Protege la entrada del contador:** admite señales de 3,3 V a 24 V, aguanta hasta ±30 V sin romper nada y limpia
+   los flancos lentos o con ruido.
+4. **Da 5 V para alimentar un sensor**, como el YF-S201, con un fusible que se rearma solo.
+
+Todas las salidas aguantan un cortocircuito permanente. Las lógicas también aguantan tensiones externas de hasta ±12 V
+por error de conexión.
+
+## Las bornas
+
+| Borna | Qué es | Límites |
+|---|---|---|
+| **A·3V3** | Salida A (GPIO22) a 3,3 V, de empuje (da los dos niveles) | 330 Ω en serie; para entradas de circuitos, no para mover cargas |
+| **A·5V** | Salida A a 5 V, de empuje | 330 Ω en serie; ídem |
+| **A·OC** | Salida A en colector abierto. **Va al revés:** cuando A·3V3 está en alto, A·OC conecta a masa | Hasta 24 V y 100 mA. El circuito pone la resistencia a su tensión (pull-up) |
+| **B·3V3, B·5V, B·OC** | Lo mismo para la salida B (GPIO27), reservada para la cuadratura o el sincronismo | Hoy el firmware no la usa: queda en bajo (y B·OC, abierta) |
+| **IN** | Entrada del contador (GPIO35) | De 3,3 a 24 V; aguanta ±30 V. Señales de continua: **nunca los 24 VAC** |
+| **5V** | Alimentación para un sensor | Hasta 100 mA, con fusible rearmable |
+| **GND** (varias) | Masa común | Siempre unida a la del circuito |
+
+Dos puentes en la entrada:
+
+- **PULL-UP:** pone 10 kΩ de IN a 3,3 V. Hace falta con sensores de colector abierto o contactos secos (un interruptor
+  de láminas). Se quita con señales que ya dan los dos niveles.
+- **FILTRO:** añade un condensador que se come los rebotes de un contacto mecánico. Limita la entrada a unos
+  150–300 Hz: quitarlo para todo lo demás.
+
+## Cómo se une a la placa
+
+Seis cables Dupont desde las bornas de la MRD068A. Para usarlo fuera del banco, mejor soldar la ideaspark y el
+adaptador en la misma placa perforada, porque los Dupont se sueltan.
+
+| Placa | Adaptador |
+|---|---|
+| VIN (5 V del USB) | +5V |
+| 3V3 | +3V3 |
+| GND | GND |
+| GPIO22 | A |
+| GPIO27 | B |
+| GPIO35 | Salida de la entrada, ya limpia y a 3,3 V |
+
+## El esquema, por bloques
+
+Tres chips y dos transistores, todo de agujero pasante para soldarlo en placa perforada:
+
+- **U1, 74HCT125**, alimentado a 5 V: sus entradas entienden los 3,3 V de la placa, y saca 5 V. Lleva las dos salidas de
+  5 V y el mando de los dos transistores.
+- **U2, 74HC14**, alimentado a 3,3 V: seis inversores con disparador Schmitt. Van dos en cadena para cada salida de
+  3,3 V, y dos para la entrada.
+- **Q1 y Q2, IRL510:** los transistores de colector abierto (MOSFET de canal N, 100 V).
+
+Los chips van en zócalo: si una conexión equivocada rompe algo, se cambia un chip de menos de un euro, y el ESP32
+queda detrás.
+
+En los dibujos, `▲` es un diodo con el cátodo hacia arriba. En los diodos de verdad, el cátodo es el lado de la
+franja.
+
+### 1. Alimentación
+
+```
+VIN de la placa ──●── +5V ── U1 (pin 14) y borna 5V (por F3)
+                  │
+               100 nF + 10 µF a GND, junto a U1
+
+3V3 de la placa ──●── +3V3 ── U2 (pin 14), los diodos de 3,3 V y el PULL-UP
+                  │
+               100 nF a GND, junto a U2
+```
+
+**Por comprobar antes de montar:** la tensión del pin VIN con el USB enchufado. Se mide con el SZ02 en AUTO, entre VIN
+y GND. En las placas del tipo DEVKIT V1 suele haber un diodo entre el USB y VIN, y entonces da unos 4,7 V. El 74HCT125
+funciona desde 4,5 V. Si diera menos, los 5 V saldrían de una fuente aparte (la Kiprim) en lugar de la placa.
+
+### 2. Salidas lógicas de 3,3 V (A y B, iguales)
+
+```
+                                   +3V3
+                                    │
+                                    ▲ 1N5819
+                                    │
+GPIO22 ──●──▷o──▷o──────────────────●──[330 Ω]──○ A·3V3
+         │  dos inversores          │
+      [100 kΩ]  de U2 (74HC14)      ▲ 1N5819
+         │                          │
+        GND                        GND
+```
+
+- La resistencia de 100 kΩ deja la línea en bajo mientras el ESP32 arranca y aún no la maneja. Así no salen pulsos
+  falsos al encender. Va una por salida, en GPIO22 y en GPIO27.
+- Los 330 Ω limitan la corriente de un cortocircuito a unos 9 mA en las de 3,3 V y 14 mA en las de 5 V. El chip
+  aguanta 25 mA, así que el corto puede ser permanente.
+- Los dos diodos sujetan la patilla del chip entre 0 y 3,3 V si alguien mete tensión por la borna. Con 12 V, la
+  corriente se queda en unos 25 mA, que se van por el diodo hacia la alimentación, y la placa los gasta.
+
+### 3. Salidas lógicas de 5 V (A y B, iguales)
+
+Igual que las de 3,3 V, pero con una puerta de U1 (74HCT125, con su OE a masa) y con los diodos a +5V:
+
+```
+                              +5V
+                               │
+                               ▲ 1N5819
+                               │
+GPIO22 ──▷ U1 (74HCT125) ──────●──[330 Ω]──○ A·5V
+                               │
+                               ▲ 1N5819
+                               │
+                              GND
+```
+
+### 4. Colector abierto (A y B, iguales)
+
+```
+                                   ○ A·OC  ← aquí pone el circuito su pull-up (hasta 24 V)
+                                   │
+                                [F1: MF-R010]  fusible rearmable, 100 mA
+                                   │
+                                   ●──────────────┐
+                                   │              │
+                                 D │              ▲ P6KE33A (TVS)
+GPIO22 ──▷ U1 ──[220 Ω]──●──── G  Q1 (IRL510)     │
+         (74HCT125)      │       S │              │
+                      [100 kΩ]     │              │
+                         │         │              │
+                        GND       GND            GND
+```
+
+- U1 da 5 V a la puerta del transistor: con 5 V, el IRL510 conduce de sobra (0,54 Ω). Con los 3,3 V del ESP32 se
+  quedaría a medias.
+- Los 220 Ω suavizan la carga de la puerta para no forzar el chip. Los 100 kΩ dejan el transistor apagado mientras
+  no lo maneja nadie.
+- **El fusible rearmable** corta si alguien conecta la borna directamente al positivo de una fuente: se calienta, se
+  abre y vuelve solo al quitar el fallo. El IRL510 aguanta los amperios del cortocircuito durante lo que tarda en
+  saltar.
+- **El TVS** se come los picos: el de una bobina de relé al apagarse, o un error de conexión. Empieza a conducir hacia
+  los 33 V, por encima de los 24 V de trabajo y muy por debajo de los 100 V del transistor.
+- **Va al revés que las salidas lógicas:** el pulso es un rato «a masa». Para contar pulsos da igual (salen los mismos
+  y a la misma frecuencia), pero el ciclo de trabajo queda invertido: un 30 % en A·5V es un 70 % en A·OC.
+- **Con una bobina** (un relé) conviene un diodo en paralelo con ella, como siempre. El TVS es solo la red de seguridad.
+- **La velocidad la pone el circuito:** la subida depende de su pull-up, del cable y de la capacidad del TVS y del
+  transistor (varios cientos de pF). Con un pull-up de 10 kΩ, hasta unos pocos kHz; con 1 kΩ, hasta los 40 kHz. Para
+  frecuencias altas, mejor las salidas lógicas.
+- **A masa no llega a cero:** el fusible tiene unos ohmios. Con 100 mA, la línea baja a unos 0,8 V; con la corriente
+  de una entrada lógica (1 mA), a unos milivoltios.
+
+### 5. Entrada del contador
+
+```
+                       PULL-UP (puente)
+                 +3V3 ──[10 kΩ]──┐
+                                 │           +3V3
+                                 │            │
+                                 │            ▲ BAT85
+                                 │            │
+IN ○─────────────────────────────●──[4,7 kΩ]──●──▷o──▷o──[100 Ω]──► GPIO35
+                                              │   dos inversores
+                                              ▲ BAT85   de U2 (74HC14)
+                                              │
+                                             GND
+                       FILTRO (puente): 100 nF del nodo a GND
+```
+
+- **Un solo rango para todo.** La resistencia de 4,7 kΩ y los dos diodos dejan pasar como mucho 3,3 V. Una señal de
+  5, 12 o 24 V llega al chip como un 1 limpio, y lo que entra de más (6 mA con 30 V) se va a la alimentación de 3,3 V,
+  que lo absorbe. La resistencia, mejor de 0,6 W, para ir sobrado.
+- **El disparador Schmitt** (74HC14) decide con histéresis: típicamente, sube a 1 hacia 1,8 V y no vuelve a 0 hasta
+  bajar de 1,1 V. Así, una señal lenta o con ruido da un solo pulso por flanco, y no varios.
+- Va **hasta alrededor de 1 MHz** sin el filtro: la resistencia de 4,7 kΩ y unos 25 pF de los diodos y el chip
+  redondean los flancos. Es lo que pide la especificación, y está por medir con el ADALM2000.
+- Con dos inversores en cadena, la señal llega a GPIO35 sin invertir: el ciclo de trabajo que mide es el de verdad.
+- Los umbrales cambian de un chip a otro. Para ir sobrado, el nivel bajo de la señal tiene que quedar por debajo de
+  medio voltio, como en casi toda la lógica y los colectores abiertos.
+
+### Patillas de los chips
+
+**U1, 74HCT125** (patilla 14 a +5V, patilla 7 a GND). Sus cuatro OE (1, 4, 10 y 13) van a GND, porque se activan
+en bajo.
+
+| Puerta | Entrada | Salida | Para |
+|---|---|---|---|
+| 1 | 2 ← GPIO22 | 3 | A·5V |
+| 2 | 5 ← GPIO22 | 6 | Puerta de Q1 (A·OC), por 220 Ω |
+| 3 | 9 ← GPIO27 | 8 | B·5V |
+| 4 | 12 ← GPIO27 | 11 | Puerta de Q2 (B·OC), por 220 Ω |
+
+**U2, 74HC14** (patilla 14 a +3V3, patilla 7 a GND):
+
+| Cadena | Primer inversor | Segundo inversor | Para |
+|---|---|---|---|
+| A·3V3 | entrada 1 ← GPIO22, salida 2 | entrada 3, salida 4 | A·3V3 |
+| B·3V3 | entrada 5 ← GPIO27, salida 6 | entrada 9, salida 8 | B·3V3 |
+| Contador | entrada 11 ← nodo de IN, salida 10 | entrada 13, salida 12 | GPIO35, por 100 Ω |
+
+**IRL510** (TO-220), mirándolo de frente con las letras hacia ti: puerta, drenador y fuente, de izquierda a derecha.
+**La aleta metálica es el drenador:** que no toque nada, y nunca un disipador unido a masa.
+
+### 6. 5 V para un sensor
+
+```
++5V ──[F3: MF-R010]──○ 5V
+```
+
+Es suficiente para un YF-S201, que gasta unos 15 mA. Si se cortocircuita, el fusible salta. Antes de saltar puede
+tirar un instante de la alimentación y reiniciar la placa, pero no se rompe nada.
+
+## Lista de piezas
+
+Los precios son orientativos y **sin comprobar**: se miran en vivo, con IVA y envío, al comprar. La referencia es la
+del fabricante y sirve en Farnell, Mouser, TME o DigiKey. En Amazon o AliExpress se encuentran en surtidos.
+
+| Ref. | Pieza | Referencia | Cant. | € orient. |
+|---|---|---|---|---|
+| U1 | Buffer cuádruple, entradas TTL, a 5 V | 74HCT125, DIP-14 (TI SN74HCT125N) | 1 | 0,5–1 |
+| U2 | Seis inversores Schmitt | 74HC14, DIP-14 (TI SN74HC14N) | 1 | 0,4–1 |
+| — | Zócalos DIP-14 | — | 2 | 0,3 |
+| Q1, Q2 | MOSFET N de nivel lógico, 100 V | IRL510 (Vishay IRL510PBF), TO-220 | 2 | 2–3 |
+| F1, F2, F3 | Fusible rearmable 100 mA, 60 V | Bourns MF-R010 | 3 | 1–1,5 |
+| D1, D2 | TVS de 33 V, 600 W | P6KE33A | 2 | 0,5–1 |
+| — | Schottky de 1 A (salidas lógicas) | 1N5819 | 8 | 0,5–1 |
+| — | Schottky de señal (entrada) | BAT85 | 2 | 0,2 |
+| — | Resistencias de 0,25 W, 1 % | 330 Ω ×4, 220 Ω ×2, 100 kΩ ×4, 10 kΩ ×1, 100 Ω ×1 | 12 | 0,5 |
+| — | Resistencia de entrada | 4,7 kΩ, 0,6 W | 1 | 0,1 |
+| — | Condensadores cerámicos | 100 nF | 3 | 0,3 |
+| — | Electrolítico | 10 µF, 16 V o más | 1 | 0,1 |
+| — | Tiras de pines y puentes (PULL-UP y FILTRO) | — | 2 | 0,3 |
+| — | Bornas de tornillo de 5,08 mm | 2 vías ×7 (unas 14 posiciones) | 7 | 2–4 |
+| — | Placa perforada, cable, Dupont hembra-hembra | — | — | 2–4 |
+| — | Caja de plástico pequeña (opcional en el banco) | — | 1 | 2–6 |
+| | **Total** | | | **unos 13–25** |
+
+Muchas de estas piezas suelen estar en los surtidos de cualquier banco: resistencias, cerámicos, tiras de pines.
+Antes de pedir, merece la pena mirar qué hay en el cajón.
+
+## Límites y reglas de uso
+
+- **Nada de corriente alterna**, ni los 24 VAC de las electroválvulas: ni en la entrada (su pico, de unos 34 V, pasa
+  de lo que aguanta), ni en el colector abierto, que es solo para continua. Una electroválvula de 24 VAC se maneja con
+  un relé, y el relé, con A·OC.
+- **Masas unidas** siempre. La corriente del colector abierto vuelve por la masa del adaptador: el cable de masa del
+  circuito, a la borna GND junto a A·OC, no a la placa.
+- **Las salidas lógicas dan señal, no fuerza:** con 330 Ω en serie, una carga de 1 kΩ ya se come una cuarta parte de
+  la tensión. Para un LED o un relé, el colector abierto.
+- **Con el analizador lógico**, que admite como mucho unos 5 V: las salidas de 3,3 y 5 V van directas. A·OC, con su
+  pull-up a 5 V o menos.
+
+## Qué cambia respecto al borrador
+
+| Borrador | Ahora | Por qué |
+|---|---|---|
+| 74LVC2T45 para los niveles, con un puente para elegir 3,3 o 5 V | 74HCT125 a 5 V y 74HC14 a 3,3 V, con bornas separadas | El 74LVC2T45 solo existe en montaje superficial (hace falta un adaptador a DIP). Con bornas separadas no hay puente que olvidar |
+| BSS138 o 2N7000 para el colector abierto | IRL510 con fusible rearmable | El 2N7000 a 5 V deja pasar unos cientos de mA en un cortocircuito a 24 V: se quemaría antes de que saltara el fusible. El IRL510 aguanta amperios |
+| Entrada con dos rangos y un puente (decisión abierta 2) | Un solo rango, con diodos y disparador Schmitt | Los diodos hacen el trabajo del divisor para cualquier tensión, y el Schmitt fija el umbral con histéresis. Se cierra la decisión |
+| — | Borna de 5 V para un sensor | Para el YF-S201 de las pruebas, sin otra fuente |
+
+## Cómo se probará, una vez montado
+
+1. Sin chips en los zócalos, medir +5V y +3V3 en sus patillas con el SZ02.
+2. Con chips, sin nada conectado: a 1 kHz, medir con el SZ02 (en AUTO) la tensión media de A·3V3 y A·5V. Con un ciclo
+   del 50 %, debe salir la mitad del nivel.
+3. Con el analizador lógico en A·3V3, A·5V y A·OC (con 4,7 kΩ a 5 V): `tools/verify_signal.py` debe dar OK. En A·OC,
+   con el ciclo invertido.
+4. Lazo de vuelta: de cada salida a IN. `tools/verify_counter.py` y `tools/verify_bursts.py --lazo` deben dar OK.
+   De A·OC a IN, con el puente PULL-UP puesto.
+5. Cortocircuitos: cada salida lógica a GND durante un minuto, y A·OC a 24 V de la Kiprim, con el límite de corriente
+   a 0,5 A. Después, repetir el paso 3.
+6. Cuando llegue el ADALM2000: los flancos y la frecuencia máxima de la entrada.

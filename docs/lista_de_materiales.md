@@ -21,18 +21,9 @@ El cable JST de 1,25 mm para la CYD ya no hace falta (era la tarea #239 de Flujo
 
 ## 2. Adaptador de salida y entrada
 
-Una placa pequeña (perforada) en una caja comprada: niveles de 3,3 y 5 V, colector abierto hasta 24 V y entrada protegida para el contador.
+Diseño del 10/12/2026: el esquema, las piezas con su referencia y los motivos están en [`docs/adaptador.md`](adaptador.md). En resumen: un 74HCT125 y un 74HC14 en zócalo, dos MOSFET IRL510 para el colector abierto, fusibles rearmables MF-R010, TVS P6KE33A, diodos Schottky, resistencias, bornas, placa perforada y una caja. **Unos 13–25 €**, sin comprobar; parte de lo pequeño (resistencias, cerámicos, pines) suele estar ya en el cajón.
 
-| Qué | Pieza candidata | Cant. | € orient. |
-|---|---|---|---|
-| Traductor de niveles para GPIO22 y GPIO27, alimentado a 5 V | 74LVC2T45, con adaptador SMD a DIP | 1 (+1) | 1–3 |
-| Colector abierto hasta 24 V y 100 mA | MOSFET N de 50–60 V (BSS138, o 2N7000 en TO-92) y TVS de 33 V | 2 | 1–2 |
-| Protección de las salidas | Resistencias en serie, fusibles rearmables de ~100 mA y diodos de enclavamiento | 2 salidas | 1–3 |
-| Entrada del contador (GPIO35) | Divisor, resistencia en serie y diodos de enclavamiento a 3,3 V y a GND, con puentes para los dos rangos | 1 | 1–2 |
-| Conectores | Bornas de tornillo o tiras de pines para la protoboard | — | 2–5 |
-| Caja | Caja de plástico pequeña, comprada | 1 | 2–6 |
-| Material de prototipo | Placa perforada, cable y condensadores de desacoplo (100 nF) | — | 2–5 |
-| **Subtotal** | | | **10–26** |
+Sustituye al borrador anterior: 74LVC2T45 (solo en montaje superficial), BSS138 o 2N7000 (no aguantan un cortocircuito a 24 V hasta que salta el fusible) y la entrada con dos rangos.
 
 ## 3. Interfaz
 
@@ -50,7 +41,7 @@ No hay que comprar nada. Se maneja desde el móvil con una app por WiFi, y la pa
 
 | Cuándo | Qué | € orient. |
 |---|---|---|
-| **Ahora** | ADALM2000 (298) y adaptador (10–26) | **unos 308–324** |
+| **Ahora** | ADALM2000 (298, ya comprado) y adaptador (13–25) | **unos 311–323** |
 | Cuando se instale el riego | OWON HDS242 | 136 |
 | Solo si hace falta | Adaptador BNC | 65–75 |
 | **Con el HDS242** | | **unos 444–460** |
