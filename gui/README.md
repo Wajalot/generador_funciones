@@ -106,5 +106,10 @@ contra el generador falso.
 
 ## Estado
 
-Probado contra la placa de verdad, por WiFi: la conexión, el estado, el contador, la versión y la WiFi (10/12/2026).
-**Falta probar en la placa:** las órdenes desde la ventana, el USB y una actualización por WiFi completa.
+Probado contra la placa de verdad, por WiFi, el 10/12/2026, manejando la ventana como lo haría una persona: la
+conexión, el estado, la versión y la señal de la WiFi; cambiar la frecuencia, Marcha y Paro; una ráfaga de 2.000
+pulsos a 1 kHz, con su avance («Ráfaga 522 de 2.000») y la parada sola al acabar; una ráfaga al 100 % rechazada por la
+placa y explicada; un perfil; y poner el total a cero.
+
+**Falta probar en la placa:** el contador con señal (no estaba el cable de GPIO22 a GPIO35), el USB y una
+actualización por WiFi completa.
