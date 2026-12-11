@@ -8,7 +8,7 @@
 ## Lo que ya hay
 
 - La placa del generador: ideaspark ESP32 con pantalla de 1,14" (ESP32 clásico, pines Dupont, USB-C).
-- El analizador lógico de 24 MHz, la fuente Kiprim programable (con KiBarra), el multímetro SZ02 y KiCad 9 en el PC.
+- El analizador lógico de 24 MHz, las fuentes Kiprim programables DC310S y DC605S (con KiBarra), el multímetro SZ02, un comprobador de componentes LCR-MF9 y KiCad 9 en el PC.
 - `sigrok-cli` 0.7.2, instalado el 09/12/2026.
 - El broker MQTT del laboratorio, con InfluxDB y Grafana.
 - La CYD (ESP32-2432S028), que queda sin uso en este proyecto.
