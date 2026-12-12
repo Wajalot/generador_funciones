@@ -43,6 +43,8 @@ Dos puentes en la entrada:
 
 ## Cómo se une a la placa
 
+El reparto en la placa perforada, con los agujeros de cada pieza y los hilos, está en [`montaje.md`](montaje.md).
+
 Seis cables Dupont desde las bornas de la MRD068A hasta la tira de seis pines del adaptador (J1). Para usarlo fuera
 del banco, mejor soldar la ideaspark y el adaptador en la misma placa perforada, porque los Dupont se sueltan.
 
