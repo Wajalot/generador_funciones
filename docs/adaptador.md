@@ -44,7 +44,7 @@ Dos puentes en la entrada:
 ## Cómo se une a la placa
 
 El reparto en la placa perforada, con los agujeros de cada pieza y los hilos, está en [`montaje.md`](montaje.md).
-Para moverlas con calma en KiCad, [`hardware/montaje/adaptador_placa.kicad_pcb`](../hardware/montaje/adaptador_placa.kicad_pcb) es la placa de 10 × 15 cm con los 37 × 55 agujeros y cada pieza con las patas en su agujero y las redes asignadas (la genera `genera_pcb.py`; es independiente del esquema, así que no se usa «Actualizar PCB desde el esquema»).
+Para moverlas con calma en KiCad, [`hardware/adaptador/adaptador.kicad_pcb`](../hardware/adaptador/adaptador.kicad_pcb) es la placa de 10 × 15 cm con los 37 × 55 agujeros y cada pieza con las patas en su agujero y las redes asignadas (la genera `genera_pcb.py`; está en el mismo proyecto que el esquema, pero **no se usa «Actualizar PCB desde el esquema» (F8)**, que cambiaría sus huellas por las de la biblioteca).
 
 Seis cables Dupont desde las bornas de la MRD068A hasta la tira de seis pines del adaptador (J1). Para usarlo fuera
 del banco, mejor soldar la ideaspark y el adaptador en la misma placa perforada, porque los Dupont se sueltan.

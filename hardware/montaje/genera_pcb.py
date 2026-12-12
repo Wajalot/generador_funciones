@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Genera adaptador_placa.kicad_pcb: la placa perforada de 10 x 15 cm para mover piezas en KiCad.
+"""Genera hardware/adaptador/adaptador.kicad_pcb: la placa perforada de 10 x 15 cm para mover piezas en KiCad.
 
 Toma la colocación de montaje.py (cada pata en un agujero de la rejilla de 2,54 mm) y las redes de
 comprueba_red.py, y escribe una placa de KiCad 9 con:
@@ -12,7 +12,8 @@ comprueba_red.py, y escribe una placa de KiCad 9 con:
 
 Las huellas son propias y de rejilla (no las de las bibliotecas de KiCad, que tienen pasos como
 5,00 mm que no caen en la rejilla de 2,54 mm). Por eso la placa es independiente del esquema:
-NO uses «Actualizar PCB desde el esquema», que las cambiaría por las de la biblioteca.
+NO uses «Actualizar PCB desde el esquema» (F8) en el proyecto: cambiaría estas huellas por las de la
+biblioteca y las patas se saldrían de los agujeros. Ejecutar este script SOBRESCRIBE la placa.
 
     python3 hardware/montaje/genera_pcb.py
 """
@@ -32,7 +33,7 @@ BOARD_W, BOARD_H = 100.0, 150.0
 LEFT, TOP = 50.0, 30.0                       # esquina superior izquierda de la placa en la hoja
 X1 = LEFT + (BOARD_W - (M.COLS - 1) * PITCH) / 2        # agujero (columna 1, fila 1)
 Y1 = TOP + BOARD_H - (BOARD_H - (M.ROWS - 1) * PITCH) / 2
-OUT = os.path.join(HERE, "adaptador_placa.kicad_pcb")
+OUT = os.path.join(HERE, "..", "adaptador", "adaptador.kicad_pcb")
 
 # Etiquetas de la ideaspark, desde el extremo del USB hacia arriba (orden DEVKIT V1).
 ESP_LEFT_PINS = ["VIN", "GND", "D13", "D12", "D14", "D27", "D26", "D33", "D25", "D32", "D35", "D34",
