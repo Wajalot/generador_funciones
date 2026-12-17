@@ -940,7 +940,7 @@
 	(footprint "adaptador:J1"
 		(layer "F.Cu")
 		(uuid "2b806b83-e369-4f3b-923f-6984a84116a1")
-		(at 59.36 168.5)
+		(at 61.9 165.96)
 		(property "Reference" "J1"
 			(at 0 -3 0)
 			(layer "F.SilkS")
@@ -1882,7 +1882,7 @@
 	(footprint "adaptador:R2"
 		(layer "F.Cu")
 		(uuid "4d84ce5d-30d3-4f0f-bce6-1472545131f0")
-		(at 56.82 155.8)
+		(at 59.36 153.26)
 		(property "Reference" "R2"
 			(at 0 -2.2 0)
 			(layer "F.SilkS")
@@ -3411,7 +3411,7 @@
 	(footprint "adaptador:R1"
 		(layer "F.Cu")
 		(uuid "d5625b3c-e356-4cf9-87f3-f1fb1a6c4137")
-		(at 89.84 135.48)
+		(at 92.38 132.94)
 		(property "Reference" "R1"
 			(at 0 -2.2 0)
 			(layer "F.SilkS")
