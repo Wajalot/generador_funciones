@@ -232,13 +232,89 @@ def check(all_nets, wires):
     return errors, warnings
 
 
+# Fases de montaje: cada una se suelda entera (piezas, luego GND, +5V, +3V3 y señales) y se prueba antes de la siguiente.
+PHASES = [
+    ("Chips y alimentación", ["J1", "U1", "U2", "C1", "C2", "C3", "R1", "R2"]),
+    ("Salidas de 3,3 y 5 V", ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "R3", "R4", "R5", "R6", "J2", "J3"]),
+    ("Entrada y 5 V del sensor", ["R11", "R12", "R13", "D11", "D12", "C4", "JP1", "JP2", "J5", "F3", "J6"]),
+    ("Colector abierto", ["Q1", "Q2", "R7", "R8", "R9", "R10", "F1", "F2", "D9", "D10", "J4"]),
+]
+PHASE_OF = {ref: k for k, (_, refs) in enumerate(PHASES) for ref in refs}
+WIRE_PHASE = {}   # (a, b, red) -> fase en la que se suelda
+
+
 def plan():
+    """Hilos por fases: en cada fase, cada red se une solo entre las patillas de las piezas ya puestas, ampliando lo
+    que ya estaba soldado (Kruskal con lo anterior ya unido). Así ningún hilo acaba en el agujero de una pieza que
+    todavía no está."""
     all_nets = nets()
     wires = []
+    WIRE_PHASE.clear()
     for name, pins in all_nets.items():
-        for a, b in spanning_tree(pins.values()):
-            wires.append((a, b, name))
+        parent = {}
+
+        def find(h):
+            parent.setdefault(h, h)
+            while parent[h] != h:
+                parent[h] = parent[parent[h]]
+                h = parent[h]
+            return h
+        present = set()
+        for k in range(len(PHASES)):
+            present |= {h for p, h in pins.items() if PHASE_OF[p.split(".")[0]] == k}
+            pts = sorted(present)
+            for d, a, b in sorted((math.dist(a, b), a, b) for a, b in itertools.combinations(pts, 2)):
+                ra, rb = find(a), find(b)
+                if ra != rb:
+                    parent[ra] = rb
+                    wires.append((a, b, name))
+                    WIRE_PHASE[(a, b, name)] = k
     return all_nets, wires
+
+
+def phase_tests():
+    """La prueba de cada fase, con los agujeros donde se mide."""
+    def h(ref, pin):
+        return hole_name(PARTS[ref][0][pin])
+    return [
+        f"""**Prueba de la fase 1**
+
+1. Antes de enchufar: que GND, +5V y +3V3 no estén en corto entre sí.
+2. Con el USB: 5 V entre las patillas 14 y 7 de U1 ({h("U1", 14)} y {h("U1", 7)}), y 3,3 V entre las de U2
+   ({h("U2", 14)} y {h("U2", 7)}). Si un chip recibiera la tensión del otro no se rompería, pero no se sigue hasta
+   corregirlo.
+3. Con la salida a 1 kHz y el 50 %, con el ADALM2000 (1+ en el punto, 1− y la masa a GND): en la patilla 4 de U2
+   ({h("U2", 4)}), una cuadrada de 0 a 3,3 V; en las patillas 3 y 6 de U1 ({h("U1", 3)} y {h("U1", 6)}), de 0 a
+   5 V. El canal B (GPIO27) todavía no lo usa el programa: sus salidas (patilla 8 de U2, 8 y 11 de U1) se quedan
+   quietas.
+
+Hasta la fase 3, la patilla 11 de U2 (la entrada) queda al aire: en pruebas cortas no pasa nada.
+""",
+        f"""**Prueba de la fase 2**
+
+1. Antes de enchufar: que GND, +5V y +3V3 siguen sin corto entre sí.
+2. Con la salida a 1 kHz, con el ADALM2000 contra la patilla 3 de cada borna (GND): en la 1 de J2 ({h("J2", 1)},
+   A·3V3), una cuadrada de 0 a 3,3 V; en la 1 de J3 ({h("J3", 1)}, A·5V), de 0 a 5 V. Las patillas 2 (el canal B),
+   quietas en 0 V.
+""",
+        f"""**Prueba de la fase 3**
+
+1. Sin jumpers en JP1 ni JP2.
+2. 5 V entre las patillas 1 y 2 de J6 ({h("J6", 1)} y {h("J6", 2)}).
+3. Un cable de la patilla 1 de J2 (A·3V3) a la 1 de J5 ({h("J5", 1)}, IN). Con la salida a 1 kHz, la entrada de
+   iBGenP mide 1000 Hz. Después, `tools/verify_counter.py` y `tools/verify_bursts.py --lazo` deben dar OK.
+""",
+        f"""**Prueba de la fase 4**
+
+1. Una resistencia de 4,7 kΩ de la patilla 1 de J4 ({h("J4", 1)}, A·OC) a la 1 de J6 (5 V).
+2. Con la salida a 1 kHz y el 30 %, con el ADALM2000 en la patilla 1 de J4: una cuadrada de 0 a 5 V con el ciclo
+   invertido (un 70 %).
+3. Lazo: sin la resistencia, un cable de la patilla 1 de J4 a la 1 de J5 y el jumper PULL-UP (JP1) puesto: la
+   entrada mide 1000 Hz.
+
+Con las cuatro fases hechas, las pruebas de cortocircuito de «Cómo se probará» en [`adaptador.md`](adaptador.md).
+""",
+    ]
 
 
 def draw(all_nets, wires, path, mirror=False):
@@ -418,46 +494,50 @@ Los agujeros van en el orden de las patillas (1, 2, 3...).
             f"patilla 1 en {hole_name(pins[1])}, hasta la {max(pins)} en {hole_name(pins[max(pins)])}"
         out.append(f"| {ref} | {VALUES[ref]} | {holes} | {part_note(ref)} |")
     out.append("""
-## Hilos y puentes
+## Montaje por fases
 
-Cada línea une dos agujeros de la misma red. **Puente** es una gota de estaño entre dos agujeros vecinos; **hilo** es
-cable aislado por la cara de soldadura, de un agujero a otro (los que cruzan por debajo de la ideaspark están
-permitidos). Los hilos se sueldan a la isleta de la patilla, y las patillas no se doblan hacia otros agujeros.
+Se monta en cuatro fases, y cada una se prueba antes de pasar a la siguiente. En cada fase:
+
+1. **Las piezas primero**, y después las líneas: un hilo soldado en el agujero de una patilla lo llena de estaño, y la
+   patilla ya no entra.
+2. **Las líneas, por redes: GND, luego +5V, luego +3V3, y al final las señales.** Al acabar cada red de alimentación,
+   con el polímetro: continuidad entre todos sus puntos, y que no está en corto con las anteriores. Con la ideaspark
+   puesta, entre GND y +5V o +3V3 la lectura sube poco a poco (se cargan sus condensadores): eso no es un corto; un
+   corto da casi 0 Ω y se queda ahí.
+3. **La prueba de la fase**, con el USB conectado.
+
+**Puente** es una gota de estaño entre dos agujeros vecinos; **hilo** es cable aislado por la cara de soldadura, de un
+agujero a otro (los que cruzan por debajo de la ideaspark están permitidos). Los hilos se sueldan a la isleta de la
+patilla, y las patillas no se doblan hacia otros agujeros. Cada lista une solo piezas que ya están puestas en esa fase
+o en las anteriores.
 """)
-    by = {}
-    for a, b, name in wires:
-        by.setdefault(name, []).append((a, b))
-    for name in all_nets:
-        ws = by.get(name)
-        if not ws:
-            continue
-        out.append(f"**{name}**")
-        out.append("")
-        for a, b in ws:
-            adjacent = abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1
-            out.append(f"- {'puente' if adjacent else 'hilo'} {hole_name(a)} – {hole_name(b)}")
-        out.append("")
+    order = ["GND", "+5V", "+3V3"] + [n for n in all_nets if n not in ("GND", "+5V", "+3V3")]
+    for k, (title, refs) in enumerate(PHASES):
+        out.append(f"### Fase {k + 1}: {title}\n")
+        parts = [r for r in refs if r != "J1"]
+        out.append("**Piezas** (agujeros, en la tabla de arriba): " + ", ".join(
+            f"{r} ({VALUES[r]})" for r in sorted(parts, key=natural)) + ".\n")
+        if k == 0:
+            out.append("La ideaspark (J1) ya está soldada.\n")
+        n_br = n_w = 0
+        for name in order:
+            ws = [(a, b) for a, b, n in wires if n == name and WIRE_PHASE[(a, b, n)] == k]
+            if not ws:
+                continue
+            out.append(f"**{name}**\n")
+            for a, b in ws:
+                adjacent = abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1
+                n_br += adjacent
+                n_w += not adjacent
+                out.append(f"- {'puente' if adjacent else 'hilo'} {hole_name(a)} – {hole_name(b)}")
+            out.append("")
+        out.append(f"En esta fase: {n_br} puentes y {n_w} hilos.\n")
+        out.append(phase_tests()[k])
     br = sum(1 for a, b, _ in wires if abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1)
-    out.append(f"Total: {br} puentes y {len(wires) - br} hilos.\n")
-    out.append("""## Orden de montaje
+    out.append(f"En total: {br} puentes y {len(wires) - br} hilos.\n")
+    out.append("""## Lo que está por confirmar
 
-1. Bajas primero: resistencias, diodos, fusibles y condensadores (el electrolítico, con su polaridad), con las
-   resistencias y los diodos tumbados contra la placa.
-2. Los dos IRL510, las bornas y los pines de JP1 y JP2.
-3. Puentes y hilos de la alimentación y la masa.
-4. **Antes de soldar la ideaspark**, con el multímetro: que +5V, +3V3 y GND no estén en corto entre sí, y continuidad
-   de cada red soldada hasta ahora, contra la lista de arriba. Sin la ideaspark se mide más limpio, y un fallo se
-   arregla sin tener que desoldarla.
-5. La ideaspark, con el calce puesto: comprobar antes que el cable USB entra hasta el fondo con ella pinchada. Soldar
-   primero dos pines de esquinas opuestas, mirar que queda paralela y en su sitio, y luego el resto. Quitar el calce
-   y recortar los pines por la cara de soldadura a 1–2 mm (por debajo pasan hilos).
-6. **Antes de poner los chips:** con el USB conectado, +5V y +3V3 en los agujeros de las patillas 14 y 7 de U1 y U2
-   (ver «Cómo se probará» en [`adaptador.md`](adaptador.md)).
-7. Soldar los chips y el resto de hilos, y repasar la continuidad de las redes que faltaban.
-
-## Lo que está por confirmar
-
-- La primera letra de la izquierda (ver arriba) y, con las piezas en la mano, que cada una entra en sus agujeros
+- Con las piezas en la mano, que cada una entra en sus agujeros
   (sobre todo los 330 Ω y 100 kΩ, que se han puesto a 4 agujeros, y los diodos P6KE33A y los 1N5819 de 5).
 - Es un primer reparto: sobran sitio y huecos, así que se puede cambiar. Se vuelve a lanzar el script y se rehace todo.
 """)

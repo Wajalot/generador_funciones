@@ -301,7 +301,8 @@ europeas); los precios, en el carrito. La referencia del fabricante sirve tambi�
 
 ## Cómo se probará, una vez montado
 
-1. Antes de soldar los chips, medir con el SZ02 +5V y +3V3 en los agujeros de sus patillas 14 y 7.
+1. Se monta y se prueba por fases (ver [`montaje.md`](montaje.md)). En la primera, antes de enchufar, que +5V, +3V3
+   y GND no estén en corto; con el USB, medir con el SZ02 +5V y +3V3 en las patillas 14 y 7 de cada chip.
 2. Con chips, sin nada conectado: a 1 kHz, medir con el SZ02 (en AUTO) la tensión media de A·3V3 y A·5V. Con un ciclo
    del 50 %, debe salir la mitad del nivel.
 3. Con el analizador lógico en A·3V3, A·5V y A·OC (con 4,7 kΩ a 5 V): `tools/verify_signal.py` debe dar OK. En A·OC,

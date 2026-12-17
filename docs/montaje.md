@@ -106,60 +106,53 @@ Los agujeros van en el orden de las patillas (1, 2, 3...).
 | U1 | 74AHCT125 | patilla 1 en B'-23, hasta la 14 en E'-23 | muesca hacia arriba (fila alta); patilla 1 en B'-23 |
 | U2 | 74HC14 | patilla 1 en V-23, hasta la 14 en Y-23 | muesca hacia arriba (fila alta); patilla 1 en V-23 |
 
-## Hilos y puentes
+## Montaje por fases
 
-Cada línea une dos agujeros de la misma red. **Puente** es una gota de estaño entre dos agujeros vecinos; **hilo** es
-cable aislado por la cara de soldadura, de un agujero a otro (los que cruzan por debajo de la ideaspark están
-permitidos). Los hilos se sueldan a la isleta de la patilla, y las patillas no se doblan hacia otros agujeros.
+Se monta en cuatro fases, y cada una se prueba antes de pasar a la siguiente. En cada fase:
 
-**+5V**
+1. **Las piezas primero**, y después las líneas: un hilo soldado en el agujero de una patilla lo llena de estaño, y la
+   patilla ya no entra.
+2. **Las líneas, por redes: GND, luego +5V, luego +3V3, y al final las señales.** Al acabar cada red de alimentación,
+   con el polímetro: continuidad entre todos sus puntos, y que no está en corto con las anteriores. Con la ideaspark
+   puesta, entre GND y +5V o +3V3 la lectura sube poco a poco (se cargan sus condensadores): eso no es un corto; un
+   corto da casi 0 Ω y se queda ahí.
+3. **La prueba de la fase**, con el USB conectado.
 
-- puente E'-23 – E'-24
-- puente E'-23 – F'-23
-- hilo S-10 – S-12
-- hilo F'-23 – G'-17
-- hilo S-12 – G'-17
-- hilo D-4 – S-10
+**Puente** es una gota de estaño entre dos agujeros vecinos; **hilo** es cable aislado por la cara de soldadura, de un
+agujero a otro (los que cruzan por debajo de la ideaspark están permitidos). Los hilos se sueldan a la isleta de la
+patilla, y las patillas no se doblan hacia otros agujeros. Cada lista une solo piezas que ya están puestas en esa fase
+o en las anteriores.
 
-**+3V3**
+### Fase 1: Chips y alimentación
 
-- puente Y-23 – Z-23
-- hilo S-4 – S-6
-- hilo O-4 – S-4
-- hilo Z-23 – C'-31
-- hilo S-33 – C'-31
-- hilo S-6 – Y-23
+**Piezas** (agujeros, en la tabla de arriba): C1 (cerámico 100 nF), C2 (electrolítico 10 µF), C3 (cerámico 100 nF), R1 (resistencia 100 kΩ), R2 (resistencia 100 kΩ), U1 (74AHCT125), U2 (74HC14).
+
+La ideaspark (J1) ya está soldada.
 
 **GND**
 
 - puente B'-23 – B'-24
 - puente E'-22 – F'-22
-- hilo P-13 – R-13
-- hilo R-5 – R-7
-- hilo R-11 – R-13
 - hilo Z-18 – B'-17
-- hilo Q-26 – S-24
 - hilo Z-18 – B'-20
-- hilo O-5 – R-5
 - hilo B'-20 – B'-23
 - hilo E'-19 – E'-22
 - hilo B'-20 – E'-19
-- hilo G'-38 – J'-39
-- hilo A'-43 – C'-40
-- hilo R-7 – R-11
-- hilo J'-15 – J'-19
 - hilo V-17 – Z-18
-- hilo C'-40 – G'-38
-- hilo C'-48 – G'-46
-- hilo E'-19 – J'-19
-- hilo A'-35 – C'-40
-- hilo A'-43 – C'-48
-- hilo R-13 – V-17
-- hilo J'-9 – J'-15
-- hilo S-24 – V-17
-- hilo F'-22 – J'-29
-- hilo G'-38 – J'-29
+- hilo P-13 – V-17
+- hilo O-5 – P-13
 - hilo C-5 – O-5
+
+**+5V**
+
+- puente E'-23 – E'-24
+- puente E'-23 – F'-23
+- hilo D-4 – E'-23
+
+**+3V3**
+
+- puente Y-23 – Z-23
+- hilo O-4 – Y-23
 
 **A (GPIO22)**
 
@@ -175,13 +168,55 @@ permitidos). Los hilos se sueldan a la isleta de la patilla, y las patillas no s
 - hilo V-19 – E'-18
 - hilo D-9 – V-19
 
-**CNT (GPIO35)**
-
-- hilo D-14 – A'-24
-
 **A·3V3, entre inversores**
 
 - puente V-21 – V-22
+
+**B·3V3, entre inversores**
+
+- hilo V-18 – Y-18
+
+**Entrada, entre inversores**
+
+- hilo Y-19 – Y-22
+
+En esta fase: 8 puentes y 19 hilos.
+
+**Prueba de la fase 1**
+
+1. Antes de enchufar: que GND, +5V y +3V3 no estén en corto entre sí.
+2. Con el USB: 5 V entre las patillas 14 y 7 de U1 (E'-23 y B'-17), y 3,3 V entre las de U2
+   (Y-23 y V-17). Si un chip recibiera la tensión del otro no se rompería, pero no se sigue hasta
+   corregirlo.
+3. Con la salida a 1 kHz y el 50 %, con el ADALM2000 (1+ en el punto, 1− y la masa a GND): en la patilla 4 de U2
+   (V-20), una cuadrada de 0 a 3,3 V; en las patillas 3 y 6 de U1 (B'-21 y B'-18), de 0 a
+   5 V. El canal B (GPIO27) todavía no lo usa el programa: sus salidas (patilla 8 de U2, 8 y 11 de U1) se quedan
+   quietas.
+
+Hasta la fase 3, la patilla 11 de U2 (la entrada) queda al aire: en pruebas cortas no pasa nada.
+
+### Fase 2: Salidas de 3,3 y 5 V
+
+**Piezas** (agujeros, en la tabla de arriba): D1 (diodo 1N5819), D2 (diodo 1N5819), D3 (diodo 1N5819), D4 (diodo 1N5819), D5 (diodo 1N5819), D6 (diodo 1N5819), D7 (diodo 1N5819), D8 (diodo 1N5819), J2 (borna de 3 vías), J3 (borna de 3 vías), R3 (resistencia 330 Ω), R4 (resistencia 330 Ω), R5 (resistencia 330 Ω), R6 (resistencia 330 Ω).
+
+**GND**
+
+- hilo P-13 – R-13
+- hilo R-5 – R-7
+- hilo R-11 – R-13
+- hilo O-5 – R-5
+- hilo J'-9 – J'-15
+- hilo E'-19 – J'-15
+
+**+5V**
+
+- hilo S-10 – S-12
+- hilo D-4 – S-10
+
+**+3V3**
+
+- hilo S-4 – S-6
+- hilo O-4 – S-4
 
 **A·3V3, nodo de los diodos**
 
@@ -192,10 +227,6 @@ permitidos). Los hilos se sueldan a la isleta de la patilla, y las patillas no s
 **A·3V3, borna**
 
 - hilo B'-5 – J'-5
-
-**B·3V3, entre inversores**
-
-- hilo V-18 – Y-18
 
 **B·3V3, nodo de los diodos**
 
@@ -226,6 +257,90 @@ permitidos). Los hilos se sueldan a la isleta de la patilla, y las patillas no s
 **B·5V, borna**
 
 - hilo B'-13 – J'-13
+
+En esta fase: 8 puentes y 18 hilos.
+
+**Prueba de la fase 2**
+
+1. Antes de enchufar: que GND, +5V y +3V3 siguen sin corto entre sí.
+2. Con la salida a 1 kHz, con el ADALM2000 contra la patilla 3 de cada borna (GND): en la 1 de J2 (J'-5,
+   A·3V3), una cuadrada de 0 a 3,3 V; en la 1 de J3 (J'-11, A·5V), de 0 a 5 V. Las patillas 2 (el canal B),
+   quietas en 0 V.
+
+### Fase 3: Entrada y 5 V del sensor
+
+**Piezas** (agujeros, en la tabla de arriba): C4 (cerámico 100 nF), D11 (diodo 1N4148), D12 (diodo 1N4148), F3 (fusible rearmable MF-R010), J5 (borna de 2 vías), J6 (borna de 2 vías), JP1 (2 pines + jumper), JP2 (2 pines + jumper), R11 (resistencia 10 kΩ), R12 (resistencia 10 kΩ), R13 (resistencia 330 Ω).
+
+**GND**
+
+- hilo Q-26 – S-24
+- hilo J'-15 – J'-19
+- hilo S-24 – V-17
+- hilo F'-22 – J'-29
+
+**+5V**
+
+- hilo F'-23 – G'-17
+
+**+3V3**
+
+- hilo Z-23 – C'-31
+- hilo S-33 – C'-31
+
+**CNT (GPIO35)**
+
+- hilo D-14 – A'-24
+
+**IN, borna**
+
+- puente X-29 – X-30
+- hilo X-29 – J'-27
+
+**IN, nodo de los diodos**
+
+- puente R-29 – S-29
+- puente S-28 – S-29
+- puente S-29 – T-29
+- hilo S-28 – Y-20
+
+**Entrada, hacia GPIO35**
+
+- hilo Y-21 – A'-20
+
+**FILTRO**
+
+- puente Q-28 – Q-29
+
+**PULL-UP**
+
+- puente X-31 – Y-31
+
+**5 V para el sensor**
+
+- puente I'-17 – J'-17
+
+En esta fase: 7 puentes y 11 hilos.
+
+**Prueba de la fase 3**
+
+1. Sin jumpers en JP1 ni JP2.
+2. 5 V entre las patillas 1 y 2 de J6 (J'-17 y J'-19).
+3. Un cable de la patilla 1 de J2 (A·3V3) a la 1 de J5 (J'-27, IN). Con la salida a 1 kHz, la entrada de
+   iBGenP mide 1000 Hz. Después, `tools/verify_counter.py` y `tools/verify_bursts.py --lazo` deben dar OK.
+
+### Fase 4: Colector abierto
+
+**Piezas** (agujeros, en la tabla de arriba): D9 (TVS P6KE33A), D10 (TVS P6KE33A), F1 (fusible rearmable MF-R010), F2 (fusible rearmable MF-R010), J4 (borna de 3 vías), Q1 (IRL510), Q2 (IRL510), R7 (resistencia 330 Ω), R8 (resistencia 100 kΩ), R9 (resistencia 330 Ω), R10 (resistencia 100 kΩ).
+
+**GND**
+
+- hilo G'-38 – J'-39
+- hilo A'-43 – C'-40
+- hilo C'-40 – G'-38
+- hilo C'-48 – G'-46
+- hilo A'-35 – C'-40
+- hilo A'-43 – C'-48
+- hilo G'-38 – J'-29
 
 **A·OC, salida de U1**
 
@@ -263,58 +378,22 @@ permitidos). Los hilos se sueldan a la isleta de la patilla, y las patillas no s
 
 - hilo D'-47 – J'-37
 
-**IN, borna**
+En esta fase: 8 puentes y 11 hilos.
 
-- puente X-29 – X-30
-- hilo X-29 – J'-27
+**Prueba de la fase 4**
 
-**IN, nodo de los diodos**
+1. Una resistencia de 4,7 kΩ de la patilla 1 de J4 (J'-35, A·OC) a la 1 de J6 (5 V).
+2. Con la salida a 1 kHz y el 30 %, con el ADALM2000 en la patilla 1 de J4: una cuadrada de 0 a 5 V con el ciclo
+   invertido (un 70 %).
+3. Lazo: sin la resistencia, un cable de la patilla 1 de J4 a la 1 de J5 y el jumper PULL-UP (JP1) puesto: la
+   entrada mide 1000 Hz.
 
-- puente R-29 – S-29
-- puente S-28 – S-29
-- puente S-29 – T-29
-- hilo S-28 – Y-20
+Con las cuatro fases hechas, las pruebas de cortocircuito de «Cómo se probará» en [`adaptador.md`](adaptador.md).
 
-**Entrada, entre inversores**
-
-- hilo Y-19 – Y-22
-
-**Entrada, hacia GPIO35**
-
-- hilo Y-21 – A'-20
-
-**FILTRO**
-
-- puente Q-28 – Q-29
-
-**PULL-UP**
-
-- puente X-31 – Y-31
-
-**5 V para el sensor**
-
-- puente I'-17 – J'-17
-
-Total: 31 puentes y 59 hilos.
-
-## Orden de montaje
-
-1. Bajas primero: resistencias, diodos, fusibles y condensadores (el electrolítico, con su polaridad), con las
-   resistencias y los diodos tumbados contra la placa.
-2. Los dos IRL510, las bornas y los pines de JP1 y JP2.
-3. Puentes y hilos de la alimentación y la masa.
-4. **Antes de soldar la ideaspark**, con el multímetro: que +5V, +3V3 y GND no estén en corto entre sí, y continuidad
-   de cada red soldada hasta ahora, contra la lista de arriba. Sin la ideaspark se mide más limpio, y un fallo se
-   arregla sin tener que desoldarla.
-5. La ideaspark, con el calce puesto: comprobar antes que el cable USB entra hasta el fondo con ella pinchada. Soldar
-   primero dos pines de esquinas opuestas, mirar que queda paralela y en su sitio, y luego el resto. Quitar el calce
-   y recortar los pines por la cara de soldadura a 1–2 mm (por debajo pasan hilos).
-6. **Antes de poner los chips:** con el USB conectado, +5V y +3V3 en los agujeros de las patillas 14 y 7 de U1 y U2
-   (ver «Cómo se probará» en [`adaptador.md`](adaptador.md)).
-7. Soldar los chips y el resto de hilos, y repasar la continuidad de las redes que faltaban.
+En total: 31 puentes y 59 hilos.
 
 ## Lo que está por confirmar
 
-- La primera letra de la izquierda (ver arriba) y, con las piezas en la mano, que cada una entra en sus agujeros
+- Con las piezas en la mano, que cada una entra en sus agujeros
   (sobre todo los 330 Ω y 100 kΩ, que se han puesto a 4 agujeros, y los diodos P6KE33A y los 1N5819 de 5).
 - Es un primer reparto: sobran sitio y huecos, así que se puede cambiar. Se vuelve a lanzar el script y se rehace todo.
