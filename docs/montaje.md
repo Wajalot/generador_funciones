@@ -48,9 +48,12 @@ script y vuelve a lanzarlo.
   allá de la última fila de pines. Con la primera fila en la 3, el USB queda al borde de la perforada.
 - **La antena** está en el extremo de arriba. Se deja libre el recuadro rojo del plano (columnas A–P, filas 18–24): ni
   piezas ni hilos.
-- **Soldada directamente, sin zócalo** (decisión de Joseba, 17/12/2026). Pinchada en la perforada sin soldar, apoya
-  plana: los componentes de su cara de atrás no tocan. Queda fija: para cambiarla habría que desoldar sus 30 pines.
-  Se sigue actualizando por USB o por WiFi sin sacarla.
+- **Soldada directamente, sin zócalo** (decisión de Joseba, 17/12/2026). Pinchada en la perforada sin soldar, cojea
+  un poco: el conector JST de su cara de atrás es algo más alto que el plástico de los pines. Se suelda con un calce
+  provisional bajo el plástico de los pines del extremo de la antena, que se quita al acabar; si se quiere, después se
+  refuerza con silicona termofusible en el borde, lejos de los pines (el calor de soldar la ablanda y, si se cuela en
+  un agujero, la soldadura sale mala) y nunca debajo de la antena. Queda fija: para cambiarla habría que desoldar sus
+  30 pines. Se sigue actualizando por USB o por WiFi sin sacarla.
 
 ## Piezas y agujeros
 
@@ -302,8 +305,9 @@ Total: 31 puentes y 59 hilos.
 4. **Antes de soldar la ideaspark**, con el multímetro: que +5V, +3V3 y GND no estén en corto entre sí, y continuidad
    de cada red soldada hasta ahora, contra la lista de arriba. Sin la ideaspark se mide más limpio, y un fallo se
    arregla sin tener que desoldarla.
-5. La ideaspark: comprobar antes que el cable USB entra hasta el fondo con ella pinchada. Soldar primero dos pines de
-   esquinas opuestas, mirar que sigue plana y en su sitio, y luego el resto.
+5. La ideaspark, con el calce puesto: comprobar antes que el cable USB entra hasta el fondo con ella pinchada. Soldar
+   primero dos pines de esquinas opuestas, mirar que queda paralela y en su sitio, y luego el resto. Quitar el calce
+   y recortar los pines por la cara de soldadura a 1–2 mm (por debajo pasan hilos).
 6. **Antes de poner los chips:** con el USB conectado, +5V y +3V3 en los agujeros de las patillas 14 y 7 de U1 y U2
    (ver «Cómo se probará» en [`adaptador.md`](adaptador.md)).
 7. Soldar los chips y el resto de hilos, y repasar la continuidad de las redes que faltaban.
