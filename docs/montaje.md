@@ -48,11 +48,9 @@ script y vuelve a lanzarlo.
   allá de la última fila de pines. Con la primera fila en la 3, el USB queda al borde de la perforada.
 - **La antena** está en el extremo de arriba. Se deja libre el recuadro rojo del plano (columnas A–P, filas 18–24): ni
   piezas ni hilos.
-- **Sobre dos tiras hembra de 15 pines, no soldada.** En la cara de atrás de la ideaspark hay un conector JST blanco
-  (calculo que de unos 6 mm de alto, junto al USB) y el módulo ESP-WROOM-32 (unos 3 mm), más altos que el plástico de
-  sus pines (2,5 mm, también a ojo): soldada directamente, lo más probable es que no apoyara plana. Con las hembras
-  queda levantada del orden de 10 mm, y se puede sacar para reflashearla o cambiarla. Alturas por medir con la placa
-  en la mano.
+- **Soldada directamente, sin zócalo** (decisión de Joseba, 17/12/2026). Pinchada en la perforada sin soldar, apoya
+  plana: los componentes de su cara de atrás no tocan. Queda fija: para cambiarla habría que desoldar sus 30 pines.
+  Se sigue actualizando por USB o por WiFi sin sacarla.
 
 ## Piezas y agujeros
 
@@ -297,14 +295,18 @@ Total: 31 puentes y 59 hilos.
 
 ## Orden de montaje
 
-1. Las dos tiras hembra de la ideaspark: soldarlas con la placa pinchada, para que queden a la distancia justa.
-2. Bajas primero: resistencias, diodos, fusibles y condensadores (el electrolítico, con su polaridad), con las
+1. Bajas primero: resistencias, diodos, fusibles y condensadores (el electrolítico, con su polaridad), con las
    resistencias y los diodos tumbados contra la placa.
-3. Los dos IRL510 y las bornas.
-4. Puentes y hilos de la alimentación y la masa. **Medir antes de poner los chips:** +5V y +3V3 en los agujeros de las
-   patillas 14 y 7 de U1 y U2 (ver «Cómo se probará» en [`adaptador.md`](adaptador.md)).
-5. Soldar los chips y el resto de hilos.
-6. Continuidad de cada red con el multímetro, contra la lista de arriba, antes de pinchar la ideaspark.
+2. Los dos IRL510, las bornas y los pines de JP1 y JP2.
+3. Puentes y hilos de la alimentación y la masa.
+4. **Antes de soldar la ideaspark**, con el multímetro: que +5V, +3V3 y GND no estén en corto entre sí, y continuidad
+   de cada red soldada hasta ahora, contra la lista de arriba. Sin la ideaspark se mide más limpio, y un fallo se
+   arregla sin tener que desoldarla.
+5. La ideaspark: comprobar antes que el cable USB entra hasta el fondo con ella pinchada. Soldar primero dos pines de
+   esquinas opuestas, mirar que sigue plana y en su sitio, y luego el resto.
+6. **Antes de poner los chips:** con el USB conectado, +5V y +3V3 en los agujeros de las patillas 14 y 7 de U1 y U2
+   (ver «Cómo se probará» en [`adaptador.md`](adaptador.md)).
+7. Soldar los chips y el resto de hilos, y repasar la continuidad de las redes que faltaban.
 
 ## Lo que está por confirmar
 
