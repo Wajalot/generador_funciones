@@ -32,8 +32,9 @@ def hole_name(h):
     return f"{col_name(h[0])}-{h[1]}"
 
 
-# --- La ideaspark, con sus patillas en las columnas 3 y 14 y la fila 3 en el extremo del USB ---
-ESP_LEFT, ESP_RIGHT, ESP_Y0 = 3, 14, 3
+# --- La ideaspark, con sus patillas en las columnas 4 y 15 (D y O) y la fila 4 en el extremo del USB ---
+# Es donde quedó soldada el 18/12/2026 (el primer plano la ponía en C y N, desde la fila 3).
+ESP_LEFT, ESP_RIGHT, ESP_Y0 = 4, 15, 4
 ESP = {  # J1 del esquema: patilla -> agujero
     "J1.1": (ESP_LEFT, ESP_Y0),          # VIN
     "J1.2": (ESP_RIGHT, ESP_Y0),         # 3V3
@@ -43,7 +44,7 @@ ESP = {  # J1 del esquema: patilla -> agujero
     "J1.6": (ESP_LEFT, ESP_Y0 + 10),     # GPIO35
 }
 ESP_BODY = {(x, y) for x in range(ESP_LEFT, ESP_RIGHT + 1) for y in range(ESP_Y0, ESP_Y0 + 15)}
-KEEP_OUT = {(x, y) for x in range(1, 17) for y in range(ESP_Y0 + 15, ESP_Y0 + 22)}   # antena
+KEEP_OUT = {(x, y) for x in range(1, ESP_RIGHT + 3) for y in range(ESP_Y0 + 15, ESP_Y0 + 22)}   # antena
 
 
 def hole_row(a, b):
@@ -102,8 +103,8 @@ terminal("J5", 36, 27, 2)
 
 
 # --- Resto de piezas ---
-axial("R1", (15, 16), (15, 12))      # 100 k: GPIO22 a masa
-axial("R2", (2, 8), (2, 4))          # 100 k: GPIO27 a masa
+axial("R1", (ESP_RIGHT + 1, ESP_Y0 + 13), (ESP_RIGHT + 1, ESP_Y0 + 9))   # 100 k: GPIO22 a masa, pegada a su pin
+axial("R2", (ESP_LEFT - 1, ESP_Y0 + 5), (ESP_LEFT - 1, ESP_Y0 + 1))     # 100 k: GPIO27 a masa, pegada a su pin
 axial("R13", (27, 20), (27, 24))     # 330: salida del contador hacia GPIO35
 axial("C3", (26, 23), (26, 18))      # 100 nF junto a U2
 axial("C1", (31, 24), (28, 24))      # 100 nF junto a U1
@@ -271,7 +272,7 @@ def draw(all_nets, wires, path, mirror=False):
             d.text((4, P((1, y))[1] - 6), str(y), fill=(255, 255, 255), font=f)
     # antena y la ideaspark
     x0, y0 = P((KEEP_OUT and 1, ESP_Y0 + 21))
-    x1, y1 = P((16, ESP_Y0 + 15))
+    x1, y1 = P((ESP_RIGHT + 2, ESP_Y0 + 15))
     d.rectangle((min(x0, x1) - S / 2, min(y0, y1) - S / 2, max(x0, x1) + S / 2, max(y0, y1) + S / 2),
                 outline=(255, 120, 120), width=2)
     d.text((x0, y0 + 2), "antena: nada aquí", fill=(255, 160, 160), font=f)
@@ -355,9 +356,9 @@ def natural(ref):
 
 def informe(all_nets, wires):
     out = []
-    out.append("""# Montaje del adaptador en la placa perforada
+    out.append(f"""# Montaje del adaptador en la placa perforada
 
-**Estado: borrador del 12/12/2026, sin montar.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
+**Estado: en montaje desde el 18/12/2026; la ideaspark ya está soldada.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
 que además comprueba que las uniones son exactamente las del esquema
 ([`docs/adaptador.md`](adaptador.md)) y que ninguna pieza pisa a otra. No lo edites a mano: cambia la colocación en el
 script y vuelve a lanzarlo.
@@ -370,17 +371,18 @@ script y vuelve a lanzarlo.
   **55 filas** (números, que suben hacia arriba). Cada agujero se escribe «letra-número» (por ejemplo, **C-3**), para no confundirlo con una pieza como el C3.
 - Las letras recorren la A–Z y **vuelven a empezar en la A**. Las de la segunda vuelta llevan aquí una tilde (**A'–K'**)
   para no confundirlas, pero en la placa no la llevan: son las 11 últimas columnas, las de la derecha.
-- **Por confirmar:** que la primera letra de la izquierda es la A (en las fotos solo se ve el lado derecho).
+- La primera letra de la izquierda es la A (comprobado en las fotos de la placa el 18/12/2026).
 - El plano está visto **desde la cara de las piezas**, con el USB abajo. Los hilos van por la cara de soldadura: están
   dibujados igual, y [la vista desde atrás](../hardware/montaje/montaje_soldadura.png) los enseña como los verás al
   soldar (las letras van al revés).
 
 ## La ideaspark
 
-- Se monta con el **USB abajo** y en las columnas **C** y **N**, desde la fila 3 hasta la 17 (15 pines por lado).
+- Se monta con el **USB abajo** y en las columnas **{col_name(ESP_LEFT)}** y **{col_name(ESP_RIGHT)}**, desde la fila {ESP_Y0} hasta la
+  {ESP_Y0 + 14} (15 pines por lado), donde quedó soldada el 18/12/2026.
   Orden de los pines, leído en las fotos de la cara de atrás el 12/12/2026 (es el de una DEVKIT V1):
 
-| Fila | Columna C | Columna N |
+| Fila | Columna {col_name(ESP_LEFT)} | Columna {col_name(ESP_RIGHT)} |
 |---|---|---|""")
     left = ["VIN", "GND", "D13", "D12", "D14", "D27", "D26", "D33", "D25", "D32", "D35", "D34", "VN", "VP", "EN"]
     right = ["3V3", "GND", "D15", "D2", "D4", "RX2", "TX2", "D5", "D18", "D19", "D21", "RX0", "TX0", "D22", "D23"]
@@ -394,8 +396,8 @@ script y vuelve a lanzarlo.
   ({hole_name(ESP['J1.4'])}), GPIO27 ({hole_name(ESP['J1.5'])}) y GPIO35 ({hole_name(ESP['J1.6'])}). Las otras
   quedan sin cable. (El orden de D25 y D33 no importa: no se usan.)
 - **Medidas, de las fotos:** la placa sobresale unos 11 mm por el lado del USB y unos 12 mm por el de la antena, más
-  allá de la última fila de pines. Con la primera fila en la 3, el USB queda al borde de la perforada.
-- **La antena** está en el extremo de arriba. Se deja libre el recuadro rojo del plano (columnas A–P, filas 18–24): ni
+  allá de la última fila de pines. Con la primera fila en la {ESP_Y0}, el USB queda a unos 4 mm del borde de la perforada.
+- **La antena** está en el extremo de arriba. Se deja libre el recuadro rojo del plano (columnas A–{col_name(ESP_RIGHT + 2)}, filas {ESP_Y0 + 15}–{ESP_Y0 + 21}): ni
   piezas ni hilos.
 - **Soldada directamente, sin zócalo** (decisión de Joseba, 17/12/2026). Pinchada en la perforada sin soldar, cojea
   un poco: el conector JST de su cara de atrás es algo más alto que el plástico de los pines. Se suelda con un calce

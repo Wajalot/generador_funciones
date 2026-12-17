@@ -1,6 +1,6 @@
 # Montaje del adaptador en la placa perforada
 
-**Estado: borrador del 12/12/2026, sin montar.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
+**Estado: en montaje desde el 18/12/2026; la ideaspark ya está soldada.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
 que además comprueba que las uniones son exactamente las del esquema
 ([`docs/adaptador.md`](adaptador.md)) y que ninguna pieza pisa a otra. No lo edites a mano: cambia la colocación en el
 script y vuelve a lanzarlo.
@@ -13,40 +13,41 @@ script y vuelve a lanzarlo.
   **55 filas** (números, que suben hacia arriba). Cada agujero se escribe «letra-número» (por ejemplo, **C-3**), para no confundirlo con una pieza como el C3.
 - Las letras recorren la A–Z y **vuelven a empezar en la A**. Las de la segunda vuelta llevan aquí una tilde (**A'–K'**)
   para no confundirlas, pero en la placa no la llevan: son las 11 últimas columnas, las de la derecha.
-- **Por confirmar:** que la primera letra de la izquierda es la A (en las fotos solo se ve el lado derecho).
+- La primera letra de la izquierda es la A (comprobado en las fotos de la placa el 18/12/2026).
 - El plano está visto **desde la cara de las piezas**, con el USB abajo. Los hilos van por la cara de soldadura: están
   dibujados igual, y [la vista desde atrás](../hardware/montaje/montaje_soldadura.png) los enseña como los verás al
   soldar (las letras van al revés).
 
 ## La ideaspark
 
-- Se monta con el **USB abajo** y en las columnas **C** y **N**, desde la fila 3 hasta la 17 (15 pines por lado).
+- Se monta con el **USB abajo** y en las columnas **D** y **O**, desde la fila 4 hasta la
+  18 (15 pines por lado), donde quedó soldada el 18/12/2026.
   Orden de los pines, leído en las fotos de la cara de atrás el 12/12/2026 (es el de una DEVKIT V1):
 
-| Fila | Columna C | Columna N |
+| Fila | Columna D | Columna O |
 |---|---|---|
-| 3 | **VIN** | **3V3** |
-| 4 | GND | **GND** |
-| 5 | D13 | D15 |
-| 6 | D12 | D2 |
-| 7 | D14 | D4 |
-| 8 | **D27** | RX2 |
-| 9 | D26 | TX2 |
-| 10 | D33 | D5 |
-| 11 | D25 | D18 |
-| 12 | D32 | D19 |
-| 13 | **D35** | D21 |
-| 14 | D34 | RX0 |
-| 15 | VN | TX0 |
-| 16 | VP | **D22** |
-| 17 | EN | D23 |
+| 4 | **VIN** | **3V3** |
+| 5 | GND | **GND** |
+| 6 | D13 | D15 |
+| 7 | D12 | D2 |
+| 8 | D14 | D4 |
+| 9 | **D27** | RX2 |
+| 10 | D26 | TX2 |
+| 11 | D33 | D5 |
+| 12 | D25 | D18 |
+| 13 | D32 | D19 |
+| 14 | **D35** | D21 |
+| 15 | D34 | RX0 |
+| 16 | VN | TX0 |
+| 17 | VP | **D22** |
+| 18 | EN | D23 |
 
-  Se usan seis: VIN (C-3), 3V3 (N-3), GND (N-4), GPIO22
-  (N-16), GPIO27 (C-8) y GPIO35 (C-13). Las otras
+  Se usan seis: VIN (D-4), 3V3 (O-4), GND (O-5), GPIO22
+  (O-17), GPIO27 (D-9) y GPIO35 (D-14). Las otras
   quedan sin cable. (El orden de D25 y D33 no importa: no se usan.)
 - **Medidas, de las fotos:** la placa sobresale unos 11 mm por el lado del USB y unos 12 mm por el de la antena, más
-  allá de la última fila de pines. Con la primera fila en la 3, el USB queda al borde de la perforada.
-- **La antena** está en el extremo de arriba. Se deja libre el recuadro rojo del plano (columnas A–P, filas 18–24): ni
+  allá de la última fila de pines. Con la primera fila en la 4, el USB queda a unos 4 mm del borde de la perforada.
+- **La antena** está en el extremo de arriba. Se deja libre el recuadro rojo del plano (columnas A–Q, filas 19–25): ni
   piezas ni hilos.
 - **Soldada directamente, sin zócalo** (decisión de Joseba, 17/12/2026). Pinchada en la perforada sin soldar, cojea
   un poco: el conector JST de su cara de atrás es algo más alto que el plástico de los pines. Se suelda con un calce
@@ -89,8 +90,8 @@ Los agujeros van en el orden de las patillas (1, 2, 3...).
 | JP2 | 2 pines + jumper | R-29 Q-29 | pon el jumper para activarlo |
 | Q1 | IRL510 | A'-40 B'-40 C'-40 | patillas G, D, S de izquierda a derecha con las letras mirando hacia la fila 1; la aleta, hacia arriba |
 | Q2 | IRL510 | A'-48 B'-48 C'-48 | patillas G, D, S de izquierda a derecha con las letras mirando hacia la fila 1; la aleta, hacia arriba |
-| R1 | resistencia 100 kΩ | O-16 O-12 |  |
-| R2 | resistencia 100 kΩ | B-8 B-4 |  |
+| R1 | resistencia 100 kΩ | P-17 P-13 |  |
+| R2 | resistencia 100 kΩ | C-9 C-5 |  |
 | R3 | resistencia 330 Ω | X-5 B'-5 |  |
 | R4 | resistencia 330 Ω | X-7 B'-7 |  |
 | R5 | resistencia 330 Ω | X-11 B'-11 |  |
@@ -118,13 +119,13 @@ permitidos). Los hilos se sueldan a la isleta de la patilla, y las patillas no s
 - hilo S-10 – S-12
 - hilo F'-23 – G'-17
 - hilo S-12 – G'-17
-- hilo C-3 – S-10
+- hilo D-4 – S-10
 
 **+3V3**
 
 - puente Y-23 – Z-23
 - hilo S-4 – S-6
-- hilo N-3 – S-4
+- hilo O-4 – S-4
 - hilo Z-23 – C'-31
 - hilo S-33 – C'-31
 - hilo S-6 – Y-23
@@ -133,20 +134,20 @@ permitidos). Los hilos se sueldan a la isleta de la patilla, y las patillas no s
 
 - puente B'-23 – B'-24
 - puente E'-22 – F'-22
+- hilo P-13 – R-13
 - hilo R-5 – R-7
 - hilo R-11 – R-13
 - hilo Z-18 – B'-17
 - hilo Q-26 – S-24
 - hilo Z-18 – B'-20
+- hilo O-5 – R-5
 - hilo B'-20 – B'-23
 - hilo E'-19 – E'-22
-- hilo O-12 – R-11
 - hilo B'-20 – E'-19
 - hilo G'-38 – J'-39
 - hilo A'-43 – C'-40
 - hilo R-7 – R-11
 - hilo J'-15 – J'-19
-- hilo N-4 – R-5
 - hilo V-17 – Z-18
 - hilo C'-40 – G'-38
 - hilo C'-48 – G'-46
@@ -158,25 +159,25 @@ permitidos). Los hilos se sueldan a la isleta de la patilla, y las patillas no s
 - hilo S-24 – V-17
 - hilo F'-22 – J'-29
 - hilo G'-38 – J'-29
-- hilo B-4 – N-4
+- hilo C-5 – O-5
 
 **A (GPIO22)**
 
-- puente N-16 – O-16
+- puente O-17 – P-17
 - hilo B'-19 – B'-22
 - hilo V-23 – B'-22
-- hilo O-16 – V-23
+- hilo P-17 – V-23
 
 **B (GPIO27)**
 
-- puente B-8 – C-8
+- puente C-9 – D-9
 - hilo E'-18 – E'-21
 - hilo V-19 – E'-18
-- hilo C-8 – V-19
+- hilo D-9 – V-19
 
 **CNT (GPIO35)**
 
-- hilo C-13 – A'-24
+- hilo D-14 – A'-24
 
 **A·3V3, entre inversores**
 
