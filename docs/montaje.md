@@ -125,6 +125,8 @@ o en las anteriores.
 
 ### Fase 1: Chips y alimentación
 
+Dibujo: [desde la cara de las piezas](../hardware/montaje/fase1.png) y [desde la de soldadura](../hardware/montaje/fase1_soldadura.png).
+
 **Piezas** (agujeros, en la tabla de arriba): C1 (cerámico 100 nF), C2 (electrolítico 10 µF), C3 (cerámico 100 nF), R1 (resistencia 100 kΩ), R2 (resistencia 100 kΩ), U1 (74AHCT125), U2 (74HC14).
 
 La ideaspark (J1) ya está soldada.
@@ -196,6 +198,8 @@ En esta fase: 8 puentes y 19 hilos.
 Hasta la fase 3, la patilla 11 de U2 (la entrada) queda al aire: en pruebas cortas no pasa nada.
 
 ### Fase 2: Salidas de 3,3 y 5 V
+
+Dibujo: [desde la cara de las piezas](../hardware/montaje/fase2.png) y [desde la de soldadura](../hardware/montaje/fase2_soldadura.png).
 
 **Piezas** (agujeros, en la tabla de arriba): D1 (diodo 1N5819), D2 (diodo 1N5819), D3 (diodo 1N5819), D4 (diodo 1N5819), D5 (diodo 1N5819), D6 (diodo 1N5819), D7 (diodo 1N5819), D8 (diodo 1N5819), J2 (borna de 3 vías), J3 (borna de 3 vías), R3 (resistencia 330 Ω), R4 (resistencia 330 Ω), R5 (resistencia 330 Ω), R6 (resistencia 330 Ω).
 
@@ -269,6 +273,8 @@ En esta fase: 8 puentes y 18 hilos.
 
 ### Fase 3: Entrada y 5 V del sensor
 
+Dibujo: [desde la cara de las piezas](../hardware/montaje/fase3.png) y [desde la de soldadura](../hardware/montaje/fase3_soldadura.png).
+
 **Piezas** (agujeros, en la tabla de arriba): C4 (cerámico 100 nF), D11 (diodo 1N4148), D12 (diodo 1N4148), F3 (fusible rearmable MF-R010), J5 (borna de 2 vías), J6 (borna de 2 vías), JP1 (2 pines + jumper), JP2 (2 pines + jumper), R11 (resistencia 10 kΩ), R12 (resistencia 10 kΩ), R13 (resistencia 330 Ω).
 
 **GND**
@@ -329,6 +335,8 @@ En esta fase: 7 puentes y 11 hilos.
    iBGenP mide 1000 Hz. Después, `tools/verify_counter.py` y `tools/verify_bursts.py --lazo` deben dar OK.
 
 ### Fase 4: Colector abierto
+
+Dibujo: [desde la cara de las piezas](../hardware/montaje/fase4.png) y [desde la de soldadura](../hardware/montaje/fase4_soldadura.png).
 
 **Piezas** (agujeros, en la tabla de arriba): D9 (TVS P6KE33A), D10 (TVS P6KE33A), F1 (fusible rearmable MF-R010), F2 (fusible rearmable MF-R010), J4 (borna de 3 vías), Q1 (IRL510), Q2 (IRL510), R7 (resistencia 330 Ω), R8 (resistencia 100 kΩ), R9 (resistencia 330 Ω), R10 (resistencia 100 kΩ).
 

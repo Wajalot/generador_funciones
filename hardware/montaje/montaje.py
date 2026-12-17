@@ -317,7 +317,9 @@ Con las cuatro fases hechas, las pruebas de cortocircuito de «Cómo se probará
     ]
 
 
-def draw(all_nets, wires, path, mirror=False):
+def draw(all_nets, wires, path, mirror=False, phase=None):
+    """Dibuja la placa. Con phase (0, 1...), solo las piezas y los hilos hasta esa fase: los de fases anteriores, en
+    gris, y los de la fase, en color."""
     from PIL import Image, ImageDraw, ImageFont
     S, L, T = 24, 44, 30
     ymax = 56
@@ -341,8 +343,19 @@ def draw(all_nets, wires, path, mirror=False):
             d.ellipse((cx - 2.5, cy - 2.5, cx + 2.5, cy + 2.5), fill=(20, 40, 30))
     for x in range(1, COLS + 1):
         d.text((P((x, 0))[0] - 6, T + ymax * S - 4), col_name(x), fill=(255, 255, 255), font=f)
+    title = []
+    if phase is not None:
+        title.append(f"FASE {phase + 1}: {PHASES[phase][0].upper()} (en gris, lo de fases anteriores)")
     if mirror:
-        d.text((L, 6), "VISTA DESDE LA CARA DE SOLDADURA (las letras van al revés)", fill=(255, 255, 255), font=fb)
+        title.append("VISTA DESDE LA CARA DE SOLDADURA (las letras van al revés)")
+    if title:
+        d.text((L, 6), " · ".join(title), fill=(255, 255, 255), font=fb)
+
+    def shown(ref):
+        return phase is None or ref == "J1" or PHASE_OF[ref] <= phase
+
+    def old(ref):
+        return phase is not None and ref != "J1" and PHASE_OF[ref] < phase
     for y in range(1, ROWS + 1):
         if y % 5 == 0 or y == 1:
             d.text((4, P((1, y))[1] - 6), str(y), fill=(255, 255, 255), font=f)
@@ -360,21 +373,33 @@ def draw(all_nets, wires, path, mirror=False):
     col = {"gnd": (0, 0, 0), "p5": (220, 30, 30), "p3": (255, 150, 0), "sig": (40, 90, 255)}
     # cuerpos
     for ref, (pins, body) in PARTS.items():
+        if not shown(ref):
+            continue
         for h in (set() if mirror else body):
             cx, cy = P(h)
-            d.rectangle((cx - 9, cy - 9, cx + 9, cy + 9), fill=(235, 235, 235))
+            d.rectangle((cx - 9, cy - 9, cx + 9, cy + 9), fill=(150, 160, 155) if old(ref) else (235, 235, 235))
         hs = list(pins.values())
         xm = sum(h[0] for h in hs) / len(hs)
         ym = sum(h[1] for h in hs) / len(hs)
         cx, cy = P((xm, ym))
         d.text((cx - 8, cy - 6), ref, fill=(0, 0, 0), font=fb)
     for a, b, name in wires:
-        d.line((*P(a), *P(b)), fill=col[kind(name)], width=3)
+        k = WIRE_PHASE.get((a, b, name), 0)
+        if phase is None or k == phase:
+            d.line((*P(a), *P(b)), fill=col[kind(name)], width=3)
+        elif k < phase:
+            d.line((*P(a), *P(b)), fill=(120, 130, 125), width=2)
     for name, pins in all_nets.items():
-        for h in pins.values():
+        for pin, h in pins.items():
+            ref = pin.split(".")[0]
+            if not shown(ref):
+                continue
             cx, cy = P(h)
-            d.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), outline=col[kind(name)], width=3, fill=(250, 250, 160))
+            d.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), outline=(120, 130, 125) if old(ref) else col[kind(name)],
+                      width=3, fill=(250, 250, 160))
     for ref, (pins, body) in PARTS.items():
+        if not shown(ref):
+            continue
         for n, h in pins.items():
             if ref.startswith(("U", "J", "Q")):
                 cx, cy = P(h)
@@ -514,6 +539,8 @@ o en las anteriores.
     order = ["GND", "+5V", "+3V3"] + [n for n in all_nets if n not in ("GND", "+5V", "+3V3")]
     for k, (title, refs) in enumerate(PHASES):
         out.append(f"### Fase {k + 1}: {title}\n")
+        out.append(f"Dibujo: [desde la cara de las piezas](../hardware/montaje/fase{k + 1}.png) y "
+                   f"[desde la de soldadura](../hardware/montaje/fase{k + 1}_soldadura.png).\n")
         parts = [r for r in refs if r != "J1"]
         out.append("**Piezas** (agujeros, en la tabla de arriba): " + ", ".join(
             f"{r} ({VALUES[r]})" for r in sorted(parts, key=natural)) + ".\n")
@@ -557,6 +584,9 @@ def main():
         print("MAL:", e)
     draw(all_nets, wires, os.path.join(HERE, "montaje.png"))
     draw(all_nets, wires, os.path.join(HERE, "montaje_soldadura.png"), mirror=True)
+    for k in range(len(PHASES)):
+        draw(all_nets, wires, os.path.join(HERE, f"fase{k + 1}.png"), phase=k)
+        draw(all_nets, wires, os.path.join(HERE, f"fase{k + 1}_soldadura.png"), mirror=True, phase=k)
     if not errors:
         with open(os.path.join(HERE, "..", "..", "docs", "montaje.md"), "w", encoding="utf-8") as f:
             f.write(informe(all_nets, wires))
