@@ -41,6 +41,15 @@ Dos puentes en la entrada:
 - **FILTRO:** añade un condensador que se come los rebotes de un contacto mecánico. Limita la entrada a unos
   100–200 Hz: quitarlo para todo lo demás.
 
+**En reposo** (decidido por Joseba el 18/12/2026): **PULL-UP puesto** y **FILTRO quitado, con el jumper puesto en un
+solo pin**, para que no se pierda.
+- Con el PULL-UP puesto, la entrada no queda al aire cuando no hay nada en IN: lee un 1 fijo en vez de contar ruido.
+  Con una señal que ya da los dos niveles no estorba: es una carga de 10 kΩ.
+- El FILTRO no va puesto por defecto porque falsea la medida sin avisar: con él, todo lo que pase de unos 100–200 Hz
+  se pierde, y el YF-S201 da 7,5 Hz por L/min. Se pone solo para contactos con rebotes.
+- Las pruebas mandan sobre esto: cada una dice cómo van los jumpers.
+- En la caja, el recordatorio irá grabado en la tapa, junto a los jumpers.
+
 ## Cómo se une a la placa
 
 El reparto en la placa perforada, con los agujeros de cada pieza y los hilos, está en [`montaje.md`](montaje.md).
