@@ -3156,7 +3156,7 @@
 	(footprint "adaptador:C1"
 		(layer "F.Cu")
 		(uuid "bf5c864c-66ea-43e1-9ef0-d842cd424793")
-		(at 130.48 115.16)
+		(at 130.48 112.62)
 		(property "Reference" "C1"
 			(at -3.81 -2.2 0)
 			(layer "F.SilkS")
@@ -4080,7 +4080,7 @@
 			)
 		)
 		(property "Value" "100n"
-			(at 0 14.9 0)
+			(at 0 7.28 0)
 			(layer "F.Fab")
 			(uuid "970af8fc-ddef-491f-902d-be3a04c97c5e")
 			(effects
@@ -4117,7 +4117,7 @@
 		(attr through_hole)
 		(fp_rect
 			(start -1.2 -1.2)
-			(end 1.2 13.9)
+			(end 1.2 6.28)
 			(stroke
 				(width 0.12)
 				(type default)
@@ -4136,7 +4136,7 @@
 			(uuid "0bc343fb-0600-41de-957e-c14fcfe21a06")
 		)
 		(pad "2" thru_hole circle
-			(at 0 12.7)
+			(at 0 5.08)
 			(size 1.8 1.8)
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
@@ -4339,6 +4339,17 @@
 		(uuid "30889503-ef90-4d8f-a0c8-b4d79a431696")
 	)
 	(gr_line
+		(start 117.63 130.48)
+		(end 117.78 122.78)
+		(stroke
+			(width 0.2)
+			(type default)
+		)
+		(layer "F.Cu")
+		(net 28)
+		(uuid "28d90df7-5792-4a2e-bb7a-4111ae69c93f")
+	)
+	(gr_line
 		(start 117.68 137.88)
 		(end 117.63 130.48)
 		(stroke
@@ -4450,7 +4461,7 @@
 	)
 	(gr_line
 		(start 122.86 117.7)
-		(end 122.86 115.23)
+		(end 122.86 112.62)
 		(stroke
 			(width 0.2)
 			(type default)
