@@ -81,11 +81,11 @@ Los agujeros van en el orden de las patillas (1, 2, 3...).
 | F1 | fusible rearmable MF-R010 | D'-39 B'-39 |  |
 | F2 | fusible rearmable MF-R010 | D'-47 B'-47 |  |
 | F3 | fusible rearmable MF-R010 | G'-17 I'-17 |  |
-| J2 | borna de 3 vías | J'-5 J'-7 J'-9 | patillas 1=A·3V3, 2=B·3V3, 3=GND (de abajo arriba); la entrada de los cables, hacia el borde |
-| J3 | borna de 3 vías | J'-11 J'-13 J'-15 | patillas 1=A·5V, 2=B·5V, 3=GND (de abajo arriba); la entrada de los cables, hacia el borde |
-| J4 | borna de 3 vías | J'-35 J'-37 J'-39 | patillas 1=A·OC, 2=B·OC, 3=GND (de abajo arriba); la entrada de los cables, hacia el borde |
-| J5 | borna de 2 vías | J'-27 J'-29 | patillas 1=IN, 2=GND (de abajo arriba); la entrada de los cables, hacia el borde |
-| J6 | borna de 2 vías | J'-17 J'-19 | patillas 1=5 V, 2=GND (de abajo arriba); la entrada de los cables, hacia el borde |
+| J2 | borna de 3 vías | K'-5 K'-7 K'-9 | patillas 1=A·3V3, 2=B·3V3, 3=GND (de abajo arriba); la entrada de los cables, hacia el borde |
+| J3 | borna de 3 vías | K'-11 K'-13 K'-15 | patillas 1=A·5V, 2=B·5V, 3=GND (de abajo arriba); la entrada de los cables, hacia el borde |
+| J4 | borna de 3 vías | K'-35 K'-37 K'-39 | patillas 1=A·OC, 2=B·OC, 3=GND (de abajo arriba); la entrada de los cables, hacia el borde |
+| J5 | borna de 2 vías | K'-27 K'-29 | patillas 1=IN, 2=GND (de abajo arriba); la entrada de los cables, hacia el borde |
+| J6 | borna de 2 vías | K'-17 K'-19 | patillas 1=5 V, 2=GND (de abajo arriba); la entrada de los cables, hacia el borde |
 | JP1 | 2 pines + jumper | X-30 X-31 | pon el jumper para activarlo |
 | JP2 | 2 pines + jumper | R-29 Q-29 | pon el jumper para activarlo |
 | Q1 | IRL510 | A'-40 B'-40 C'-40 | patillas G, D, S de izquierda a derecha con las letras mirando hacia la fila 1; la aleta, hacia arriba |
@@ -167,31 +167,31 @@ Al acabarlo, sin el USB: con una punta en O-5 (el GND de la ideaspark), tienen q
 - hilo R-4 – R-7 (vale una patilla sobrante)
 - hilo R-7 – R-10 (vale una patilla sobrante)
 - hilo R-10 – R-13 (vale una patilla sobrante)
-- hilo J'-9 – J'-15
-- hilo E'-19 – J'-15
+- hilo K'-9 – K'-15
+- hilo E'-19 – K'-15
 
-Al acabarlo, sin el USB: con una punta en O-5 (el GND de la ideaspark), tienen que pitar R-4, R-7, R-10, R-13, J'-9, J'-15.
+Al acabarlo, sin el USB: con una punta en O-5 (el GND de la ideaspark), tienen que pitar R-4, R-7, R-10, R-13, K'-9, K'-15.
 
 **Tramo 3 (entrada y 5 V del sensor)**
 
 - hilo Q-26 – S-24
-- hilo J'-15 – J'-19
+- hilo K'-15 – K'-19
 - hilo S-24 – V-17
-- hilo F'-22 – J'-29
+- hilo F'-22 – K'-29
 
-Al acabarlo, sin el USB: con una punta en O-5 (el GND de la ideaspark), tienen que pitar Q-26, S-24, J'-19, J'-29.
+Al acabarlo, sin el USB: con una punta en O-5 (el GND de la ideaspark), tienen que pitar Q-26, S-24, K'-19, K'-29.
 
 **Tramo 4 (colector abierto)**
 
-- hilo G'-38 – J'-39
+- hilo G'-38 – K'-39
 - hilo Z-43 – C'-40
 - hilo C'-40 – G'-38
 - hilo C'-48 – G'-46
 - hilo Z-35 – C'-40
 - hilo Z-43 – C'-48
-- hilo G'-38 – J'-29
+- hilo G'-38 – K'-29
 
-Al acabarlo, sin el USB: con una punta en O-5 (el GND de la ideaspark), tienen que pitar Z-35, Z-43, C'-40, C'-48, G'-38, G'-46, J'-39.
+Al acabarlo, sin el USB: con una punta en O-5 (el GND de la ideaspark), tienen que pitar Z-35, Z-43, C'-40, C'-48, G'-38, G'-46, K'-39.
 
 ### 3. +5V
 
@@ -249,7 +249,7 @@ Con el USB conectado y el polímetro:
 
 1. 5 V entre las patillas 14 y 7 de U1 (E'-23 y B'-17), y 3,3 V entre las de U2 (Y-23 y
    V-17). Si un chip recibiera la tensión del otro no se rompería, pero no se sigue hasta corregirlo.
-2. 5 V entre las patillas 1 y 2 de J6 (J'-17 y J'-19), la borna que alimenta el sensor (pasa por F3).
+2. 5 V entre las patillas 1 y 2 de J6 (K'-17 y K'-19), la borna que alimenta el sensor (pasa por F3).
 
 ### 6. Señales, tanda 1: chips e ideaspark
 
@@ -303,7 +303,7 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_2.png) y [des
 
 **A·3V3, borna**
 
-- hilo B'-4 – J'-5
+- hilo B'-4 – K'-5
 
 **B·3V3, nodo de los diodos**
 
@@ -313,7 +313,7 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_2.png) y [des
 
 **B·3V3, borna**
 
-- hilo B'-7 – J'-7 (vale una patilla sobrante)
+- hilo B'-7 – K'-7 (vale una patilla sobrante)
 
 **A·5V, nodo de los diodos**
 
@@ -323,7 +323,7 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_2.png) y [des
 
 **A·5V, borna**
 
-- hilo B'-10 – J'-11
+- hilo B'-10 – K'-11
 
 **B·5V, nodo de los diodos**
 
@@ -333,13 +333,13 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_2.png) y [des
 
 **B·5V, borna**
 
-- hilo B'-13 – J'-13 (vale una patilla sobrante)
+- hilo B'-13 – K'-13 (vale una patilla sobrante)
 
 **Prueba de la tanda 2**
 
 1. Antes de enchufar, que GND, +5V y +3V3 siguen sin corto entre sí.
-2. Con la salida a 1 kHz, con el ADALM2000 contra la patilla 3 de cada borna (GND): en la 1 de J2 (J'-5,
-   A·3V3), una cuadrada de 0 a 3,3 V; en la 1 de J3 (J'-11, A·5V), de 0 a 5 V. Las patillas 2 (el canal B),
+2. Con la salida a 1 kHz, con el ADALM2000 contra la patilla 3 de cada borna (GND): en la 1 de J2 (K'-5,
+   A·3V3), una cuadrada de 0 a 3,3 V; en la 1 de J3 (K'-11, A·5V), de 0 a 5 V. Las patillas 2 (el canal B),
    quietas en 0 V.
 
 ### 8. Señales, tanda 3: entrada y 5 V del sensor
@@ -353,7 +353,7 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_3.png) y [des
 **IN, borna**
 
 - puente X-29 – X-30
-- hilo X-29 – J'-27
+- hilo X-29 – K'-27
 
 **IN, nodo de los diodos**
 
@@ -376,12 +376,12 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_3.png) y [des
 
 **5 V para el sensor**
 
-- puente I'-17 – J'-17
+- hilo I'-17 – K'-17 (vale una patilla sobrante)
 
 **Prueba de la tanda 3**
 
 1. Antes de enchufar, que GND, +5V y +3V3 siguen sin corto entre sí. Sin jumpers en JP1 ni JP2.
-2. Un cable de la patilla 1 de J2 (A·3V3) a la 1 de J5 (J'-27, IN). Con la salida a 1 kHz, la entrada de
+2. Un cable de la patilla 1 de J2 (A·3V3) a la 1 de J5 (K'-27, IN). Con la salida a 1 kHz, la entrada de
    iBGenP mide 1000 Hz. Después, `tools/verify_counter.py` y `tools/verify_bursts.py --lazo` deben dar OK.
 
 ### 9. Señales, tanda 4: colector abierto
@@ -404,7 +404,7 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_4.png) y [des
 
 **A·OC, borna**
 
-- hilo D'-39 – J'-35
+- hilo D'-39 – K'-35
 
 **B·OC, salida de U1**
 
@@ -422,12 +422,12 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_4.png) y [des
 
 **B·OC, borna**
 
-- hilo D'-47 – J'-37
+- hilo D'-47 – K'-37
 
 **Prueba de la tanda 4**
 
 1. Antes de enchufar, que GND, +5V y +3V3 siguen sin corto entre sí.
-2. Una resistencia de 4,7 kΩ de la patilla 1 de J4 (J'-35, A·OC) a la 1 de J6 (5 V).
+2. Una resistencia de 4,7 kΩ de la patilla 1 de J4 (K'-35, A·OC) a la 1 de J6 (5 V).
 3. Con la salida a 1 kHz y el 30 %, con el ADALM2000 en la patilla 1 de J4: una cuadrada de 0 a 5 V con el ciclo
    invertido (un 70 %).
 4. Lazo: sin la resistencia, un cable de la patilla 1 de J4 a la 1 de J5 y el jumper PULL-UP (JP1) puesto: la
@@ -435,7 +435,7 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_4.png) y [des
 
 Con las cuatro tandas hechas, las pruebas de cortocircuito de «Cómo se probará» en [`adaptador.md`](adaptador.md).
 
-En total: 29 puentes y 61 hilos.
+En total: 28 puentes y 62 hilos.
 
 ## Lo que está por confirmar
 

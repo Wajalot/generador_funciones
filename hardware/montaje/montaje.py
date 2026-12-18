@@ -73,8 +73,10 @@ def to220(ref, x, y):
 
 
 def terminal(ref, x, y0, n):
+    """Borna con las patillas en la columna x. El cuerpo sale a los dos lados de las patillas: hacia dentro tapa la
+    columna de al lado, y hacia fuera, el borde de la placa (por eso van en la última columna)."""
     pins = {k + 1: (x, y0 + 2 * k) for k in range(n)}
-    PARTS[ref] = (pins, {(xx, yy) for xx in (x, x + 1) for yy in range(y0 - 1, y0 + 2 * n - 1)} - set(pins.values()))
+    PARTS[ref] = (pins, {(xx, yy) for xx in (x - 1, x) for yy in range(y0 - 1, y0 + 2 * n - 1)} - set(pins.values()))
 
 
 def header2(ref, a, b):
@@ -95,11 +97,11 @@ for (d_hi, d_lo, r, r0, hi_y) in (("D1", "D2", "R3", 3, "+3V3"), ("D3", "D4", "R
 dip("U2", 22, 23)
 dip("U1", 28, 23)
 
-terminal("J2", 36, 5, 3)
-terminal("J3", 36, 11, 3)
-terminal("J6", 36, 17, 2)
-terminal("J4", 36, 35, 3)
-terminal("J5", 36, 27, 2)
+terminal("J2", COLS, 5, 3)
+terminal("J3", COLS, 11, 3)
+terminal("J6", COLS, 17, 2)
+terminal("J4", COLS, 35, 3)
+terminal("J5", COLS, 27, 2)
 
 
 
