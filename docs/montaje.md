@@ -64,7 +64,7 @@ Los agujeros van en el orden de las patillas (1, 2, 3...).
 |---|---|---|---|
 | C1 | cerámico 100 nF | E'-25 B'-25 |  |
 | C2 | electrolítico 10 µF | F'-23 F'-22 | patilla larga (+) en F'-23 |
-| C3 | cerámico 100 nF | Z-23 Z-18 |  |
+| C3 | cerámico 100 nF | Z-23 Z-21 |  |
 | C4 | cerámico 100 nF | Q-28 Q-26 |  |
 | D1 | diodo 1N5819 | S-4 W-4 | franja (cátodo) hacia S-4 |
 | D2 | diodo 1N5819 | W-5 R-5 | franja (cátodo) hacia W-5 |
@@ -135,12 +135,12 @@ La ideaspark (J1) ya está soldada.
 
 - puente E'-22 – F'-22
 - hilo B'-23 – B'-25
-- hilo Z-18 – B'-17
-- hilo Z-18 – B'-20
-- hilo B'-20 – B'-23
+- hilo Z-21 – B'-20
+- hilo Z-21 – B'-23
+- hilo B'-17 – B'-20
 - hilo E'-19 – E'-22
 - hilo B'-20 – E'-19
-- hilo V-17 – Z-18
+- hilo V-17 – Z-21
 - hilo P-13 – V-17
 - hilo O-5 – P-13
 - hilo C-5 – O-5
