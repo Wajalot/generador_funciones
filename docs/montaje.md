@@ -62,7 +62,7 @@ Los agujeros van en el orden de las patillas (1, 2, 3...).
 
 | Ref. | Pieza | Agujeros | Nota |
 |---|---|---|---|
-| C1 | cerámico 100 nF | E'-24 B'-24 |  |
+| C1 | cerámico 100 nF | E'-25 B'-25 |  |
 | C2 | electrolítico 10 µF | F'-23 F'-22 | patilla larga (+) en F'-23 |
 | C3 | cerámico 100 nF | Z-23 Z-18 |  |
 | C4 | cerámico 100 nF | Q-28 Q-26 |  |
@@ -133,8 +133,8 @@ La ideaspark (J1) ya está soldada.
 
 **GND**
 
-- puente B'-23 – B'-24
 - puente E'-22 – F'-22
+- hilo B'-23 – B'-25
 - hilo Z-18 – B'-17
 - hilo Z-18 – B'-20
 - hilo B'-20 – B'-23
@@ -147,8 +147,8 @@ La ideaspark (J1) ya está soldada.
 
 **+5V**
 
-- puente E'-23 – E'-24
 - puente E'-23 – F'-23
+- hilo E'-23 – E'-25
 - hilo D-4 – E'-23
 
 **+3V3**
@@ -182,7 +182,7 @@ La ideaspark (J1) ya está soldada.
 
 - hilo Y-19 – Y-22
 
-En esta fase: 8 puentes y 19 hilos.
+En esta fase: 6 puentes y 21 hilos.
 
 **Prueba de la fase 1**
 
@@ -398,7 +398,7 @@ En esta fase: 8 puentes y 11 hilos.
 
 Con las cuatro fases hechas, las pruebas de cortocircuito de «Cómo se probará» en [`adaptador.md`](adaptador.md).
 
-En total: 31 puentes y 59 hilos.
+En total: 29 puentes y 61 hilos.
 
 ## Lo que está por confirmar
 

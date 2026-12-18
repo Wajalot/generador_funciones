@@ -107,7 +107,7 @@ axial("R1", (ESP_RIGHT + 1, ESP_Y0 + 13), (ESP_RIGHT + 1, ESP_Y0 + 9))   # 100 k
 axial("R2", (ESP_LEFT - 1, ESP_Y0 + 5), (ESP_LEFT - 1, ESP_Y0 + 1))     # 100 k: GPIO27 a masa, pegada a su pin
 axial("R13", (27, 20), (27, 24))     # 330: salida del contador hacia GPIO35
 axial("C3", (26, 23), (26, 18))      # 100 nF junto a U2
-axial("C1", (31, 24), (28, 24))      # 100 nF junto a U1
+axial("C1", (31, 25), (28, 25))      # 100 nF junto a U1
 axial("C2", (32, 23), (32, 22))      # 10 uF: el + (1) hacia U1.14
 axial("F3", (33, 17), (35, 17))      # fusible de la borna de 5 V
 
