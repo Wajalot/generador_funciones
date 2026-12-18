@@ -79,8 +79,10 @@ def terminal(ref, x, y0, n):
     PARTS[ref] = (pins, {(xx, yy) for xx in (x - 1, x) for yy in range(y0 - 1, y0 + 2 * n - 1)} - set(pins.values()))
 
 
-def header2(ref, a, b):
-    PARTS[ref] = ({1: a, 2: b}, set())
+def header2(ref, a, b, park):
+    """Dos pines para un jumper. Quitado, el jumper se queda colgado de un pin y su otra mitad ocupa el agujero park,
+    que tiene que estar libre."""
+    PARTS[ref] = ({1: a, 2: b}, {park})
 
 
 # ----------------------------------------------------------------------------------------------
@@ -126,9 +128,9 @@ for q, rs, rp, f, d, ox, yb in (("Q1", "R7", "R8", "F1", "D9", 22, 40), ("Q2", "
 axial("R12", (24, 29), (20, 29))     # 10 k: 1 hacia la borna, 2 al nodo de los diodos
 axial("D11", (19, 33), (19, 29))     # cátodo a +3V3, ánodo al nodo
 axial("D12", (19, 28), (19, 24))     # cátodo al nodo, ánodo a masa
-header2("JP1", (24, 30), (24, 31))   # PULL-UP: 1 a la entrada, 2 hacia R11
+header2("JP1", (24, 30), (24, 31), (24, 32))   # PULL-UP: 1 a la entrada, 2 hacia R11; quitado, colgado de 2
 axial("R11", (25, 31), (29, 31))     # 10 k: 1 hacia JP1, 2 a +3V3
-header2("JP2", (18, 29), (17, 29))   # FILTRO: 1 al nodo, 2 al condensador
+header2("JP2", (18, 29), (17, 29), (16, 29))   # FILTRO: 1 al nodo, 2 al condensador; quitado, colgado de 2
 axial("C4", (17, 28), (17, 26))      # 100 nF a masa
 
 
@@ -494,7 +496,8 @@ def part_note(ref):
     if ref in NETNAME:
         return "patillas " + ", ".join(f"{k}={n}" for k, n in enumerate(NETNAME[ref], 1)) + " (de abajo arriba); la entrada de los cables, hacia el borde"
     if ref.startswith("JP"):
-        return "pon el jumper para activarlo"
+        return (f"puesto en los dos pines, activo; quitado, colgado solo de {hole_name(pins[2])}, con su otra mitad "
+                f"sobre {hole_name(next(iter(body)))}, que queda libre")
     return ""
 
 

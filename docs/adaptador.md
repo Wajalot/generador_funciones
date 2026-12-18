@@ -37,18 +37,31 @@ por error de conexión.
 Dos puentes en la entrada:
 
 - **PULL-UP:** pone 10 kΩ de IN a 3,3 V. Hace falta con sensores de colector abierto o contactos secos (un interruptor
-  de láminas). Se quita con señales que ya dan los dos niveles.
+  de láminas). Con señales que ya dan los dos niveles no hace falta, pero tampoco estorba.
 - **FILTRO:** añade un condensador que se come los rebotes de un contacto mecánico. Limita la entrada a unos
   100–200 Hz: quitarlo para todo lo demás.
 
-**En reposo** (decidido por Joseba el 18/12/2026): **PULL-UP puesto** y **FILTRO quitado, con el jumper puesto en un
-solo pin**, para que no se pierda.
+| Lo que se conecta a IN | PULL-UP | FILTRO |
+|---|---|---|
+| Señal que da los dos niveles: el generador del ADALM2000, A·3V3 o A·5V, un sensor con salida de empuje | da igual (en reposo, puesto) | quitado |
+| Sensor de colector abierto (muchos de efecto Hall), o la salida A·OC | **puesto** | quitado |
+| Contacto mecánico: láminas, pulsador, relé | **puesto** | **puesto** |
+
+FILTRO sin PULL-UP no tiene sentido con un contacto: la entrada quedaría al aire mientras está abierto. Con los dos
+puestos, al abrirse el contacto la entrada tarda unos milisegundos en subir (20 kΩ cargando 100 nF).
+
+**En reposo** (decidido por Joseba el 18/12/2026): **PULL-UP puesto** y **FILTRO quitado**.
 - Con el PULL-UP puesto, la entrada no queda al aire cuando no hay nada en IN: lee un 1 fijo en vez de contar ruido.
   Con una señal que ya da los dos niveles no estorba: es una carga de 10 kΩ.
 - El FILTRO no va puesto por defecto porque falsea la medida sin avisar: con él, todo lo que pase de unos 100–200 Hz
   se pierde, y el YF-S201 da 7,5 Hz por L/min. Se pone solo para contactos con rebotes.
+- **Un jumper quitado no sale de la placa:** se deja colgado de un solo pin, donde se queda firme (comprobado por
+  Joseba). El de PULL-UP, de X-31, con su otra mitad sobre X-32; el de FILTRO, de Q-29, sobre P-29. Por el otro pin
+  no: chocarían con la pata de R12 (X-29) y con la de D11 (S-29). El plano deja libres X-32 y P-29.
 - Las pruebas mandan sobre esto: cada una dice cómo van los jumpers.
-- En la caja, el recordatorio irá grabado en la tapa, junto a los jumpers.
+- **En la caja:** una ranura en la tapa sobre cada jumper (de X-30 a X-32 y de P-29 a R-29), por la que asome la
+  parte de arriba para cogerlo con los dedos, con «ON» y «OFF» en sus extremos y el recordatorio grabado al lado. La
+  tapa irá por encima de los IRL510, así que sobre los jumpers necesita un rebaje.
 
 ## Cómo se une a la placa
 

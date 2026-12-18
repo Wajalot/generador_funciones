@@ -86,8 +86,8 @@ Los agujeros van en el orden de las patillas (1, 2, 3...).
 | J4 | borna de 3 vías | K'-35 K'-37 K'-39 | patillas 1=A·OC, 2=B·OC, 3=GND (de abajo arriba); la entrada de los cables, hacia el borde |
 | J5 | borna de 2 vías | K'-27 K'-29 | patillas 1=IN, 2=GND (de abajo arriba); la entrada de los cables, hacia el borde |
 | J6 | borna de 2 vías | K'-17 K'-19 | patillas 1=5 V, 2=GND (de abajo arriba); la entrada de los cables, hacia el borde |
-| JP1 | 2 pines + jumper | X-30 X-31 | pon el jumper para activarlo |
-| JP2 | 2 pines + jumper | R-29 Q-29 | pon el jumper para activarlo |
+| JP1 | 2 pines + jumper | X-30 X-31 | puesto en los dos pines, activo; quitado, colgado solo de X-31, con su otra mitad sobre X-32, que queda libre |
+| JP2 | 2 pines + jumper | R-29 Q-29 | puesto en los dos pines, activo; quitado, colgado solo de Q-29, con su otra mitad sobre P-29, que queda libre |
 | Q1 | IRL510 | A'-40 B'-40 C'-40 | patillas G, D, S de izquierda a derecha con las letras mirando hacia la fila 1; la aleta, hacia arriba |
 | Q2 | IRL510 | A'-48 B'-48 C'-48 | patillas G, D, S de izquierda a derecha con las letras mirando hacia la fila 1; la aleta, hacia arriba |
 | R1 | resistencia 100 kΩ | P-17 P-13 |  |
