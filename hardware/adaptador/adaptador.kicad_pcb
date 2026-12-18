@@ -437,250 +437,37 @@
 		(embedded_fonts no)
 	)
 	(footprint "adaptador:D6"
-		(layer "F.Cu")
-		(uuid "14605f48-569f-41b5-8c19-0de04098919d")
-		(at 110.16 148.18)
-		(property "Reference" "D6"
-			(at -6.35 -2.2 0)
-			(layer "F.SilkS")
-			(uuid "ff367e52-31ce-43da-826a-f5d11e0ea7fd")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "1N5819"
-			(at -6.35 2.2 0)
-			(layer "F.Fab")
-			(uuid "1d269eec-737d-4d77-93b4-948964e650bc")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "6ce0d73e-f3d1-4149-a4fd-54b2f5ddc980")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "ee2a61c0-8f03-47d4-8897-1115ca168ff1")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(attr through_hole)
-		(fp_rect
-			(start -13.9 -1.2)
-			(end 1.2 1.2)
-			(stroke
-				(width 0.12)
-				(type default)
-			)
-			(fill no)
-			(layer "F.SilkS")
-			(uuid "3ae1c3fb-626e-4487-9bf9-70a8e26b6693")
-		)
-		(pad "1" thru_hole rect
-			(at 0 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 9 "A·5V, nodo de los diodos")
-			(uuid "eac3c59b-63b9-4e03-b453-413c536c7000")
-		)
-		(pad "2" thru_hole circle
-			(at -12.7 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 28 "GND")
-			(uuid "be9cc644-723c-4df1-99ba-d65661024ce3")
-		)
-		(embedded_fonts no)
+	(layer "F.Cu")
+	(uuid "31e7266f-b9a5-4b47-aae6-a982e0d9ff4d")
+	(at 110.1600 150.7200)
+	(property "Reference" "D6" (at -6.3500 -2.2000 0) (layer "F.SilkS") (uuid "1b7ac899-abde-4cd8-bf21-e6f9363c6086") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(property "Value" "1N5819" (at -6.3500 2.2000 0) (layer "F.Fab") (uuid "5f628ddd-af81-4477-9a5c-7d06bc0a212b") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(attr through_hole)
+	(fp_rect (start -13.9000 -1.2000) (end 1.2000 1.2000) (stroke (width 0.12) (type default)) (fill no) (layer "F.SilkS") (uuid "b14bf920-8a81-43c4-83c0-0182fdd40d98"))
+	(pad "1" thru_hole rect (at 0.0000 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 9 "A·5V, nodo de los diodos") (uuid "89233841-83c9-408e-9156-a417ec483ae7"))
+	(pad "2" thru_hole circle (at -12.7000 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 28 "GND") (uuid "ff328ee9-4901-4ce0-9f88-9e2d7e112c07"))
 	)
 	(footprint "adaptador:R5"
-		(layer "F.Cu")
-		(uuid "14c70260-0d3e-4502-ad6d-2154267a17f5")
-		(at 112.7 148.18)
-		(property "Reference" "R5"
-			(at 5.08 -2.2 0)
-			(layer "F.SilkS")
-			(uuid "1a2afac7-4586-4612-9e21-c3404a856cda")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "330"
-			(at 5.08 2.2 0)
-			(layer "F.Fab")
-			(uuid "5aae6c9c-4efd-49f0-b5a8-f5c449b40871")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "7ea0a38a-bb5b-4744-acf3-6d1df0749c73")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "7c83cdd4-76b2-47d8-bc6f-65d7cadaf26a")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(attr through_hole)
-		(fp_rect
-			(start -1.2 -1.2)
-			(end 11.36 1.2)
-			(stroke
-				(width 0.12)
-				(type default)
-			)
-			(fill no)
-			(layer "F.SilkS")
-			(uuid "85aa548f-0655-4040-bc7f-fa210d27763d")
-		)
-		(pad "1" thru_hole rect
-			(at 0 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 9 "A·5V, nodo de los diodos")
-			(uuid "79c8c133-c61d-4eee-adb8-c3808fdce6a1")
-		)
-		(pad "2" thru_hole circle
-			(at 10.16 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 8 "A·5V, borna")
-			(uuid "ecf580fa-3a9d-40c5-8faf-fc2147c17c00")
-		)
-		(embedded_fonts no)
+	(layer "F.Cu")
+	(uuid "3ea543ed-80b4-44d1-bab0-744f8ad99797")
+	(at 112.7000 150.7200)
+	(property "Reference" "R5" (at 5.0800 -2.2000 0) (layer "F.SilkS") (uuid "e8adbdf9-5be9-4061-becf-565d6983e336") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(property "Value" "330" (at 5.0800 2.2000 0) (layer "F.Fab") (uuid "70e7cc52-3701-44b5-b3ee-e81520b19857") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(attr through_hole)
+	(fp_rect (start -1.2000 -1.2000) (end 11.3600 1.2000) (stroke (width 0.12) (type default)) (fill no) (layer "F.SilkS") (uuid "3997bd6c-3f7b-48dd-be28-9868235e684c"))
+	(pad "1" thru_hole rect (at 0.0000 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 9 "A·5V, nodo de los diodos") (uuid "648d0fa4-9875-468f-b03a-c358dc69a6c4"))
+	(pad "2" thru_hole circle (at 10.1600 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 8 "A·5V, borna") (uuid "1aaec177-5545-46e5-bd71-b5142fda411a"))
 	)
 	(footprint "adaptador:R8"
-		(layer "F.Cu")
-		(uuid "15782d04-d994-4dde-bfc6-9f31c60f4f6a")
-		(at 120.32 77.06)
-		(property "Reference" "R8"
-			(at 0 -2.2 0)
-			(layer "F.SilkS")
-			(uuid "4e7a9a1e-db78-4a38-b88c-341add0dbf5d")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "100k"
-			(at 0 12.36 0)
-			(layer "F.Fab")
-			(uuid "440bb222-44f1-4ecf-85dc-1e579287cfa4")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "76e808ec-d3ae-463f-9ffc-04abd517c07d")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "9d956bba-d2bd-4691-8277-ce8b0209418e")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(attr through_hole)
-		(fp_rect
-			(start -1.2 -1.2)
-			(end 1.2 11.36)
-			(stroke
-				(width 0.12)
-				(type default)
-			)
-			(fill no)
-			(layer "F.SilkS")
-			(uuid "5ec69006-f79a-4633-8ff4-a8718f5a028e")
-		)
-		(pad "1" thru_hole rect
-			(at 0 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 12 "A·OC, puerta de Q1")
-			(uuid "eb6d6a85-2a26-47f1-87a7-be4d78238e67")
-		)
-		(pad "2" thru_hole circle
-			(at 0 10.16)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 28 "GND")
-			(uuid "fec321ef-0624-49f5-9a09-b2b844bf3e66")
-		)
-		(embedded_fonts no)
+	(layer "F.Cu")
+	(uuid "03de45e4-385e-4fdb-b39b-5c8724de9a76")
+	(at 117.7800 77.0600)
+	(property "Reference" "R8" (at 0.0000 -2.2000 0) (layer "F.SilkS") (uuid "91162636-eb2b-4967-8f62-d403a9b185a1") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(property "Value" "100k" (at 0.0000 12.3600 0) (layer "F.Fab") (uuid "3571f2ff-f986-4218-ab59-1541f8571ae8") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(attr through_hole)
+	(fp_rect (start -1.2000 -1.2000) (end 1.2000 11.3600) (stroke (width 0.12) (type default)) (fill no) (layer "F.SilkS") (uuid "97157aa1-d8ce-444e-88f0-fb20b8e902e3"))
+	(pad "1" thru_hole rect (at 0.0000 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 12 "A·OC, puerta de Q1") (uuid "ab04b82f-0fd7-40a8-b424-5ebfef024938"))
+	(pad "2" thru_hole circle (at 0.0000 10.1600) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 28 "GND") (uuid "d53bdc0d-3053-4648-961b-e92fa033f69f"))
 	)
 	(footprint "adaptador:J4"
 		(layer "F.Cu")
@@ -1526,86 +1313,15 @@
 		(embedded_fonts no)
 	)
 	(footprint "adaptador:R10"
-		(layer "F.Cu")
-		(uuid "32ef7e0d-b8b6-4858-a387-a7205b32b212")
-		(at 120.32 56.74)
-		(property "Reference" "R10"
-			(at 0 -2.2 0)
-			(layer "F.SilkS")
-			(uuid "bf5ef442-d1f1-425f-b839-2df6651a4764")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "100k"
-			(at 0 12.36 0)
-			(layer "F.Fab")
-			(uuid "c1c60293-d387-45bd-89f3-63f488cf04c8")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "a2a14c4a-d437-49a5-a9bf-044207a94bca")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "bc63d3c9-6b80-4552-869f-8ce3553b18c1")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(attr through_hole)
-		(fp_rect
-			(start -1.2 -1.2)
-			(end 1.2 11.36)
-			(stroke
-				(width 0.12)
-				(type default)
-			)
-			(fill no)
-			(layer "F.SilkS")
-			(uuid "f266c3bf-0c52-4610-9e5d-bafff8cc5d5d")
-		)
-		(pad "1" thru_hole rect
-			(at 0 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 22 "B·OC, puerta de Q2")
-			(uuid "0e5c74ef-d6f5-42e3-978e-40e0d4cebf40")
-		)
-		(pad "2" thru_hole circle
-			(at 0 10.16)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 28 "GND")
-			(uuid "1343de74-4e3d-4b25-8f66-8d31883753d7")
-		)
-		(embedded_fonts no)
+	(layer "F.Cu")
+	(uuid "63af565b-3a99-4be8-98cb-90f4d44dc0d9")
+	(at 117.7800 56.7400)
+	(property "Reference" "R10" (at 0.0000 -2.2000 0) (layer "F.SilkS") (uuid "8bb60460-c1a2-497e-ae3c-ec35650f5c58") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(property "Value" "100k" (at 0.0000 12.3600 0) (layer "F.Fab") (uuid "2f4d5153-8f91-4c8d-8d73-8eabff5ac170") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(attr through_hole)
+	(fp_rect (start -1.2000 -1.2000) (end 1.2000 11.3600) (stroke (width 0.12) (type default)) (fill no) (layer "F.SilkS") (uuid "9154c9d0-e91c-4e6c-8fa0-366d41cf086d"))
+	(pad "1" thru_hole rect (at 0.0000 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 22 "B·OC, puerta de Q2") (uuid "e0699706-9ad9-425a-940b-caa82f24384c"))
+	(pad "2" thru_hole circle (at 0.0000 10.1600) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 28 "GND") (uuid "62ff19e9-0b81-4f22-80a6-134f5b868de5"))
 	)
 	(footprint "adaptador:R6"
 		(layer "F.Cu")
@@ -1962,86 +1678,15 @@
 		(embedded_fonts no)
 	)
 	(footprint "adaptador:R3"
-		(layer "F.Cu")
-		(uuid "51f2d8f6-c9d1-49df-8b6d-c09bf2923983")
-		(at 112.7 163.42)
-		(property "Reference" "R3"
-			(at 5.08 -2.2 0)
-			(layer "F.SilkS")
-			(uuid "e2b8d54a-9a44-4639-9047-ee887eb45904")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "330"
-			(at 5.08 2.2 0)
-			(layer "F.Fab")
-			(uuid "2aa86766-7fc5-482d-a020-4111c8097083")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "9043464f-02a5-4206-951f-6ccfe60f6ed1")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "7eb4ba9c-f26e-468a-8466-7a3210f2e6ae")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(attr through_hole)
-		(fp_rect
-			(start -1.2 -1.2)
-			(end 11.36 1.2)
-			(stroke
-				(width 0.12)
-				(type default)
-			)
-			(fill no)
-			(layer "F.SilkS")
-			(uuid "022bbb38-7051-4014-bc0e-acea6b3238f0")
-		)
-		(pad "1" thru_hole rect
-			(at 0 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 7 "A·3V3, nodo de los diodos")
-			(uuid "2069e39a-24d8-4bac-bb81-906cd2f0c649")
-		)
-		(pad "2" thru_hole circle
-			(at 10.16 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 5 "A·3V3, borna")
-			(uuid "7d12b88a-ab45-4cca-bd9b-f5463703132b")
-		)
-		(embedded_fonts no)
+	(layer "F.Cu")
+	(uuid "33837b0a-7962-4485-aa63-fdb6d1240661")
+	(at 112.7000 165.9600)
+	(property "Reference" "R3" (at 5.0800 -2.2000 0) (layer "F.SilkS") (uuid "e0ae1384-3141-4936-a5ab-9cbb037d29f0") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(property "Value" "330" (at 5.0800 2.2000 0) (layer "F.Fab") (uuid "14cb267e-7a85-4f1d-bd11-0e0274dc9002") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(attr through_hole)
+	(fp_rect (start -1.2000 -1.2000) (end 11.3600 1.2000) (stroke (width 0.12) (type default)) (fill no) (layer "F.SilkS") (uuid "67e904f2-81a7-41ba-95c9-3a2eafdcd588"))
+	(pad "1" thru_hole rect (at 0.0000 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 7 "A·3V3, nodo de los diodos") (uuid "259df593-fa6b-4431-b6f7-84a3c92ccf04"))
+	(pad "2" thru_hole circle (at 10.1600 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 5 "A·3V3, borna") (uuid "209d34be-85ce-4490-802e-8891769c4b84"))
 	)
 	(footprint "adaptador:R11"
 		(layer "F.Cu")
@@ -2562,86 +2207,15 @@
 		(embedded_fonts no)
 	)
 	(footprint "adaptador:D5"
-		(layer "F.Cu")
-		(uuid "9528572d-e52f-4ddf-8335-8990d35e4808")
-		(at 100 150.72)
-		(property "Reference" "D5"
-			(at 5.08 -2.2 0)
-			(layer "F.SilkS")
-			(uuid "3f9a3d3d-11d1-4b96-bf37-8c1b828d3900")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "1N5819"
-			(at 5.08 2.2 0)
-			(layer "F.Fab")
-			(uuid "b4e645e5-bdc6-48e5-b872-b64608d93b4c")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "f96b1204-e672-4579-a4a8-1d7b78841cff")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "fe60781a-66df-4c83-827d-28df2495ecf3")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(attr through_hole)
-		(fp_rect
-			(start -1.2 -1.2)
-			(end 11.36 1.2)
-			(stroke
-				(width 0.12)
-				(type default)
-			)
-			(fill no)
-			(layer "F.SilkS")
-			(uuid "2654bd8d-70fa-443a-a571-f664d2f2ed41")
-		)
-		(pad "1" thru_hole rect
-			(at 0 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 2 "+5V")
-			(uuid "aac78d51-ee8c-447f-a4d4-1cffb2bb159d")
-		)
-		(pad "2" thru_hole circle
-			(at 10.16 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 9 "A·5V, nodo de los diodos")
-			(uuid "c195a3ca-e2ff-416f-80c8-549d9c3cc602")
-		)
-		(embedded_fonts no)
+	(layer "F.Cu")
+	(uuid "08500385-69d5-4a28-a03d-81c538ef71b9")
+	(at 100.0000 153.2600)
+	(property "Reference" "D5" (at 5.0800 -2.2000 0) (layer "F.SilkS") (uuid "4d757f97-402d-47f4-9535-75fbd1bbd2f7") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(property "Value" "1N5819" (at 5.0800 2.2000 0) (layer "F.Fab") (uuid "c84cdd66-c6eb-44d8-aad2-b654d18f3237") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(attr through_hole)
+	(fp_rect (start -1.2000 -1.2000) (end 11.3600 1.2000) (stroke (width 0.12) (type default)) (fill no) (layer "F.SilkS") (uuid "258c19e4-6a15-443f-a338-95a24779a5b5"))
+	(pad "1" thru_hole rect (at 0.0000 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 2 "+5V") (uuid "18b13f48-f2a0-4c88-85c6-6d157ba99fff"))
+	(pad "2" thru_hole circle (at 10.1600 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 9 "A·5V, nodo de los diodos") (uuid "a244c836-fab8-4afb-a261-86a499ec4f09"))
 	)
 	(footprint "adaptador:D10"
 		(layer "F.Cu")
@@ -3072,86 +2646,15 @@
 		(embedded_fonts no)
 	)
 	(footprint "adaptador:D1"
-		(layer "F.Cu")
-		(uuid "b9a1db5c-abcb-4fb1-a0a7-9b75f8bc54b3")
-		(at 100 165.96)
-		(property "Reference" "D1"
-			(at 5.08 -2.2 0)
-			(layer "F.SilkS")
-			(uuid "7add0499-a169-4ba3-a1f9-88f95889af48")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "1N5819"
-			(at 5.08 2.2 0)
-			(layer "F.Fab")
-			(uuid "b2799ea8-27b2-4c6b-9b09-f496c59d1463")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "59074693-6fa3-465f-90a4-4e784097d2ef")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "b885aacb-d4b5-4133-94e2-ec20da7d2868")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(attr through_hole)
-		(fp_rect
-			(start -1.2 -1.2)
-			(end 11.36 1.2)
-			(stroke
-				(width 0.12)
-				(type default)
-			)
-			(fill no)
-			(layer "F.SilkS")
-			(uuid "00e739af-4ead-4734-99c8-c7e712f697e8")
-		)
-		(pad "1" thru_hole rect
-			(at 0 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 1 "+3V3")
-			(uuid "d89f656e-e2ac-4f69-ad88-4aea3bd8f21f")
-		)
-		(pad "2" thru_hole circle
-			(at 10.16 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 7 "A·3V3, nodo de los diodos")
-			(uuid "c8a2b31c-4957-4773-9a70-10ff4d176995")
-		)
-		(embedded_fonts no)
+	(layer "F.Cu")
+	(uuid "bc0e5e99-bfcd-49f9-b615-68639ddc86a5")
+	(at 100.0000 168.5000)
+	(property "Reference" "D1" (at 5.0800 -2.2000 0) (layer "F.SilkS") (uuid "7fd84181-8ac3-4299-b8da-9068550a4f1e") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(property "Value" "1N5819" (at 5.0800 2.2000 0) (layer "F.Fab") (uuid "daf7f769-7ae5-474f-8f3e-b2d3adfc78af") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(attr through_hole)
+	(fp_rect (start -1.2000 -1.2000) (end 11.3600 1.2000) (stroke (width 0.12) (type default)) (fill no) (layer "F.SilkS") (uuid "4c8cc1ab-16d7-4ad0-ad3b-969a6390c246"))
+	(pad "1" thru_hole rect (at 0.0000 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 1 "+3V3") (uuid "184551a1-57da-4a53-9a4d-fdc8cd5771f4"))
+	(pad "2" thru_hole circle (at 10.1600 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 7 "A·3V3, nodo de los diodos") (uuid "ce4723b4-2328-4b4e-9ec3-a577618f725d"))
 	)
 	(footprint "adaptador:C1"
 		(layer "F.Cu")
@@ -3491,86 +2994,15 @@
 		(embedded_fonts no)
 	)
 	(footprint "adaptador:R13"
-		(layer "F.Cu")
-		(uuid "d57ac646-0f58-4493-972e-9714b8576eec")
-		(at 120.32 125.32)
-		(property "Reference" "R13"
-			(at 0 -12.36 0)
-			(layer "F.SilkS")
-			(uuid "fd381d6a-0266-4fab-853f-5c10256f507e")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "330"
-			(at 0 2.2 0)
-			(layer "F.Fab")
-			(uuid "aad2a60f-a8b1-496c-902f-8b1b7561f68e")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "fe56aeee-d067-45b8-a637-80ea94623084")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "55a5db49-fefd-4b7b-bd2c-aa6532ef48c9")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(attr through_hole)
-		(fp_rect
-			(start -1.2 -11.36)
-			(end 1.2 1.2)
-			(stroke
-				(width 0.12)
-				(type default)
-			)
-			(fill no)
-			(layer "F.SilkS")
-			(uuid "69be2a9c-e167-4d58-b7e7-4fa86b6660f1")
-		)
-		(pad "1" thru_hole rect
-			(at 0 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 26 "Entrada, hacia GPIO35")
-			(uuid "49642cc9-9bd6-4e5c-a407-c01e3bc479a0")
-		)
-		(pad "2" thru_hole circle
-			(at 0 -10.16)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 24 "CNT (GPIO35)")
-			(uuid "06b554bc-e93e-48d3-b991-520a234a93b0")
-		)
-		(embedded_fonts no)
+	(layer "F.Cu")
+	(uuid "bcee7e4e-f9f0-419b-83cb-4205401014cd")
+	(at 107.6200 138.0200)
+	(property "Reference" "R13" (at -5.0800 -2.2000 0) (layer "F.SilkS") (uuid "c37047ed-7c24-4c54-b4fd-ff8897db19c3") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(property "Value" "330" (at -5.0800 2.2000 0) (layer "F.Fab") (uuid "d0ef0e5a-9768-42f7-b61d-9389178cba04") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(attr through_hole)
+	(fp_rect (start -11.3600 -1.2000) (end 1.2000 1.2000) (stroke (width 0.12) (type default)) (fill no) (layer "F.SilkS") (uuid "48695cd2-a127-4b0a-addd-adf9a150f837"))
+	(pad "1" thru_hole rect (at 0.0000 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 26 "Entrada, hacia GPIO35") (uuid "91e88df6-9f4a-4212-a04d-660f7969c8b1"))
+	(pad "2" thru_hole circle (at -10.1600 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 24 "CNT (GPIO35)") (uuid "d5d4bcfc-5b19-4a60-9dc9-05bf05590c55"))
 	)
 	(footprint "adaptador:F1"
 		(layer "F.Cu")
@@ -4147,90 +3579,19 @@
 		(embedded_fonts no)
 	)
 	(footprint "adaptador:D2"
-		(layer "F.Cu")
-		(uuid "fff43adc-8941-4195-be4f-c40b2e1902cc")
-		(at 110.16 163.42)
-		(property "Reference" "D2"
-			(at -6.35 -2.2 0)
-			(layer "F.SilkS")
-			(uuid "fea92f7f-31a1-45e1-8075-d9df0e768888")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Value" "1N5819"
-			(at -6.35 2.2 0)
-			(layer "F.Fab")
-			(uuid "96955b1f-24a0-41c4-9923-337d6132d799")
-			(effects
-				(font
-					(size 1 1)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Datasheet" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "2d811916-512c-4e60-be90-d8a012a6dd84")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(property "Description" ""
-			(at 0 0 0)
-			(layer "F.Fab")
-			(hide yes)
-			(uuid "1ab27526-d7b9-46a1-a9d8-8681a05d83ec")
-			(effects
-				(font
-					(size 1.27 1.27)
-					(thickness 0.15)
-				)
-			)
-		)
-		(attr through_hole)
-		(fp_rect
-			(start -13.9 -1.2)
-			(end 1.2 1.2)
-			(stroke
-				(width 0.12)
-				(type default)
-			)
-			(fill no)
-			(layer "F.SilkS")
-			(uuid "a78cc821-1bda-4114-ac35-21b28d866117")
-		)
-		(pad "1" thru_hole rect
-			(at 0 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 7 "A·3V3, nodo de los diodos")
-			(uuid "8510c8f0-7edf-4354-996f-8e46d78a028c")
-		)
-		(pad "2" thru_hole circle
-			(at -12.7 0)
-			(size 1.8 1.8)
-			(drill 1)
-			(layers "*.Cu" "*.Mask")
-			(remove_unused_layers no)
-			(net 28 "GND")
-			(uuid "395cf9ed-3b3b-40eb-b5d1-7c12279028d0")
-		)
-		(embedded_fonts no)
+	(layer "F.Cu")
+	(uuid "30a16bd4-c863-4f8b-8522-1b85a688f291")
+	(at 110.1600 165.9600)
+	(property "Reference" "D2" (at -6.3500 -2.2000 0) (layer "F.SilkS") (uuid "14af3313-660a-456e-a5fe-b0a435b9e4ec") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(property "Value" "1N5819" (at -6.3500 2.2000 0) (layer "F.Fab") (uuid "6491464c-37b4-4f1a-be48-45c0f447f6ac") (effects (font (size 1.0 1.0) (thickness 0.15))))
+	(attr through_hole)
+	(fp_rect (start -13.9000 -1.2000) (end 1.2000 1.2000) (stroke (width 0.12) (type default)) (fill no) (layer "F.SilkS") (uuid "29a010b4-d2e7-4662-b62a-8ca56d758018"))
+	(pad "1" thru_hole rect (at 0.0000 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 7 "A·3V3, nodo de los diodos") (uuid "a8369230-088a-4b7a-b145-15204399f051"))
+	(pad "2" thru_hole circle (at -12.7000 0.0000) (size 1.8 1.8) (drill 1.0) (layers "*.Cu" "*.Mask") (remove_unused_layers no) (net 28 "GND") (uuid "d18042e8-d900-4be0-a517-aed4c11cf630"))
 	)
 	(gr_line
 		(start 125.43 74.68)
-		(end 120.48 66.78)
+		(end 117.78 66.9)
 		(stroke
 			(width 0.2)
 			(type default)
@@ -4251,7 +3612,7 @@
 		(uuid "0beb8076-06a1-46df-859e-1c0f5f5e18cb")
 	)
 	(gr_line
-		(start 97.43 163.23)
+		(start 97.46 165.96)
 		(end 97.43 158.33)
 		(stroke
 			(width 0.2)
@@ -4295,7 +3656,7 @@
 		(uuid "24d433db-efb8-42ab-bab5-6bc8483fe0b8")
 	)
 	(gr_line
-		(start 97.43 148.23)
+		(start 97.46 150.72)
 		(end 97.48 143.13)
 		(stroke
 			(width 0.2)
@@ -4395,7 +3756,7 @@
 	)
 	(gr_line
 		(start 97.43 158.33)
-		(end 97.43 148.23)
+		(end 97.46 150.72)
 		(stroke
 			(width 0.2)
 			(type default)
@@ -4549,7 +3910,7 @@
 	)
 	(gr_line
 		(start 92.43 143.08)
-		(end 97.53 148.23)
+		(end 97.46 150.72)
 		(stroke
 			(width 0.2)
 			(type default)
@@ -4593,7 +3954,7 @@
 	)
 	(gr_line
 		(start 89.78 163.38)
-		(end 97.43 163.23)
+		(end 97.46 165.96)
 		(stroke
 			(width 0.2)
 			(type default)
@@ -4625,7 +3986,7 @@
 		(uuid "ed053c39-5bf2-4205-92d8-6c7c1626412e")
 	)
 	(gr_line
-		(start 120.28 87.33)
+		(start 117.78 87.22)
 		(end 138.28 87.33)
 		(stroke
 			(width 0.2)

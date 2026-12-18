@@ -85,8 +85,9 @@ def header2(ref, a, b):
 # Colocación. Cada fila de salida lógica ocupa 2 filas, como las bornas (paso de 5,08 mm).
 # ----------------------------------------------------------------------------------------------
 G, V = 18, 19          # columnas de masa y de alimentación de las tiras de salida
-for (d_hi, d_lo, r, r0, hi_y) in (("D1", "D2", "R3", 4, "+3V3"), ("D3", "D4", "R4", 6, "+3V3"),
-                                  ("D5", "D6", "R5", 10, "+5V"), ("D7", "D8", "R6", 12, "+5V")):
+# Entre el grupo de un canal y el del otro queda una fila vacía: así ningún nodo del A queda junto a uno del B.
+for (d_hi, d_lo, r, r0, hi_y) in (("D1", "D2", "R3", 3, "+3V3"), ("D3", "D4", "R4", 6, "+3V3"),
+                                  ("D5", "D6", "R5", 9, "+5V"), ("D7", "D8", "R6", 12, "+5V")):
     axial(d_hi, (V, r0), (V + 4, r0))               # cátodo (1) a la alimentación, ánodo (2) al nodo
     axial(d_lo, (V + 4, r0 + 1), (G, r0 + 1))       # cátodo (1) al nodo, ánodo (2) a masa
     axial(r, (V + 5, r0 + 1), (V + 9, r0 + 1))      # 1 al nodo, 2 a la borna
@@ -105,7 +106,7 @@ terminal("J5", 36, 27, 2)
 # --- Resto de piezas ---
 axial("R1", (ESP_RIGHT + 1, ESP_Y0 + 13), (ESP_RIGHT + 1, ESP_Y0 + 9))   # 100 k: GPIO22 a masa, pegada a su pin
 axial("R2", (ESP_LEFT - 1, ESP_Y0 + 5), (ESP_LEFT - 1, ESP_Y0 + 1))     # 100 k: GPIO27 a masa, pegada a su pin
-axial("R13", (27, 20), (27, 24))     # 330: salida del contador hacia GPIO35
+axial("R13", (22, 15), (18, 15))     # 330: salida del contador (U2.12) hacia GPIO35, bajo U2
 axial("C3", (26, 23), (26, 21))      # 100 nF junto a U2 (patas a 5,08 mm)
 axial("C1", (31, 25), (28, 25))      # 100 nF junto a U1
 axial("C2", (32, 23), (32, 22))      # 10 uF: el + (1) hacia U1.14
@@ -115,7 +116,7 @@ axial("F3", (33, 17), (35, 17))      # fusible de la borna de 5 V
 for q, rs, rp, f, d, ox, yb in (("Q1", "R7", "R8", "F1", "D9", 22, 40), ("Q2", "R9", "R10", "F2", "D10", 22, 48)):
     axial(rs, (ox, yb), (ox + 4, yb))
     to220(q, ox + 5, yb)
-    axial(rp, (ox + 5, yb - 1), (ox + 5, yb - 5))
+    axial(rp, (ox + 4, yb - 1), (ox + 4, yb - 5))     # 1 junto a R7.2 (puerta), no junto al drenador
     axial(f, (ox + 8, yb - 1), (ox + 6, yb - 1))       # 1 hacia la borna, 2 al drenador
     axial(d, (ox + 6, yb - 2), (ox + 11, yb - 2))      # cátodo (1) al drenador, ánodo (2) a masa
 
@@ -197,6 +198,13 @@ def check(all_nets, wires):
             if h in bodies:
                 errors.append(f"Los cuerpos de {ref} y {bodies[h]} se pisan en {hole_name(h)}")
             bodies[h] = ref
+    # Ningún hilo por la zona de la antena (se mira la recta entre sus dos agujeros).
+    for a, b, name in wires:
+        n = 4 * max(abs(b[0] - a[0]), abs(b[1] - a[1]))
+        for i in range(n + 1):
+            if (round(a[0] + (b[0] - a[0]) * i / n), round(a[1] + (b[1] - a[1]) * i / n)) in KEEP_OUT:
+                errors.append(f"El hilo {hole_name(a)} – {hole_name(b)} ({name}) pasa por la zona de la antena")
+                break
     # Las redes reconstruidas con los hilos tienen que ser las del esquema.
     parent = {}
 
@@ -232,24 +240,28 @@ def check(all_nets, wires):
     return errors, warnings
 
 
-# Fases de montaje: cada una se suelda entera (piezas, luego GND, +5V, +3V3 y señales) y se prueba antes de la siguiente.
-PHASES = [
-    ("Chips y alimentación", ["J1", "U1", "U2", "C1", "C2", "C3", "R1", "R2"]),
-    ("Salidas de 3,3 y 5 V", ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "R3", "R4", "R5", "R6", "J2", "J3"]),
-    ("Entrada y 5 V del sensor", ["R11", "R12", "R13", "D11", "D12", "C4", "JP1", "JP2", "J5", "F3", "J6"]),
-    ("Colector abierto", ["Q1", "Q2", "R7", "R8", "R9", "R10", "F1", "F2", "D9", "D10", "J4"]),
+# Zonas de la placa. Se sueldan primero todas las piezas; después, cada red de alimentación se tira por tramos (uno por
+# zona, y se mide al acabar cada uno) y las señales por tandas (una por zona, cada una con su prueba).
+ZONES = [
+    ("chips e ideaspark", ["J1", "U1", "U2", "C1", "C2", "C3", "R1", "R2"]),
+    ("salidas de 3,3 y 5 V", ["D1", "D2", "D3", "D4", "D5", "D6", "D7", "D8", "R3", "R4", "R5", "R6", "J2", "J3"]),
+    ("entrada y 5 V del sensor", ["R11", "R12", "R13", "D11", "D12", "C4", "JP1", "JP2", "J5", "F3", "J6"]),
+    ("colector abierto", ["Q1", "Q2", "R7", "R8", "R9", "R10", "F1", "F2", "D9", "D10", "J4"]),
 ]
-PHASE_OF = {ref: k for k, (_, refs) in enumerate(PHASES) for ref in refs}
-WIRE_PHASE = {}   # (a, b, red) -> fase en la que se suelda
+ZONE_OF = {ref: k for k, (_, refs) in enumerate(ZONES) for ref in refs}
+SOLDERED = ZONES[0][1]      # ya soldadas el 18/12/2026
+POWER = ["GND", "+5V", "+3V3"]
+POWER_REF = {"GND": "J1.3", "+5V": "J1.1", "+3V3": "J1.2"}   # donde se deja fija una punta del polímetro
+POWER_LABEL = {"GND": "el GND de la ideaspark", "+5V": "el VIN de la ideaspark", "+3V3": "el 3V3 de la ideaspark"}
+WIRE_ZONE = {}   # (a, b, red) -> zona (tramo o tanda) en la que se suelda
 
 
 def plan():
-    """Hilos por fases: en cada fase, cada red se une solo entre las patillas de las piezas ya puestas, ampliando lo
-    que ya estaba soldado (Kruskal con lo anterior ya unido). Así ningún hilo acaba en el agujero de una pieza que
-    todavía no está."""
+    """Hilos por zonas: en cada red, el tramo de una zona une sus patillas con lo de las zonas anteriores (Kruskal con
+    lo anterior ya unido). Así cada tramo se puede medir en cuanto está soldado."""
     all_nets = nets()
     wires = []
-    WIRE_PHASE.clear()
+    WIRE_ZONE.clear()
     for name, pins in all_nets.items():
         parent = {}
 
@@ -260,66 +272,86 @@ def plan():
                 h = parent[h]
             return h
         present = set()
-        for k in range(len(PHASES)):
-            present |= {h for p, h in pins.items() if PHASE_OF[p.split(".")[0]] == k}
+        for k in range(len(ZONES)):
+            present |= {h for p, h in pins.items() if ZONE_OF[p.split(".")[0]] == k}
             pts = sorted(present)
             for d, a, b in sorted((math.dist(a, b), a, b) for a, b in itertools.combinations(pts, 2)):
                 ra, rb = find(a), find(b)
                 if ra != rb:
                     parent[ra] = rb
                     wires.append((a, b, name))
-                    WIRE_PHASE[(a, b, name)] = k
+                    WIRE_ZONE[(a, b, name)] = k
     return all_nets, wires
 
 
-def phase_tests():
-    """La prueba de cada fase, con los agujeros donde se mide."""
+# Pasos de las líneas: las tres redes de alimentación y las cuatro tandas de señales.
+STEPS = [("lineas_gnd", "GND"), ("lineas_5v", "+5V"), ("lineas_3v3", "+3V3")] + \
+        [(f"senales_{k + 1}", f"señales, tanda {k + 1} ({title})") for k, (title, _) in enumerate(ZONES)]
+
+
+def step_of(wire):
+    """Paso en que se suelda un hilo: 0-2, las redes de alimentación; 3-6, las tandas de señales."""
+    name = wire[2]
+    return POWER.index(name) if name in POWER else len(POWER) + WIRE_ZONE[wire]
+
+
+def power_test():
     def h(ref, pin):
         return hole_name(PARTS[ref][0][pin])
-    return [
-        f"""**Prueba de la fase 1**
+    return f"""Con el USB conectado y el polímetro:
 
-1. Antes de enchufar: que GND, +5V y +3V3 no estén en corto entre sí.
-2. Con el USB: 5 V entre las patillas 14 y 7 de U1 ({h("U1", 14)} y {h("U1", 7)}), y 3,3 V entre las de U2
-   ({h("U2", 14)} y {h("U2", 7)}). Si un chip recibiera la tensión del otro no se rompería, pero no se sigue hasta
-   corregirlo.
-3. Con la salida a 1 kHz y el 50 %, con el ADALM2000 (1+ en el punto, 1− y la masa a GND): en la patilla 4 de U2
+1. 5 V entre las patillas 14 y 7 de U1 ({h("U1", 14)} y {h("U1", 7)}), y 3,3 V entre las de U2 ({h("U2", 14)} y
+   {h("U2", 7)}). Si un chip recibiera la tensión del otro no se rompería, pero no se sigue hasta corregirlo.
+2. 5 V entre las patillas 1 y 2 de J6 ({h("J6", 1)} y {h("J6", 2)}), la borna que alimenta el sensor (pasa por F3).
+"""
+
+
+def tanda_tests():
+    """La prueba de cada tanda de señales, con los agujeros donde se mide."""
+    def h(ref, pin):
+        return hole_name(PARTS[ref][0][pin])
+    before = "Antes de enchufar, que GND, +5V y +3V3 siguen sin corto entre sí."
+    return [
+        f"""**Prueba de la tanda 1**
+
+1. {before}
+2. Con la salida a 1 kHz y el 50 %, con el ADALM2000 (1+ en el punto, 1− y la masa a GND): en la patilla 4 de U2
    ({h("U2", 4)}), una cuadrada de 0 a 3,3 V; en las patillas 3 y 6 de U1 ({h("U1", 3)} y {h("U1", 6)}), de 0 a
    5 V. El canal B (GPIO27) todavía no lo usa el programa: sus salidas (patilla 8 de U2, 8 y 11 de U1) se quedan
    quietas.
 
-Hasta la fase 3, la patilla 11 de U2 (la entrada) queda al aire: en pruebas cortas no pasa nada.
+Hasta la tanda 3, la patilla 11 de U2 (la entrada) queda al aire: en pruebas cortas no pasa nada.
 """,
-        f"""**Prueba de la fase 2**
+        f"""**Prueba de la tanda 2**
 
-1. Antes de enchufar: que GND, +5V y +3V3 siguen sin corto entre sí.
+1. {before}
 2. Con la salida a 1 kHz, con el ADALM2000 contra la patilla 3 de cada borna (GND): en la 1 de J2 ({h("J2", 1)},
    A·3V3), una cuadrada de 0 a 3,3 V; en la 1 de J3 ({h("J3", 1)}, A·5V), de 0 a 5 V. Las patillas 2 (el canal B),
    quietas en 0 V.
 """,
-        f"""**Prueba de la fase 3**
+        f"""**Prueba de la tanda 3**
 
-1. Sin jumpers en JP1 ni JP2.
-2. 5 V entre las patillas 1 y 2 de J6 ({h("J6", 1)} y {h("J6", 2)}).
-3. Un cable de la patilla 1 de J2 (A·3V3) a la 1 de J5 ({h("J5", 1)}, IN). Con la salida a 1 kHz, la entrada de
+1. {before} Sin jumpers en JP1 ni JP2.
+2. Un cable de la patilla 1 de J2 (A·3V3) a la 1 de J5 ({h("J5", 1)}, IN). Con la salida a 1 kHz, la entrada de
    iBGenP mide 1000 Hz. Después, `tools/verify_counter.py` y `tools/verify_bursts.py --lazo` deben dar OK.
 """,
-        f"""**Prueba de la fase 4**
+        f"""**Prueba de la tanda 4**
 
-1. Una resistencia de 4,7 kΩ de la patilla 1 de J4 ({h("J4", 1)}, A·OC) a la 1 de J6 (5 V).
-2. Con la salida a 1 kHz y el 30 %, con el ADALM2000 en la patilla 1 de J4: una cuadrada de 0 a 5 V con el ciclo
+1. {before}
+2. Una resistencia de 4,7 kΩ de la patilla 1 de J4 ({h("J4", 1)}, A·OC) a la 1 de J6 (5 V).
+3. Con la salida a 1 kHz y el 30 %, con el ADALM2000 en la patilla 1 de J4: una cuadrada de 0 a 5 V con el ciclo
    invertido (un 70 %).
-3. Lazo: sin la resistencia, un cable de la patilla 1 de J4 a la 1 de J5 y el jumper PULL-UP (JP1) puesto: la
+4. Lazo: sin la resistencia, un cable de la patilla 1 de J4 a la 1 de J5 y el jumper PULL-UP (JP1) puesto: la
    entrada mide 1000 Hz.
 
-Con las cuatro fases hechas, las pruebas de cortocircuito de «Cómo se probará» en [`adaptador.md`](adaptador.md).
+Con las cuatro tandas hechas, las pruebas de cortocircuito de «Cómo se probará» en [`adaptador.md`](adaptador.md).
 """,
     ]
 
 
-def draw(all_nets, wires, path, mirror=False, phase=None):
-    """Dibuja la placa. Con phase (0, 1...), solo las piezas y los hilos hasta esa fase: los de fases anteriores, en
-    gris, y los de la fase, en color."""
+def draw(all_nets, wires, path, mirror=False, step=None):
+    """Dibuja la placa con todas las piezas. step: None, todos los hilos; "piezas", ninguno; un número (0, 1...), los
+    hilos de ese paso en color (los de una red de alimentación, con el número de su tramo) y los de antes, en gris."""
     from PIL import Image, ImageDraw, ImageFont
     S, L, T = 24, 44, 30
     ymax = 56
@@ -344,18 +376,16 @@ def draw(all_nets, wires, path, mirror=False, phase=None):
     for x in range(1, COLS + 1):
         d.text((P((x, 0))[0] - 6, T + ymax * S - 4), col_name(x), fill=(255, 255, 255), font=f)
     title = []
-    if phase is not None:
-        title.append(f"FASE {phase + 1}: {PHASES[phase][0].upper()} (en gris, lo de fases anteriores)")
+    if step == "piezas":
+        title.append("TODAS LAS PIEZAS (las líneas van después)")
+    elif step is not None:
+        label = STEPS[step][1]
+        extra = ", con el número de tramo en magenta" if step < len(POWER) else ""
+        title.append(f"LÍNEAS: {label.upper()}{extra} (en gris, lo soldado antes)")
     if mirror:
         title.append("VISTA DESDE LA CARA DE SOLDADURA (las letras van al revés)")
     if title:
         d.text((L, 6), " · ".join(title), fill=(255, 255, 255), font=fb)
-
-    def shown(ref):
-        return phase is None or ref == "J1" or PHASE_OF[ref] <= phase
-
-    def old(ref):
-        return phase is not None and ref != "J1" and PHASE_OF[ref] < phase
     for y in range(1, ROWS + 1):
         if y % 5 == 0 or y == 1:
             d.text((4, P((1, y))[1] - 6), str(y), fill=(255, 255, 255), font=f)
@@ -373,37 +403,37 @@ def draw(all_nets, wires, path, mirror=False, phase=None):
     col = {"gnd": (0, 0, 0), "p5": (220, 30, 30), "p3": (255, 150, 0), "sig": (40, 90, 255)}
     # cuerpos
     for ref, (pins, body) in PARTS.items():
-        if not shown(ref):
-            continue
         for h in (set() if mirror else body):
             cx, cy = P(h)
-            d.rectangle((cx - 9, cy - 9, cx + 9, cy + 9), fill=(150, 160, 155) if old(ref) else (235, 235, 235))
+            d.rectangle((cx - 9, cy - 9, cx + 9, cy + 9), fill=(235, 235, 235))
         hs = list(pins.values())
         xm = sum(h[0] for h in hs) / len(hs)
         ym = sum(h[1] for h in hs) / len(hs)
         cx, cy = P((xm, ym))
         d.text((cx - 8, cy - 6), ref, fill=(0, 0, 0), font=fb)
-    for a, b, name in wires:
-        k = WIRE_PHASE.get((a, b, name), 0)
-        if phase is None or k == phase:
-            d.line((*P(a), *P(b)), fill=col[kind(name)], width=3)
-        elif k < phase:
-            d.line((*P(a), *P(b)), fill=(120, 130, 125), width=2)
+    labels = []
+    if step != "piezas":
+        for w in wires:
+            a, b, name = w
+            k = step_of(w)
+            if step is None or k == step:
+                d.line((*P(a), *P(b)), fill=col[kind(name)], width=3)
+                if step is not None and name in POWER:
+                    labels.append(((P(a)[0] + P(b)[0]) / 2, (P(a)[1] + P(b)[1]) / 2, WIRE_ZONE[w] + 1))
+            elif k < step:
+                d.line((*P(a), *P(b)), fill=(120, 130, 125), width=2)
     for name, pins in all_nets.items():
         for pin, h in pins.items():
-            ref = pin.split(".")[0]
-            if not shown(ref):
-                continue
             cx, cy = P(h)
-            d.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), outline=(120, 130, 125) if old(ref) else col[kind(name)],
-                      width=3, fill=(250, 250, 160))
+            d.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), outline=col[kind(name)], width=3, fill=(250, 250, 160))
     for ref, (pins, body) in PARTS.items():
-        if not shown(ref):
-            continue
         for n, h in pins.items():
             if ref.startswith(("U", "J", "Q")):
                 cx, cy = P(h)
                 d.text((cx - 4, cy - 6), str(n), fill=(0, 0, 0), font=f)
+    for cx, cy, n in labels:
+        d.rectangle((cx - 7, cy - 7, cx + 7, cy + 7), fill=(230, 0, 200), outline=(255, 255, 255), width=1)
+        d.text((cx - 3, cy - 6), str(n), fill=(255, 255, 255), font=fb)
     im.save(path)
 
 
@@ -459,7 +489,7 @@ def informe(all_nets, wires):
     out = []
     out.append(f"""# Montaje del adaptador en la placa perforada
 
-**Estado: en montaje desde el 18/12/2026; la ideaspark ya está soldada.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
+**Estado: en montaje desde el 18/12/2026; la ideaspark y las piezas de la zona 1 ya están soldadas.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
 que además comprueba que las uniones son exactamente las del esquema
 ([`docs/adaptador.md`](adaptador.md)) y que ninguna pieza pisa a otra. No lo edites a mano: cambia la colocación en el
 script y vuelve a lanzarlo.
@@ -519,54 +549,95 @@ Los agujeros van en el orden de las patillas (1, 2, 3...).
             f"patilla 1 en {hole_name(pins[1])}, hasta la {max(pins)} en {hole_name(pins[max(pins)])}"
         out.append(f"| {ref} | {VALUES[ref]} | {holes} | {part_note(ref)} |")
     out.append("""
-## Montaje por fases
+## Montaje
 
-Se monta en cuatro fases, y cada una se prueba antes de pasar a la siguiente. En cada fase:
+Primero **todas las piezas**; después las líneas, **por redes y por tramos**: GND, luego +5V y luego +3V3, midiendo
+cada tramo en cuanto está soldado; y al final **las señales, por tandas**, cada una con su prueba (decidido por Joseba
+el 18/12/2026, en lugar de montar y probar por fases).
 
-1. **Las piezas primero**, y después las líneas: un hilo soldado en el agujero de una patilla lo llena de estaño, y la
-   patilla ya no entra.
-2. **Las líneas, por redes: GND, luego +5V, luego +3V3, y al final las señales.** Al acabar cada red de alimentación,
-   con el polímetro: continuidad entre todos sus puntos, y que no está en corto con las anteriores. Con la ideaspark
-   puesta, entre GND y +5V o +3V3 la lectura sube poco a poco (se cargan sus condensadores): eso no es un corto; un
-   corto da casi 0 Ω y se queda ahí.
-3. **La prueba de la fase**, con el USB conectado.
-
-**Puente** es una gota de estaño entre dos agujeros vecinos; **hilo** es cable aislado por la cara de soldadura, de un
-agujero a otro (los que cruzan por debajo de la ideaspark están permitidos). Los hilos se sueldan a la isleta de la
-patilla, y las patillas no se doblan hacia otros agujeros. Cada lista une solo piezas que ya están puestas en esa fase
-o en las anteriores.
+- **Puente** es una gota de estaño entre dos agujeros vecinos; **hilo** es cable aislado por la cara de soldadura, de
+  un agujero a otro (los que cruzan por debajo de la ideaspark están permitidos; por la zona de la antena, ninguno).
+  Los hilos se sueldan a la isleta de la patilla, y las patillas no se doblan hacia otros agujeros.
+- Las piezas van antes que las líneas porque un hilo soldado en el agujero de una patilla lo llena de estaño, y la
+  patilla ya no entra.
+- **Los tramos y las tandas siguen las zonas de la placa:** """ + "; ".join(
+        f"{k + 1}, {title}" for k, (title, _) in enumerate(ZONES)) + """. Cada tramo une su zona con lo ya soldado:
+  si un punto no pita, el fallo está en ese tramo.
+- **Las medidas de los tramos, sin el USB**, con el polímetro. Con la ideaspark puesta, entre dos redes de
+  alimentación la lectura sube poco a poco (se cargan sus condensadores): eso no es un corto. Un corto da casi 0 Ω y
+  se queda ahí.
 """)
-    order = ["GND", "+5V", "+3V3"] + [n for n in all_nets if n not in ("GND", "+5V", "+3V3")]
-    for k, (title, refs) in enumerate(PHASES):
-        out.append(f"### Fase {k + 1}: {title}\n")
-        out.append(f"Dibujo: [desde la cara de las piezas](../hardware/montaje/fase{k + 1}.png) y "
-                   f"[desde la de soldadura](../hardware/montaje/fase{k + 1}_soldadura.png).\n")
-        parts = [r for r in refs if r != "J1"]
-        out.append("**Piezas** (agujeros, en la tabla de arriba): " + ", ".join(
-            f"{r} ({VALUES[r]})" for r in sorted(parts, key=natural)) + ".\n")
-        if k == 0:
-            out.append("La ideaspark (J1) ya está soldada.\n")
-        n_br = n_w = 0
-        for name in order:
-            ws = [(a, b) for a, b, n in wires if n == name and WIRE_PHASE[(a, b, n)] == k]
+    out.append("### 1. Las piezas\n")
+    out.append("Dibujo: [todas las piezas](../hardware/montaje/piezas.png).\n")
+    out.append("Ya soldadas (18/12/2026): la ideaspark, " + ", ".join(
+        r for r in sorted(SOLDERED, key=natural) if r != "J1") + ". Faltan, por zonas (agujeros y notas, en la tabla "
+               "de arriba):\n")
+    for k, (title, refs) in enumerate(ZONES):
+        todo = [r for r in sorted(refs, key=natural) if r not in SOLDERED]
+        if todo:
+            out.append(f"- **Zona {k + 1}, {title}:** " + ", ".join(f"{r} ({VALUES[r]})" for r in todo) + ".")
+    out.append("\nMejor de las más bajas a las más altas: resistencias y diodos; luego los cerámicos y los pines; y al "
+               "final los IRL510, los fusibles y las bornas. Así la placa se apoya plana al darle la vuelta.\n")
+
+    def joins(ws):
+        lines = []
+        for a, b in ws:
+            adjacent = abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1
+            lines.append(f"- {'puente' if adjacent else 'hilo'} {hole_name(a)} – {hole_name(b)}")
+        return lines
+
+    def h(pin):
+        return hole_name(pin_hole(*pin.split(".")))
+    n = 2
+    for name, (fname, _) in zip(POWER, STEPS):
+        out.append(f"### {n}. {name}\n")
+        out.append(f"Dibujos: [desde la cara de las piezas](../hardware/montaje/{fname}.png) y "
+                   f"[desde la de soldadura](../hardware/montaje/{fname}_soldadura.png). El número de cada hilo es "
+                   "su tramo.\n")
+        ref = POWER_REF[name]
+        for k, (title, refs) in enumerate(ZONES):
+            ws = [(a, b) for a, b, nn in wires if nn == name and WIRE_ZONE[(a, b, nn)] == k]
             if not ws:
                 continue
-            out.append(f"**{name}**\n")
-            for a, b in ws:
-                adjacent = abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1
-                n_br += adjacent
-                n_w += not adjacent
-                out.append(f"- {'puente' if adjacent else 'hilo'} {hole_name(a)} – {hole_name(b)}")
-            out.append("")
-        out.append(f"En esta fase: {n_br} puentes y {n_w} hilos.\n")
-        out.append(phase_tests()[k])
+            out.append(f"**Tramo {k + 1} ({title})**\n")
+            out.extend(joins(ws))
+            pts = [p for p in all_nets[name] if ZONE_OF[p.split(".")[0]] == k and p != ref]
+            holes = sorted({h(p) for p in pts}, key=lambda s: (len(s.split("-")[0]), s.split("-")[0],
+                                                                int(s.split("-")[1])))
+            check_txt = (f"\nAl acabarlo, sin el USB: con una punta en {h(ref)} ({POWER_LABEL[name]}), tienen que pitar "
+                         + ", ".join(holes) + ".")
+            if name == "+5V":
+                check_txt += f" Y entre {h(ref)} y {h(POWER_REF['GND'])} (GND), la lectura no se queda en 0."
+            if name == "+3V3":
+                check_txt += (f" Y entre {h(ref)} y {h(POWER_REF['GND'])} (GND), y entre {h(ref)} y "
+                              f"{h(POWER_REF['+5V'])} (+5V), la lectura no se queda en 0.")
+            out.append(check_txt + "\n")
+        n += 1
+    out.append(f"### {n}. Prueba de la alimentación\n")
+    out.append(power_test())
+    n += 1
+    order = [nn for nn in all_nets if nn not in POWER]
+    tests = tanda_tests()
+    for k, (title, refs) in enumerate(ZONES):
+        fname = STEPS[len(POWER) + k][0]
+        out.append(f"### {n}. Señales, tanda {k + 1}: {title}\n")
+        out.append(f"Dibujos: [desde la cara de las piezas](../hardware/montaje/{fname}.png) y "
+                   f"[desde la de soldadura](../hardware/montaje/{fname}_soldadura.png).\n")
+        for name in order:
+            ws = [(a, b) for a, b, nn in wires if nn == name and WIRE_ZONE[(a, b, nn)] == k]
+            if ws:
+                out.append(f"**{name}**\n")
+                out.extend(joins(ws))
+                out.append("")
+        out.append(tests[k])
+        n += 1
     br = sum(1 for a, b, _ in wires if abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1)
     out.append(f"En total: {br} puentes y {len(wires) - br} hilos.\n")
     out.append("""## Lo que está por confirmar
 
 - Con las piezas en la mano, que cada una entra en sus agujeros
   (sobre todo los 330 Ω y 100 kΩ, que se han puesto a 4 agujeros, y los diodos P6KE33A y los 1N5819 de 5).
-- Es un primer reparto: sobran sitio y huecos, así que se puede cambiar. Se vuelve a lanzar el script y se rehace todo.
+- Lo que no está soldado se puede mover todavía: se cambia en el script, se vuelve a lanzar y se rehace todo.
 """)
     return "\n".join(out)
 
@@ -584,9 +655,10 @@ def main():
         print("MAL:", e)
     draw(all_nets, wires, os.path.join(HERE, "montaje.png"))
     draw(all_nets, wires, os.path.join(HERE, "montaje_soldadura.png"), mirror=True)
-    for k in range(len(PHASES)):
-        draw(all_nets, wires, os.path.join(HERE, f"fase{k + 1}.png"), phase=k)
-        draw(all_nets, wires, os.path.join(HERE, f"fase{k + 1}_soldadura.png"), mirror=True, phase=k)
+    draw(all_nets, wires, os.path.join(HERE, "piezas.png"), step="piezas")
+    for k, (fname, _) in enumerate(STEPS):
+        draw(all_nets, wires, os.path.join(HERE, f"{fname}.png"), step=k)
+        draw(all_nets, wires, os.path.join(HERE, f"{fname}_soldadura.png"), mirror=True, step=k)
     if not errors:
         with open(os.path.join(HERE, "..", "..", "docs", "montaje.md"), "w", encoding="utf-8") as f:
             f.write(informe(all_nets, wires))
