@@ -555,9 +555,13 @@ Primero **todas las piezas**; después las líneas, **por redes y por tramos**: 
 cada tramo en cuanto está soldado; y al final **las señales, por tandas**, cada una con su prueba (decidido por Joseba
 el 18/12/2026, en lugar de montar y probar por fases).
 
-- **Puente** es una gota de estaño entre dos agujeros vecinos; **hilo** es cable aislado por la cara de soldadura, de
-  un agujero a otro (los que cruzan por debajo de la ideaspark están permitidos; por la zona de la antena, ninguno).
-  Los hilos se sueldan a la isleta de la patilla, y las patillas no se doblan hacia otros agujeros.
+- **Puente** une dos agujeros vecinos. Lo mejor es doblar la patilla sobrante de una de las dos piezas sobre la
+  isleta de al lado, plana contra el cobre, y soldarla (así los hace Joseba); vale también un trozo de patilla
+  cortada, o una gota de estaño. Solo con las dos piezas ya puestas: una patilla doblada sobre un agujero vacío le
+  tapa el sitio a la pieza que va ahí.
+- **Hilo** es cable aislado por la cara de soldadura, de un agujero a otro (los que cruzan por debajo de la ideaspark
+  están permitidos; por la zona de la antena, ninguno). Los hilos se sueldan a la isleta de la patilla, y ninguna
+  patilla se mete en otro agujero.
 - Las piezas van antes que las líneas porque un hilo soldado en el agujero de una patilla lo llena de estaño, y la
   patilla ya no entra.
 - **Los tramos y las tandas siguen las zonas de la placa:** """ + "; ".join(
