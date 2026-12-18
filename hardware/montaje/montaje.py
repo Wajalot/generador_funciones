@@ -240,6 +240,23 @@ def check(all_nets, wires):
     return errors, warnings
 
 
+def bare_ok(all_nets, a, b, name):
+    """Si un hilo se puede hacer con una patilla sobrante, sin aislar: va recto por una fila o una columna y solo pasa
+    por agujeros sin patilla (o con una de su misma red)."""
+    if (a[0] != b[0] and a[1] != b[1]) or abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1:
+        return False
+    net_at = {h: n for n, pins in all_nets.items() for h in pins.values()}
+    esp_pins = {(x, y) for x in (ESP_LEFT, ESP_RIGHT) for y in range(ESP_Y0, ESP_Y0 + 15)}
+    net_at.setdefault((ESP_LEFT, ESP_Y0 + 1), "GND")       # el otro GND de la ideaspark, sin usar en el esquema
+    for h in hole_row(a, b):
+        if h in net_at:
+            if net_at[h] != name:
+                return False
+        elif h in esp_pins:
+            return False
+    return True
+
+
 # Zonas de la placa. Se sueldan primero todas las piezas; después, cada red de alimentación se tira por tramos (uno por
 # zona, y se mide al acabar cada uno) y las señales por tandas (una por zona, cada una con su prueba).
 ZONES = [
@@ -559,6 +576,8 @@ el 18/12/2026, en lugar de montar y probar por fases).
   isleta de al lado, plana contra el cobre, y soldarla (así los hace Joseba); vale también un trozo de patilla
   cortada, o una gota de estaño. Solo con las dos piezas ya puestas: una patilla doblada sobre un agujero vacío le
   tapa el sitio a la pieza que va ahí.
+- Los hilos que van rectos por una fila o una columna y solo pasan por agujeros libres llevan la marca «vale una
+  patilla sobrante»: se pueden hacer con un trozo de patilla cortada, sin aislar. Los demás, con cable aislado.
 - **Hilo** es cable aislado por la cara de soldadura, de un agujero a otro (los que cruzan por debajo de la ideaspark
   están permitidos; por la zona de la antena, ninguno). Los hilos se sueldan a la isleta de la patilla, y ninguna
   patilla se mete en otro agujero.
@@ -583,11 +602,12 @@ el 18/12/2026, en lugar de montar y probar por fases).
     out.append("\nMejor de las más bajas a las más altas: resistencias y diodos; luego los cerámicos y los pines; y al "
                "final los IRL510, los fusibles y las bornas. Así la placa se apoya plana al darle la vuelta.\n")
 
-    def joins(ws):
+    def joins(ws, name):
         lines = []
         for a, b in ws:
             adjacent = abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1
-            lines.append(f"- {'puente' if adjacent else 'hilo'} {hole_name(a)} – {hole_name(b)}")
+            bare = " (vale una patilla sobrante)" if bare_ok(all_nets, a, b, name) else ""
+            lines.append(f"- {'puente' if adjacent else 'hilo'} {hole_name(a)} – {hole_name(b)}{bare}")
         return lines
 
     def h(pin):
@@ -604,7 +624,7 @@ el 18/12/2026, en lugar de montar y probar por fases).
             if not ws:
                 continue
             out.append(f"**Tramo {k + 1} ({title})**\n")
-            out.extend(joins(ws))
+            out.extend(joins(ws, name))
             pts = [p for p in all_nets[name] if ZONE_OF[p.split(".")[0]] == k and p != ref]
             holes = sorted({h(p) for p in pts}, key=lambda s: (len(s.split("-")[0]), s.split("-")[0],
                                                                 int(s.split("-")[1])))
@@ -631,7 +651,7 @@ el 18/12/2026, en lugar de montar y probar por fases).
             ws = [(a, b) for a, b, nn in wires if nn == name and WIRE_ZONE[(a, b, nn)] == k]
             if ws:
                 out.append(f"**{name}**\n")
-                out.extend(joins(ws))
+                out.extend(joins(ws, name))
                 out.append("")
         out.append(tests[k])
         n += 1

@@ -116,6 +116,8 @@ el 18/12/2026, en lugar de montar y probar por fases).
   isleta de al lado, plana contra el cobre, y soldarla (así los hace Joseba); vale también un trozo de patilla
   cortada, o una gota de estaño. Solo con las dos piezas ya puestas: una patilla doblada sobre un agujero vacío le
   tapa el sitio a la pieza que va ahí.
+- Los hilos que van rectos por una fila o una columna y solo pasan por agujeros libres llevan la marca «vale una
+  patilla sobrante»: se pueden hacer con un trozo de patilla cortada, sin aislar. Los demás, con cable aislado.
 - **Hilo** es cable aislado por la cara de soldadura, de un agujero a otro (los que cruzan por debajo de la ideaspark
   están permitidos; por la zona de la antena, ninguno). Los hilos se sueldan a la isleta de la patilla, y ninguna
   patilla se mete en otro agujero.
@@ -146,7 +148,7 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/lineas_gnd.png) y [de
 **Tramo 1 (chips e ideaspark)**
 
 - puente E'-22 – F'-22
-- hilo B'-23 – B'-25
+- hilo B'-23 – B'-25 (vale una patilla sobrante)
 - hilo Z-21 – B'-20
 - hilo Z-21 – B'-23
 - hilo B'-17 – B'-20
@@ -155,16 +157,16 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/lineas_gnd.png) y [de
 - hilo V-17 – Z-21
 - hilo P-13 – V-17
 - hilo O-5 – P-13
-- hilo C-5 – O-5
+- hilo C-5 – O-5 (vale una patilla sobrante)
 
 Al acabarlo, sin el USB: con una punta en O-5 (el GND de la ideaspark), tienen que pitar C-5, P-13, V-17, Z-21, B'-17, B'-20, B'-23, B'-25, E'-19, E'-22, F'-22.
 
 **Tramo 2 (salidas de 3,3 y 5 V)**
 
-- hilo P-13 – R-13
-- hilo R-4 – R-7
-- hilo R-7 – R-10
-- hilo R-10 – R-13
+- hilo P-13 – R-13 (vale una patilla sobrante)
+- hilo R-4 – R-7 (vale una patilla sobrante)
+- hilo R-7 – R-10 (vale una patilla sobrante)
+- hilo R-10 – R-13 (vale una patilla sobrante)
 - hilo J'-9 – J'-15
 - hilo E'-19 – J'-15
 
@@ -198,14 +200,14 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/lineas_5v.png) y [des
 **Tramo 1 (chips e ideaspark)**
 
 - puente E'-23 – F'-23
-- hilo E'-23 – E'-25
+- hilo E'-23 – E'-25 (vale una patilla sobrante)
 - hilo D-4 – E'-23
 
 Al acabarlo, sin el USB: con una punta en D-4 (el VIN de la ideaspark), tienen que pitar E'-23, E'-25, F'-23. Y entre D-4 y O-5 (GND), la lectura no se queda en 0.
 
 **Tramo 2 (salidas de 3,3 y 5 V)**
 
-- hilo S-9 – S-12
+- hilo S-9 – S-12 (vale una patilla sobrante)
 - hilo D-4 – S-9
 
 Al acabarlo, sin el USB: con una punta en D-4 (el VIN de la ideaspark), tienen que pitar S-9, S-12. Y entre D-4 y O-5 (GND), la lectura no se queda en 0.
@@ -229,7 +231,7 @@ Al acabarlo, sin el USB: con una punta en O-4 (el 3V3 de la ideaspark), tienen q
 
 **Tramo 2 (salidas de 3,3 y 5 V)**
 
-- hilo S-3 – S-6
+- hilo S-3 – S-6 (vale una patilla sobrante)
 - hilo O-4 – S-3
 
 Al acabarlo, sin el USB: con una punta en O-4 (el 3V3 de la ideaspark), tienen que pitar S-3, S-6. Y entre O-4 y O-5 (GND), y entre O-4 y D-4 (+5V), la lectura no se queda en 0.
@@ -273,7 +275,7 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_1.png) y [des
 
 **B·3V3, entre inversores**
 
-- hilo V-18 – Y-18
+- hilo V-18 – Y-18 (vale una patilla sobrante)
 
 **Entrada, entre inversores**
 
@@ -311,7 +313,7 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_2.png) y [des
 
 **B·3V3, borna**
 
-- hilo B'-7 – J'-7
+- hilo B'-7 – J'-7 (vale una patilla sobrante)
 
 **A·5V, nodo de los diodos**
 
@@ -331,7 +333,7 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_2.png) y [des
 
 **B·5V, borna**
 
-- hilo B'-13 – J'-13
+- hilo B'-13 – J'-13 (vale una patilla sobrante)
 
 **Prueba de la tanda 2**
 
