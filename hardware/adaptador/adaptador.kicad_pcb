@@ -4262,6 +4262,17 @@
 		(uuid "0bee2103-d561-41ff-8ee7-f3e5728c7d07")
 	)
 	(gr_line
+		(start 62.03 163.28)
+		(end 69.88 163.28)
+		(stroke
+			(width 0.2)
+			(type default)
+		)
+		(layer "F.Cu")
+		(net 28)
+		(uuid "0ee28c75-c524-42c0-ab0c-af25201ac886")
+	)
+	(gr_line
 		(start 132.605 137.98)
 		(end 109.63 137.88)
 		(stroke
@@ -4273,8 +4284,8 @@
 		(uuid "1e1a0de6-51bf-4627-8443-2a339847c113")
 	)
 	(gr_line
-		(start 132.68 120.43)
-		(end 132.38 171.43)
+		(start 132.88 119.83)
+		(end 132.583529 170.23)
 		(stroke
 			(width 0.2)
 			(type default)
@@ -4293,6 +4304,17 @@
 		(layer "F.Cu")
 		(net 28)
 		(uuid "265306f2-68e7-4460-aee0-d5f606217e90")
+	)
+	(gr_line
+		(start 79.83 163.28)
+		(end 79.83 170.23)
+		(stroke
+			(width 0.2)
+			(type default)
+		)
+		(layer "F.Cu")
+		(net 28)
+		(uuid "27cc3df7-2385-4cb2-abaf-b92b6302207a")
 	)
 	(gr_line
 		(start 122.83 125.38)
@@ -4372,15 +4394,15 @@
 		(uuid "49d7baf7-656f-4f8a-8b72-7f3e34be5af9")
 	)
 	(gr_line
-		(start 132.38 171.43)
-		(end 94.53 170.83)
+		(start 69.88 163.28)
+		(end 89.78 163.28)
 		(stroke
 			(width 0.2)
 			(type default)
 		)
 		(layer "F.Cu")
 		(net 28)
-		(uuid "597310c5-bc32-4bfa-8f40-6323ad329dd8")
+		(uuid "5b77ea7a-4a98-4c81-a4d0-a8180475d1e0")
 	)
 	(gr_line
 		(start 122.88 133.005)
@@ -4405,6 +4427,17 @@
 		(uuid "5dabfdf2-ff73-4f06-a703-f58f03b67c34")
 	)
 	(gr_line
+		(start 59.28 163.33)
+		(end 62.03 163.28)
+		(stroke
+			(width 0.2)
+			(type default)
+		)
+		(layer "F.Cu")
+		(net 28)
+		(uuid "6849a0a5-586b-45db-95ce-9d5a7e6674c6")
+	)
+	(gr_line
 		(start 125.38 54.23)
 		(end 130.63 54.28)
 		(stroke
@@ -4427,15 +4460,15 @@
 		(uuid "72a06bda-ce61-4b7d-b272-010ee3530e69")
 	)
 	(gr_line
-		(start 130.48 127.88)
-		(end 132.58 127.88)
+		(start 79.83 170.23)
+		(end 132.58 170.23)
 		(stroke
 			(width 0.2)
 			(type default)
 		)
 		(layer "F.Cu")
 		(net 28)
-		(uuid "7389217e-aa6f-4b0e-be74-26b2ad081db4")
+		(uuid "778a6289-5b8c-4d93-ab0a-194c2aa123c5")
 	)
 	(gr_line
 		(start 130.63 54.28)
@@ -4449,8 +4482,8 @@
 		(uuid "7c485eea-9041-4ee5-89e4-fd890a1feb70")
 	)
 	(gr_line
-		(start 69.68 117.73)
-		(end 69.88 165.88)
+		(start 55.38 117.73)
+		(end 55.53 163.28)
 		(stroke
 			(width 0.2)
 			(type default)
@@ -4458,17 +4491,6 @@
 		(layer "F.Cu")
 		(net 28)
 		(uuid "7cff3d07-9011-4e92-8960-cb4f374dbe8d")
-	)
-	(gr_line
-		(start 94.53 170.83)
-		(end 87.53 165.93)
-		(stroke
-			(width 0.2)
-			(type default)
-		)
-		(layer "F.Cu")
-		(net 28)
-		(uuid "7d6848c7-82b6-4fb1-9e8b-780598725425")
 	)
 	(gr_line
 		(start 137.98 117.68)
@@ -4482,26 +4504,15 @@
 		(uuid "99717788-f41e-412b-a1d8-1e0881ce30dd")
 	)
 	(gr_line
-		(start 56.82 165.83)
-		(end 59.43 165.88)
+		(start 132.83 127.88)
+		(end 130.53 127.88)
 		(stroke
 			(width 0.2)
 			(type default)
 		)
 		(layer "F.Cu")
 		(net 28)
-		(uuid "a0f3cbc4-a103-43e1-a967-a5d5198cece3")
-	)
-	(gr_line
-		(start 59.43 165.88)
-		(end 87.38 165.88)
-		(stroke
-			(width 0.2)
-			(type default)
-		)
-		(layer "F.Cu")
-		(net 28)
-		(uuid "ae9d7e19-3c9a-498f-967d-1f55aed95d94")
+		(uuid "a9fb582e-b075-4a53-ba97-75897fd7c1f2")
 	)
 	(gr_line
 		(start 109.63 137.88)
@@ -4526,7 +4537,7 @@
 		(uuid "c4a2b9da-8b9f-4271-b8f8-0bd67320c72b")
 	)
 	(gr_line
-		(start 89.88 145.68)
+		(start 92.43 143.08)
 		(end 97.53 148.23)
 		(stroke
 			(width 0.2)
@@ -4535,17 +4546,6 @@
 		(layer "F.Cu")
 		(net 28)
 		(uuid "ca5464dc-c4ec-41d5-9de9-b87e850472c7")
-	)
-	(gr_line
-		(start 97.43 163.23)
-		(end 87.08 165.98)
-		(stroke
-			(width 0.2)
-			(type default)
-		)
-		(layer "F.Cu")
-		(net 28)
-		(uuid "cab99ada-9ca2-44e9-be38-0b21538259ea")
 	)
 	(gr_line
 		(start 130.63 120.53)
@@ -4568,6 +4568,28 @@
 		(layer "F.Cu")
 		(net 28)
 		(uuid "d52cde9c-99c4-4ce1-84c1-9f73d327d6bc")
+	)
+	(gr_line
+		(start 55.53 163.28)
+		(end 59.28 163.33)
+		(stroke
+			(width 0.2)
+			(type default)
+		)
+		(layer "F.Cu")
+		(net 28)
+		(uuid "e410f3ed-18eb-401f-bec9-f958f8572a0c")
+	)
+	(gr_line
+		(start 89.78 163.38)
+		(end 97.43 163.23)
+		(stroke
+			(width 0.2)
+			(type default)
+		)
+		(layer "F.Cu")
+		(net 28)
+		(uuid "e7f0c5f9-3386-41cc-a1d2-f05ce2db3f64")
 	)
 	(gr_line
 		(start 143.68 102.68)
@@ -4604,7 +4626,7 @@
 	)
 	(gr_line
 		(start 94.98 110.08)
-		(end 69.68 117.73)
+		(end 55.38 117.73)
 		(stroke
 			(width 0.2)
 			(type default)
