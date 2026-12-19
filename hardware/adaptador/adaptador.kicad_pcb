@@ -1776,9 +1776,9 @@
 	(footprint "adaptador:F2"
 		(layer "F.Cu")
 		(uuid "6b7fb612-e6d1-4471-b205-173fc447fe38")
-		(at 127.94 56.74)
+		(at 130.48 56.74)
 		(property "Reference" "F2"
-			(at -2.54 -2.2 0)
+			(at -3.81 -2.2 0)
 			(layer "F.SilkS")
 			(uuid "7d3703c3-a2a1-45f8-adfe-8c96ca6db9fe")
 			(effects
@@ -1789,7 +1789,7 @@
 			)
 		)
 		(property "Value" "MF-R010"
-			(at -2.54 2.2 0)
+			(at -3.81 2.2 0)
 			(layer "F.Fab")
 			(uuid "d1d0c1a9-1eee-4c81-8528-f2afcaf66b2d")
 			(effects
@@ -1825,7 +1825,7 @@
 		)
 		(attr through_hole)
 		(fp_rect
-			(start -6.28 -1.2)
+			(start -8.82 -1.2)
 			(end 1.2 1.2)
 			(stroke
 				(width 0.12)
@@ -1845,7 +1845,7 @@
 			(uuid "517d609f-7ec2-49db-bba2-4d007a340030")
 		)
 		(pad "2" thru_hole circle
-			(at -5.08 0)
+			(at -7.62 0)
 			(size 1.8 1.8)
 			(drill 1)
 			(layers "*.Cu" "*.Mask")
