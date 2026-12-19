@@ -270,7 +270,7 @@ ZONES = [
     ("colector abierto", ["Q1", "Q2", "R7", "R8", "R9", "R10", "F1", "F2", "D9", "D10", "J4"]),
 ]
 ZONE_OF = {ref: k for k, (_, refs) in enumerate(ZONES) for ref in refs}
-SOLDERED = ZONES[0][1]      # ya soldadas el 18/12/2026
+SOLDERED = {r for _, refs in ZONES for r in refs}   # todas, soldadas el 18/12/2026
 POWER = ["GND", "+5V", "+3V3"]
 POWER_REF = {"GND": "J1.3", "+5V": "J1.1", "+3V3": "J1.2"}   # donde se deja fija una punta del polímetro
 POWER_LABEL = {"GND": "el GND de la ideaspark", "+5V": "el VIN de la ideaspark", "+3V3": "el 3V3 de la ideaspark"}
@@ -511,7 +511,7 @@ def informe(all_nets, wires):
     out = []
     out.append(f"""# Montaje del adaptador en la placa perforada
 
-**Estado: en montaje desde el 18/12/2026; la ideaspark y las piezas de la zona 1 ya están soldadas.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
+**Estado: en montaje desde el 18/12/2026; todas las piezas están soldadas, y faltan las líneas y las señales.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
 que además comprueba que las uniones son exactamente las del esquema
 ([`docs/adaptador.md`](adaptador.md)) y que ninguna pieza pisa a otra. No lo edites a mano: cambia la colocación en el
 script y vuelve a lanzarlo.
@@ -597,15 +597,19 @@ el 18/12/2026, en lugar de montar y probar por fases).
 """)
     out.append("### 1. Las piezas\n")
     out.append("Dibujo: [todas las piezas](../hardware/montaje/piezas.png).\n")
-    out.append("Ya soldadas (18/12/2026): la ideaspark, " + ", ".join(
-        r for r in sorted(SOLDERED, key=natural) if r != "J1") + ". Faltan, por zonas (agujeros y notas, en la tabla "
-               "de arriba):\n")
-    for k, (title, refs) in enumerate(ZONES):
-        todo = [r for r in sorted(refs, key=natural) if r not in SOLDERED]
-        if todo:
-            out.append(f"- **Zona {k + 1}, {title}:** " + ", ".join(f"{r} ({VALUES[r]})" for r in todo) + ".")
-    out.append("\nMejor de las más bajas a las más altas: resistencias y diodos; luego los cerámicos y los pines; y al "
-               "final los IRL510, los fusibles y las bornas. Así la placa se apoya plana al darle la vuelta.\n")
+    pending = [(k, title, [r for r in sorted(refs, key=natural) if r not in SOLDERED])
+               for k, (title, refs) in enumerate(ZONES)]
+    if not any(todo for _, _, todo in pending):
+        out.append("Todas soldadas el 18/12/2026.\n")
+    else:
+        out.append("Ya soldadas: la ideaspark, " + ", ".join(
+            r for r in sorted(SOLDERED, key=natural) if r != "J1") + ". Faltan, por zonas (agujeros y notas, en la "
+                   "tabla de arriba):\n")
+        for k, title, todo in pending:
+            if todo:
+                out.append(f"- **Zona {k + 1}, {title}:** " + ", ".join(f"{r} ({VALUES[r]})" for r in todo) + ".")
+        out.append("\nMejor de las más bajas a las más altas: resistencias y diodos; luego los cerámicos y los pines; y "
+                   "al final los IRL510, los fusibles y las bornas. Así la placa se apoya plana al darle la vuelta.\n")
 
     def joins(ws, name):
         lines = []

@@ -1,6 +1,6 @@
 # Montaje del adaptador en la placa perforada
 
-**Estado: en montaje desde el 18/12/2026; la ideaspark y las piezas de la zona 1 ya están soldadas.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
+**Estado: en montaje desde el 18/12/2026; todas las piezas están soldadas, y faltan las líneas y las señales.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
 que además comprueba que las uniones son exactamente las del esquema
 ([`docs/adaptador.md`](adaptador.md)) y que ninguna pieza pisa a otra. No lo edites a mano: cambia la colocación en el
 script y vuelve a lanzarlo.
@@ -133,13 +133,7 @@ el 18/12/2026, en lugar de montar y probar por fases).
 
 Dibujo: [todas las piezas](../hardware/montaje/piezas.png).
 
-Ya soldadas (18/12/2026): la ideaspark, C1, C2, C3, R1, R2, U1, U2. Faltan, por zonas (agujeros y notas, en la tabla de arriba):
-
-- **Zona 2, salidas de 3,3 y 5 V:** D1 (diodo 1N5819), D2 (diodo 1N5819), D3 (diodo 1N5819), D4 (diodo 1N5819), D5 (diodo 1N5819), D6 (diodo 1N5819), D7 (diodo 1N5819), D8 (diodo 1N5819), J2 (borna de 3 vías), J3 (borna de 3 vías), R3 (resistencia 330 Ω), R4 (resistencia 330 Ω), R5 (resistencia 330 Ω), R6 (resistencia 330 Ω).
-- **Zona 3, entrada y 5 V del sensor:** C4 (cerámico 100 nF), D11 (diodo 1N4148), D12 (diodo 1N4148), F3 (fusible rearmable MF-R010), J5 (borna de 2 vías), J6 (borna de 2 vías), JP1 (2 pines + jumper), JP2 (2 pines + jumper), R11 (resistencia 10 kΩ), R12 (resistencia 10 kΩ), R13 (resistencia 330 Ω).
-- **Zona 4, colector abierto:** D9 (TVS P6KE33A), D10 (TVS P6KE33A), F1 (fusible rearmable MF-R010), F2 (fusible rearmable MF-R010), J4 (borna de 3 vías), Q1 (IRL510), Q2 (IRL510), R7 (resistencia 330 Ω), R8 (resistencia 100 kΩ), R9 (resistencia 330 Ω), R10 (resistencia 100 kΩ).
-
-Mejor de las más bajas a las más altas: resistencias y diodos; luego los cerámicos y los pines; y al final los IRL510, los fusibles y las bornas. Así la placa se apoya plana al darle la vuelta.
+Todas soldadas el 18/12/2026.
 
 ### 2. GND
 
