@@ -117,11 +117,13 @@ axial("C2", (32, 23), (32, 22))      # 10 uF: el + (1) hacia U1.14
 axial("F3", (33, 17), (35, 17))      # fusible de la borna de 5 V
 
 # Colector abierto A y B: R7/R9 (330), R8/R10 (100 k), Q, F, D (TVS)
-for q, rs, rp, f, d, ox, yb in (("Q1", "R7", "R8", "F1", "D9", 22, 40), ("Q2", "R9", "R10", "F2", "D10", 22, 48)):
+# F2 quedó soldado con un agujero más de separación que F1 (E'-47 en lugar de D'-47; Joseba, 19/12/2026).
+for q, rs, rp, f, d, ox, yb, fo in (("Q1", "R7", "R8", "F1", "D9", 22, 40, 8),
+                                    ("Q2", "R9", "R10", "F2", "D10", 22, 48, 9)):
     axial(rs, (ox, yb), (ox + 4, yb))
     to220(q, ox + 5, yb)
     axial(rp, (ox + 4, yb - 1), (ox + 4, yb - 5))     # 1 junto a R7.2 (puerta), no junto al drenador
-    axial(f, (ox + 8, yb - 1), (ox + 6, yb - 1))       # 1 hacia la borna, 2 al drenador
+    axial(f, (ox + fo, yb - 1), (ox + 6, yb - 1))      # 1 hacia la borna, 2 al drenador
     axial(d, (ox + 6, yb - 2), (ox + 11, yb - 2))      # cátodo (1) al drenador, ánodo (2) a masa
 
 # Entrada del contador

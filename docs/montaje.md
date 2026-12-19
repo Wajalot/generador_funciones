@@ -79,7 +79,7 @@ Los agujeros van en el orden de las patillas (1, 2, 3...).
 | D11 | diodo 1N4148 | S-33 S-29 | franja (cátodo) hacia S-33 |
 | D12 | diodo 1N4148 | S-28 S-24 | franja (cátodo) hacia S-28 |
 | F1 | fusible rearmable MF-R010 | D'-39 B'-39 |  |
-| F2 | fusible rearmable MF-R010 | D'-47 B'-47 |  |
+| F2 | fusible rearmable MF-R010 | E'-47 B'-47 |  |
 | F3 | fusible rearmable MF-R010 | G'-17 I'-17 |  |
 | J2 | borna de 3 vías | K'-5 K'-7 K'-9 | patillas 1=A·3V3, 2=B·3V3, 3=GND (de abajo arriba); la entrada de los cables, hacia el borde |
 | J3 | borna de 3 vías | K'-11 K'-13 K'-15 | patillas 1=A·5V, 2=B·5V, 3=GND (de abajo arriba); la entrada de los cables, hacia el borde |
@@ -418,7 +418,7 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_4.png) y [des
 
 **B·OC, borna**
 
-- hilo D'-47 – K'-37
+- hilo E'-47 – K'-37
 
 **Prueba de la tanda 4**
 
