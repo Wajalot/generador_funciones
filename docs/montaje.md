@@ -141,6 +141,11 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/lineas_gnd.png) y [de
 
 **Tramo 1 (chips e ideaspark)**
 
+- hilo R-4 – R-7 (vale una patilla sobrante; hecho el 18/12/2026)
+- hilo R-7 – R-10 (vale una patilla sobrante; hecho el 18/12/2026)
+- hilo R-10 – R-13 (vale una patilla sobrante; hecho el 18/12/2026)
+- hilo P-13 – R-13 (vale una patilla sobrante; hecho el 18/12/2026)
+- hilo O-5 – R-5 (vale una patilla sobrante; en R-5, soldado sobre la patilla de la columna R; ojo con S-5, al lado, por donde pasa la patilla desnuda del +3V3)
 - puente E'-22 – F'-22
 - hilo B'-23 – B'-25 (vale una patilla sobrante)
 - hilo Z-21 – B'-20
@@ -150,21 +155,16 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/lineas_gnd.png) y [de
 - hilo B'-20 – E'-19
 - hilo V-17 – Z-21
 - hilo P-13 – V-17
-- hilo O-5 – P-13
 - hilo C-5 – O-5 (vale una patilla sobrante)
 
-Al acabarlo, sin el USB: con una punta en O-5 (el GND de la ideaspark), tienen que pitar C-5, P-13, V-17, Z-21, B'-17, B'-20, B'-23, B'-25, E'-19, E'-22, F'-22.
+Al acabarlo, sin el USB: con una punta en O-5 (el GND de la ideaspark), tienen que pitar C-5, P-13, R-4, R-7, R-10, R-13, V-17, Z-21, B'-17, B'-20, B'-23, B'-25, E'-19, E'-22, F'-22.
 
 **Tramo 2 (salidas de 3,3 y 5 V)**
 
-- hilo P-13 – R-13 (vale una patilla sobrante)
-- hilo R-4 – R-7 (vale una patilla sobrante)
-- hilo R-7 – R-10 (vale una patilla sobrante)
-- hilo R-10 – R-13 (vale una patilla sobrante)
 - hilo K'-9 – K'-15
 - hilo E'-19 – K'-15
 
-Al acabarlo, sin el USB: con una punta en O-5 (el GND de la ideaspark), tienen que pitar R-4, R-7, R-10, R-13, K'-9, K'-15.
+Al acabarlo, sin el USB: con una punta en O-5 (el GND de la ideaspark), tienen que pitar K'-9, K'-15.
 
 **Tramo 3 (entrada y 5 V del sensor)**
 

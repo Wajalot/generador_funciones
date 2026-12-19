@@ -223,6 +223,8 @@ def check(all_nets, wires):
             find(h)
     for a, b, _ in wires:
         parent[find(a)] = find(b)
+    for tap, (on, _) in TAPS.items():
+        parent[find(tap)] = find(on)
     groups = {}
     for pins in all_nets.values():
         for p, h in pins.items():
@@ -276,6 +278,20 @@ POWER_REF = {"GND": "J1.3", "+5V": "J1.1", "+3V3": "J1.2"}   # donde se deja fij
 POWER_LABEL = {"GND": "el GND de la ideaspark", "+5V": "el VIN de la ideaspark", "+3V3": "el 3V3 de la ideaspark"}
 WIRE_ZONE = {}   # (a, b, red) -> zona (tramo o tanda) en la que se suelda
 
+# Uniones decididas en la placa, que el plan respeta en vez de calcularlas: (a, b, red, zona, nota).
+FIXED = [
+    ((18, 4), (18, 7), "GND", 0, "hecho el 18/12/2026"),
+    ((18, 7), (18, 10), "GND", 0, "hecho el 18/12/2026"),
+    ((18, 10), (18, 13), "GND", 0, "hecho el 18/12/2026"),
+    ((16, 13), (18, 13), "GND", 0, "hecho el 18/12/2026"),
+    # Joseba, 19/12/2026: la ideaspark va a la patilla de la columna R por la fila 5, en lugar de a P-13.
+    ((15, 5), (18, 5), "GND", 0, "en R-5, soldado sobre la patilla de la columna R; ojo con S-5, al lado, por donde "
+                                 "pasa la patilla desnuda del +3V3"),
+]
+FIXED_NOTE = {(a, b, n): note for a, b, n, _, note in FIXED}
+# Agujeros sin patilla donde un hilo se suelda sobre la patilla sobrante de otro: agujero -> (punta de ese otro, red).
+TAPS = {(18, 5): ((18, 4), "GND")}
+
 
 def plan():
     """Hilos por zonas: en cada red, el tramo de una zona une sus patillas con lo de las zonas anteriores (Kruskal con
@@ -292,6 +308,14 @@ def plan():
                 parent[h] = parent[parent[h]]
                 h = parent[h]
             return h
+        for a, b, n, k, _ in FIXED:
+            if n == name:
+                parent[find(a)] = find(b)
+                wires.append((a, b, name))
+                WIRE_ZONE[(a, b, name)] = k
+        for tap, (on, n) in TAPS.items():
+            if n == name:
+                parent[find(tap)] = find(on)
         present = set()
         for k in range(len(ZONES)):
             present |= {h for p, h in pins.items() if ZONE_OF[p.split(".")[0]] == k}
@@ -447,6 +471,10 @@ def draw(all_nets, wires, path, mirror=False, step=None):
         for pin, h in pins.items():
             cx, cy = P(h)
             d.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), outline=col[kind(name)], width=3, fill=(250, 250, 160))
+    if step != "piezas":
+        for tap, (_, name) in TAPS.items():
+            cx, cy = P(tap)
+            d.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill=col[kind(name)])
     for ref, (pins, body) in PARTS.items():
         for n, h in pins.items():
             if ref.startswith(("U", "J", "Q")):
@@ -615,9 +643,30 @@ el 18/12/2026, en lugar de montar y probar por fases).
         lines = []
         for a, b in ws:
             adjacent = abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1
-            bare = " (vale una patilla sobrante)" if bare_ok(all_nets, a, b, name) else ""
-            lines.append(f"- {'puente' if adjacent else 'hilo'} {hole_name(a)} – {hole_name(b)}{bare}")
+            notes = (["vale una patilla sobrante"] if bare_ok(all_nets, a, b, name) else []) + \
+                ([FIXED_NOTE[(a, b, name)]] if (a, b, name) in FIXED_NOTE else [])
+            extra = f" ({'; '.join(notes)})" if notes else ""
+            lines.append(f"- {'puente' if adjacent else 'hilo'} {hole_name(a)} – {hole_name(b)}{extra}")
         return lines
+
+    def reached(name, kmax):
+        """Patillas de una red unidas a su punto de medida con los tramos hasta kmax."""
+        parent = {}
+
+        def find(x):
+            parent.setdefault(x, x)
+            while parent[x] != x:
+                parent[x] = parent[parent[x]]
+                x = parent[x]
+            return x
+        for a, b, nn in wires:
+            if nn == name and WIRE_ZONE[(a, b, nn)] <= kmax:
+                parent[find(a)] = find(b)
+        for tap, (on, nn) in TAPS.items():
+            if nn == name:
+                parent[find(tap)] = find(on)
+        root = find(all_nets[name][POWER_REF[name]])
+        return {p for p, hh in all_nets[name].items() if find(hh) == root}
 
     def h(pin):
         return hole_name(pin_hole(*pin.split(".")))
@@ -634,7 +683,7 @@ el 18/12/2026, en lugar de montar y probar por fases).
                 continue
             out.append(f"**Tramo {k + 1} ({title})**\n")
             out.extend(joins(ws, name))
-            pts = [p for p in all_nets[name] if ZONE_OF[p.split(".")[0]] == k and p != ref]
+            pts = reached(name, k) - (reached(name, k - 1) if k else {ref})
             holes = sorted({h(p) for p in pts}, key=lambda s: (len(s.split("-")[0]), s.split("-")[0],
                                                                 int(s.split("-")[1])))
             check_txt = (f"\nAl acabarlo, sin el USB: con una punta en {h(ref)} ({POWER_LABEL[name]}), tienen que pitar "
