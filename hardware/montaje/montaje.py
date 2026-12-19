@@ -289,6 +289,8 @@ FIXED = [
                                  "pasa la patilla desnuda del +3V3"),
 ]
 FIXED_NOTE = {(a, b, n): note for a, b, n, _, note in FIXED}
+# Redes ya tiradas y comprobadas en la placa: red -> fecha.
+DONE = {"GND": "19/12/2026"}
 # Agujeros sin patilla donde un hilo se suelda sobre la patilla sobrante de otro: agujero -> (punta de ese otro, red).
 TAPS = {(18, 5): ((18, 4), "GND")}
 
@@ -537,9 +539,16 @@ def natural(ref):
 
 def informe(all_nets, wires):
     out = []
+    done = [f"el {n}" for n in POWER if n in DONE]
+    left = [f"el {n}" for n in POWER if n not in DONE] + ["las señales"]
+    progress = "todas las piezas soldadas"
+    if done:
+        both = len(done) > 1
+        progress += "; " + " y ".join(done) + (", tirados y comprobados" if both else ", tirado y comprobado")
+    progress += "; faltan " + (", ".join(left[:-1]) + " y " if len(left) > 1 else "") + left[-1]
     out.append(f"""# Montaje del adaptador en la placa perforada
 
-**Estado: en montaje desde el 18/12/2026; todas las piezas están soldadas, y faltan las líneas y las señales.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
+**Estado: en montaje desde el 18/12/2026; {progress}.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
 que además comprueba que las uniones son exactamente las del esquema
 ([`docs/adaptador.md`](adaptador.md)) y que ninguna pieza pisa a otra. No lo edites a mano: cambia la colocación en el
 script y vuelve a lanzarlo.
@@ -673,6 +682,8 @@ el 18/12/2026, en lugar de montar y probar por fases).
     n = 2
     for name, (fname, _) in zip(POWER, STEPS):
         out.append(f"### {n}. {name}\n")
+        if name in DONE:
+            out.append(f"**Hecho y comprobado el {DONE[name]}.**\n")
         out.append(f"Dibujos: [desde la cara de las piezas](../hardware/montaje/{fname}.png) y "
                    f"[desde la de soldadura](../hardware/montaje/{fname}_soldadura.png). El número de cada hilo es "
                    "su tramo.\n")

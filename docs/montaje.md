@@ -1,6 +1,6 @@
 # Montaje del adaptador en la placa perforada
 
-**Estado: en montaje desde el 18/12/2026; todas las piezas están soldadas, y faltan las líneas y las señales.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
+**Estado: en montaje desde el 18/12/2026; todas las piezas soldadas; el GND, tirado y comprobado; faltan el +5V, el +3V3 y las señales.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
 que además comprueba que las uniones son exactamente las del esquema
 ([`docs/adaptador.md`](adaptador.md)) y que ninguna pieza pisa a otra. No lo edites a mano: cambia la colocación en el
 script y vuelve a lanzarlo.
@@ -136,6 +136,8 @@ Dibujo: [todas las piezas](../hardware/montaje/piezas.png).
 Todas soldadas el 18/12/2026.
 
 ### 2. GND
+
+**Hecho y comprobado el 19/12/2026.**
 
 Dibujos: [desde la cara de las piezas](../hardware/montaje/lineas_gnd.png) y [desde la de soldadura](../hardware/montaje/lineas_gnd_soldadura.png). El número de cada hilo es su tramo.
 
