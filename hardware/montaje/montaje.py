@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Plano de montaje del adaptador en la placa perforada de 10 x 15 cm (37 columnas x 55 filas).
 
-Coloca las piezas en los agujeros, deduce los hilos y puentes que hacen falta (un árbol de
-mínima longitud por cada red) y comprueba, contra la lista de conexiones del esquema
-(hardware/adaptador/comprueba_red.py), que no falta ni sobra ninguna conexión, que ningún
-agujero junta redes distintas y que no hay piezas encima de otras. Dibuja la placa en
-montaje.png. Las coordenadas son (columna, fila): la columna 1 es la de la izquierda y la
+Coloca las piezas en los agujeros, deduce los hilos y puentes que hacen falta (el GND, con un
+árbol de mínima longitud de hilos rectos; lo demás, con caminos de agujero en agujero) y
+comprueba, contra la lista de conexiones del esquema (hardware/adaptador/comprueba_red.py), que
+no falta ni sobra ninguna conexión, que ningún agujero junta redes distintas y que no hay piezas
+encima de otras. Dibuja la placa en montaje.png. Las coordenadas son (columna, fila): la columna 1 es la de la izquierda y la
 fila 1, la de abajo (los números impresos en la placa suben hacia arriba).
 
     python3 hardware/montaje/montaje.py
@@ -205,12 +205,27 @@ def check(all_nets, wires):
                 errors.append(f"Los cuerpos de {ref} y {bodies[h]} se pisan en {hole_name(h)}")
             bodies[h] = ref
     # Ningún hilo por la zona de la antena (se mira la recta entre sus dos agujeros).
-    for a, b, name in wires:
-        n = 4 * max(abs(b[0] - a[0]), abs(b[1] - a[1]))
-        for i in range(n + 1):
-            if (round(a[0] + (b[0] - a[0]) * i / n), round(a[1] + (b[1] - a[1]) * i / n)) in KEEP_OUT:
-                errors.append(f"El hilo {hole_name(a)} – {hole_name(b)} ({name}) pasa por la zona de la antena")
-                break
+    for w in wires:
+        a, b, name = w
+        if w in PATHS:
+            pts = PATHS[w]
+        else:
+            n = 4 * max(abs(b[0] - a[0]), abs(b[1] - a[1]))
+            pts = [(round(a[0] + (b[0] - a[0]) * i / n), round(a[1] + (b[1] - a[1]) * i / n)) for i in range(n + 1)]
+        if any(h in KEEP_OUT for h in pts):
+            errors.append(f"El hilo {hole_name(a)} – {hole_name(b)} ({name}) pasa por la zona de la antena")
+    # Los hilos de filas y columnas: nunca por una patilla de otra red ni por un agujero tapado; se cuentan los cruces.
+    net_at = {h: n for n, pins in all_nets.items() for h in pins.values()}
+    any_pin = {h for pins, _ in PARTS.values() for h in pins.values()} | ESP_PINS
+    for w, path in PATHS.items():
+        if w[2] not in STRAIGHT_NETS and any(h in BLOCKED for h in path):
+            errors.append(f"El hilo {hole_name(w[0])} – {hole_name(w[1])} ({w[2]}) pasa por un agujero tapado")
+    op = over_pads(all_nets)
+    warnings.append(f"{len(op)} pasos de un hilo aislado por encima de una isleta de otra red"
+                    + (": " + ", ".join(f"{hole_name(h)} ({w[2]})" for w, h in op) if op else ""))
+    cross = sorted(crossings())
+    warnings.append(f"{len(cross)} cruces entre hilos nuevos de redes distintas"
+                    + (": " + ", ".join(hole_name(h) for h in cross) if cross else ""))
     # Las redes reconstruidas con los hilos tienen que ser las del esquema.
     parent = {}
 
@@ -248,19 +263,36 @@ def check(all_nets, wires):
     return errors, warnings
 
 
-def bare_ok(all_nets, a, b, name):
-    """Si un hilo se puede hacer con una patilla sobrante, sin aislar: va recto por una fila o una columna y solo pasa
-    por agujeros sin patilla (o con una de su misma red)."""
-    if (a[0] != b[0] and a[1] != b[1]) or abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1:
+def corners(path):
+    """Agujeros donde el camino dobla."""
+    return [path[i] for i in range(1, len(path) - 1)
+            if (path[i][0] - path[i - 1][0], path[i][1] - path[i - 1][1]) !=
+               (path[i + 1][0] - path[i][0], path[i + 1][1] - path[i][1])]
+
+
+def bare_ok(all_nets, w):
+    """Si un hilo se puede hacer con una patilla sobrante, sin aislar: solo pasa por agujeros sin patilla (o con una
+    de su misma red) y por los que no pasa ningún hilo de otra red. Los rectos del primer plano, además, tienen que ir
+    por una fila o una columna; los de filas y columnas, como mucho con una esquina y sin pasar de BARE_MAX agujeros."""
+    a, b, name = w
+    path = path_of(w)
+    if len(path) == 2 and abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1:
+        return False                      # puente
+    if any(not (1 <= h[0] <= COLS and 1 <= h[1] <= ROWS) for h in path):
+        return False
+    if w in PATHS:
+        if len(corners(path)) > 1 or len(path) - 1 > BARE_MAX:
+            return False
+    elif a[0] != b[0] and a[1] != b[1]:
         return False
     net_at = {h: n for n, pins in all_nets.items() for h in pins.values()}
-    esp_pins = {(x, y) for x in (ESP_LEFT, ESP_RIGHT) for y in range(ESP_Y0, ESP_Y0 + 15)}
     net_at.setdefault((ESP_LEFT, ESP_Y0 + 1), "GND")       # el otro GND de la ideaspark, sin usar en el esquema
-    for h in hole_row(a, b):
+    others = {h for ow, p in PATHS.items() if ow[2] != name for h in p}
+    for h in path[1:-1]:
         if h in net_at:
             if net_at[h] != name:
                 return False
-        elif h in esp_pins:
+        elif h in ESP_PINS or h in others or h in BLOCKED:
             return False
     return True
 
@@ -289,21 +321,62 @@ FIXED = [
     # Joseba, 19/12/2026: la ideaspark va a la patilla de la columna R por la fila 5, en lugar de a P-13.
     ((15, 5), (18, 5), "GND", 0, "en R-5, soldado sobre la patilla de la columna R; ojo con S-5, al lado, por donde "
                                  "pasa la patilla desnuda del +3V3"),
+    # Joseba, 19/12/2026: de J5 a J4 por fuera de las bornas, junto al borde, en lugar de G'-38 – K'-29.
+    ((37, 29), (37, 39), "GND", 3, "por fuera de las bornas, entre ellas y el borde de la placa"),
+    ((19, 3), (19, 6), "+3V3", 1, "hecho el 18/12/2026"),
+    ((19, 9), (19, 12), "+5V", 1, "hecho el 18/12/2026"),
 ]
 FIXED_NOTE = {(a, b, n): note for a, b, n, _, note in FIXED}
+FIXED_PATH = {((37, 29), (37, 39), "GND"): [(37, 29), (38, 29), (38, 39), (37, 39)]}
 # Redes ya tiradas y comprobadas en la placa: red -> fecha.
 DONE = {"GND": "19/12/2026"}
+# Redes que se tiraron con el primer plano (árbol de longitud mínima, hilos rectos). Las demás van por filas y
+# columnas (route).
+STRAIGHT_NETS = {"GND"}
 # Agujeros sin patilla donde un hilo se suelda sobre la patilla sobrante de otro: agujero -> (punta de ese otro, red).
-TAPS = {(18, 5): ((18, 4), "GND")}
+TAPS0 = {(18, 5): ((18, 4), "GND")}
+TAPS = dict(TAPS0)
+# Patillas desnudas ya soldadas: los agujeros por los que pasan quedan ocupados. Los demás hilos del GND son
+# negros, aislados (foto del 19/12/2026): se puede pasar por encima.
+BARE_DONE = {((18, 4), (18, 7), "GND"), ((18, 7), (18, 10), "GND"), ((18, 10), (18, 13), "GND"),
+             ((16, 13), (18, 13), "GND"), ((15, 5), (18, 5), "GND"), ((28, 23), (28, 25), "GND"),
+             ((19, 3), (19, 6), "+3V3"), ((19, 9), (19, 12), "+5V")}
+# Agujeros por los que no puede pasar ningún hilo nuevo.
+BLOCKED = {(29, 46): "una gota de estaño suelta, que no toca nada (19/12/2026)"}
+PATHS = {}   # (a, b, red) -> agujeros por los que pasa el hilo, de a a b (los rectos no lo llevan)
+ESP_PINS = {(x, y) for x in (ESP_LEFT, ESP_RIGHT) for y in range(ESP_Y0, ESP_Y0 + 15)}
+STEP, BEND, CROSS = 1.0, 0.3, 5.0    # coste de un paso (en diagonal, x1,41), de una esquina y de un cruce
+ORDERS = 60                          # órdenes de redes que se prueban; se queda el de menos cruces
+PAD = 30.0                           # coste de pasar, aislado, por encima de una isleta ya soldada de otra red
+BARE_MAX = 10                        # agujeros que da de sí una patilla sobrante, más o menos
+
+
+def path_of(w):
+    """Agujeros por los que pasa un hilo, de punta a punta."""
+    if w in PATHS:
+        return PATHS[w]
+    a, b, _ = w
+    return [a] + sorted(hole_row(a, b), key=lambda h: math.dist(a, h)) + [b]
 
 
 def plan():
-    """Hilos por zonas: en cada red, el tramo de una zona une sus patillas con lo de las zonas anteriores (Kruskal con
-    lo anterior ya unido). Así cada tramo se puede medir en cuanto está soldado."""
+    """Hilos por zonas: en cada red, el tramo de una zona une sus patillas con lo de las zonas anteriores. Así cada
+    tramo se puede medir en cuanto está soldado. El GND, con un árbol de longitud mínima (Kruskal) de hilos rectos,
+    que es como se soldó; las demás redes, por filas y columnas (route)."""
     all_nets = nets()
     wires = []
     WIRE_ZONE.clear()
+    PATHS.clear()
+    TAPS.clear()
+    TAPS.update(TAPS0)
+    for a, b, n, k, _ in FIXED:
+        wires.append((a, b, n))
+        WIRE_ZONE[(a, b, n)] = k
+        if (a, b, n) in FIXED_PATH:
+            PATHS[(a, b, n)] = FIXED_PATH[(a, b, n)]
     for name, pins in all_nets.items():
+        if name not in STRAIGHT_NETS:
+            continue
         parent = {}
 
         def find(h):
@@ -312,11 +385,9 @@ def plan():
                 parent[h] = parent[parent[h]]
                 h = parent[h]
             return h
-        for a, b, n, k, _ in FIXED:
+        for a, b, n in wires:
             if n == name:
                 parent[find(a)] = find(b)
-                wires.append((a, b, name))
-                WIRE_ZONE[(a, b, name)] = k
         for tap, (on, n) in TAPS.items():
             if n == name:
                 parent[find(tap)] = find(on)
@@ -330,7 +401,238 @@ def plan():
                     parent[ra] = rb
                     wires.append((a, b, name))
                     WIRE_ZONE[(a, b, name)] = k
+    route(all_nets, wires)
     return all_nets, wires
+
+
+DIRS = ((1, 0), (-1, 0), (0, 1), (0, -1))
+DIRS8 = DIRS + ((1, 1), (1, -1), (-1, 1), (-1, -1))
+
+
+def route(all_nets, wires):
+    """Tira los hilos de las redes que no son de STRAIGHT_NETS de agujero en agujero (en fila, en columna o en
+    diagonal), solo por agujeros sin patilla, y con los menos cruces posibles con los hilos de otras redes. Va red a
+    red y, en cada red, zona a zona: une las patillas de la zona con lo ya tirado por el camino más barato (Dijkstra;
+    cuentan la longitud, las esquinas y, mucho más, los cruces). Un hilo puede acabar a mitad de otro de su red: ahí
+    se parte en dos. Prueba ORDERS órdenes de redes y se queda con el de menos cruces (y, a igualdad, el más corto)."""
+    import random
+    net_at = {h: n for n, pins in all_nets.items() for h in pins.values()}
+    any_pin = {h for pins, _ in PARTS.values() for h in pins.values()} | ESP_PINS
+    lead = {h: w[2] for w in BARE_DONE for h in path_of(w)[1:-1]}   # agujero -> red de la patilla desnuda
+    lead_edges = {frozenset({p[i], p[i + 1]}) for p in map(path_of, BARE_DONE) for i in range(len(p) - 1)}
+    # Una patilla con un solo agujero libre al lado se queda ese agujero para su red: si no, otro hilo la encierra.
+    claims = {}
+    for n, pins in all_nets.items():
+        for h in pins.values():
+            free = [nb for nb in ((h[0] + dx, h[1] + dy) for dx, dy in DIRS8)
+                    if 1 <= nb[0] <= COLS and 1 <= nb[1] <= ROWS and nb not in any_pin and nb not in KEEP_OUT
+                    and nb not in BLOCKED and nb not in lead]
+            if len(free) == 1:
+                claims.setdefault(free[0], set()).add(n)
+    reserved = {h: ns.pop() for h, ns in claims.items() if len(ns) == 1}
+
+    def spread(name):
+        hs = list(all_nets[name].values())
+        return max(h[0] for h in hs) - min(h[0] for h in hs) + max(h[1] for h in hs) - min(h[1] for h in hs)
+    power = [n for n in POWER if n not in STRAIGHT_NETS]
+    signals = sorted((n for n in all_nets if n not in POWER and n not in STRAIGHT_NETS), key=spread)
+    rng = random.Random(1)
+    base = (list(wires), dict(PATHS), dict(WIRE_ZONE), dict(TAPS))
+    best = None
+    for attempt in range(ORDERS):
+        order = power + signals
+        if attempt:
+            sig = signals[:]
+            rng.shuffle(sig)
+            order = power + sig
+        wires[:] = base[0]
+        for dst, src in zip((PATHS, WIRE_ZONE, TAPS), base[1:]):
+            dst.clear()
+            dst.update(src)
+        if not route_all(all_nets, wires, order, net_at, any_pin, lead, lead_edges, reserved):
+            continue
+        cost = (len(crossings()) + len(over_pads(all_nets)), sum(path_len(PATHS[w]) for w in wires if w in PATHS))
+        if best is None or cost < best[0]:
+            best = (cost, list(wires), dict(PATHS), dict(WIRE_ZONE), dict(TAPS))
+    if best is None:
+        raise SystemExit("No hay camino para todas las redes")
+    wires[:] = best[1]
+    for dst, src in zip((PATHS, WIRE_ZONE, TAPS), best[2:]):
+        dst.clear()
+        dst.update(src)
+
+
+def path_len(p):
+    return sum(math.dist(p[i], p[i + 1]) for i in range(len(p) - 1))
+
+
+def diag_edge(a, b):
+    """La diagonal que se cruza con el paso en diagonal de a a b."""
+    return frozenset({(b[0], a[1]), (a[0], b[1])})
+
+
+def crossings():
+    """Cruces entre hilos de filas y columnas de redes distintas: en un agujero, o en aspa entre cuatro agujeros."""
+    at, diag = {}, {}
+    for w, p in PATHS.items():
+        if w[2] in STRAIGHT_NETS:
+            continue
+        for h in p:
+            at.setdefault(h, set()).add(w[2])
+        for i in range(len(p) - 1):
+            if p[i][0] != p[i + 1][0] and p[i][1] != p[i + 1][1]:
+                diag.setdefault(frozenset({p[i], p[i + 1]}), set()).add(w[2])
+    out = [h for h, ns in at.items() if len(ns) > 1]
+    for e, ns in diag.items():
+        a, b = sorted(e)
+        other = diag.get(diag_edge(a, b), set())
+        if other - ns and a < min(diag_edge(a, b)):
+            out.append(a)
+    return out
+
+
+def over_pads(all_nets):
+    """(hilo, agujero) de cada isleta de otra red (o patilla desnuda ya soldada) por encima de la que pasa un hilo."""
+    net_at = {h: n for n, pins in all_nets.items() for h in pins.values()}
+    any_pin = {h for pins, _ in PARTS.values() for h in pins.values()} | ESP_PINS
+    lead = {h: w[2] for w in BARE_DONE for h in path_of(w)[1:-1]}
+    return [(w, h) for w, p in PATHS.items() if w[2] not in STRAIGHT_NETS for h in p[1:-1]
+            if (h in any_pin and net_at.get(h) != w[2]) or (h in lead and lead[h] != w[2])]
+
+
+def route_all(all_nets, wires, nets_order, net_at, any_pin, lead, lead_edges, reserved):
+    """Tira las redes en este orden. Devuelve False si alguna no encuentra camino."""
+    over, diag, edges = {}, {}, {}
+
+    def mark(name, path):
+        for h in path:
+            over.setdefault(h, set()).add(name)
+        for i in range(len(path) - 1):
+            edges.setdefault(frozenset({path[i], path[i + 1]}), set()).add(name)
+        for i in range(len(path) - 1):
+            if path[i][0] != path[i + 1][0] and path[i][1] != path[i + 1][1]:
+                diag.setdefault(frozenset({path[i], path[i + 1]}), set()).add(name)
+    for w in wires:
+        if w in PATHS and w[2] not in STRAIGHT_NETS:
+            mark(w[2], PATHS[w])
+    for name, k in [(n, k) for n in nets_order for k in range(len(ZONES))]:
+        pins = all_nets[name]
+        present = {h for p, h in pins.items() if ZONE_OF[p.split(".")[0]] <= k}
+        while True:
+            parent = {}
+
+            def find(h):
+                parent.setdefault(h, h)
+                while parent[h] != h:
+                    parent[h] = parent[parent[h]]
+                    h = parent[h]
+                return h
+            for w in wires:
+                if w[2] == name:
+                    p = path_of(w)
+                    for h in p[1:]:
+                        parent[find(h)] = find(p[0])
+            for tap, (on, n) in TAPS.items():
+                if n == name:
+                    parent[find(tap)] = find(on)
+            groups = {}
+            for h in present:
+                groups.setdefault(find(h), set())
+            if len(groups) <= 1:
+                break
+            for h in list(parent) + list(present):
+                r = find(h)
+                if r in groups:
+                    groups[r].add(h)
+            ref = pins.get(POWER_REF.get(name, ""))
+            tree_root = find(ref) if ref in present else max(groups, key=lambda r: (len(groups[r]), min(groups[r])))
+            crossing = {h for h, ns in over.items() if ns - {name}}
+            xdiag = {e for e, ns in diag.items() if ns - {name}}
+            xedge = {e for e, ns in edges.items() if ns - {name}}
+            sources = groups[tree_root] - crossing
+            targets = set().union(*(g for r, g in groups.items() if r != tree_root)) - crossing
+            block = set(KEEP_OUT) | set(BLOCKED)
+            block |= {h for h, n in reserved.items() if n != name}
+            block |= {h for h in pins.values() if h not in sources and h not in targets}
+            # Lo de la red que aún no entra en esta zona (una patilla desnuda ya soldada): ni se pasa por encima.
+            block |= {h for w in wires if w[2] == name for h in path_of(w)} - sources - targets
+            pads = {h for h in any_pin if net_at.get(h) != name} | {h for h, n in lead.items() if n != name}
+            block |= {h for h in pads if h in over}       # por encima de una isleta, como mucho un hilo
+            path = shortest(sources, targets, block, crossing | pads, xdiag, xedge | lead_edges,
+                            {h: PAD for h in pads})
+            if path is None:
+                return False
+            for end in (path[0], path[-1]):
+                split_at(wires, name, end)
+            w = (path[0], path[-1], name)
+            wires.append(w)
+            PATHS[w] = path
+            WIRE_ZONE[w] = k
+            mark(name, path)
+    return True
+
+
+def shortest(sources, targets, block, crossing, xdiag, xedge, extra=None):
+    """Camino más barato de agujero en agujero (fila, columna o diagonal) desde sources hasta targets. Un cruce con
+    otro hilo se pasa recto, sin doblar en él, y nunca se va montado encima de otro hilo (xedge: sus tramos)."""
+    import heapq
+    heap = [(0.0, s, -1) for s in sorted(sources)]
+    heapq.heapify(heap)
+    best, prev = {}, {}
+    for s in sources:
+        best[(s, -1)] = 0.0
+    while heap:
+        d, h, dr = heapq.heappop(heap)
+        if best.get((h, dr), math.inf) < d:
+            continue
+        if h in targets:
+            path, state = [h], (h, dr)
+            while state in prev:
+                state = prev[state]
+                path.append(state[0])
+            return path[::-1]
+        for nd, (dx, dy) in enumerate(DIRS8):
+            if h in crossing and dr not in (-1, nd):
+                continue
+            nh = (h[0] + dx, h[1] + dy)
+            if not (1 <= nh[0] <= COLS and 1 <= nh[1] <= ROWS) or nh in block or nh in sources:
+                continue
+            if frozenset({h, nh}) in xedge:
+                continue
+            c = d + STEP * (1.414 if dx and dy else 1.0) + (BEND if dr not in (-1, nd) else 0)
+            if nh in crossing:
+                c += extra.get(nh, CROSS) if extra else CROSS
+            if dx and dy and diag_edge(h, nh) in xdiag:
+                c += CROSS
+            if c < best.get((nh, nd), math.inf):
+                best[(nh, nd)] = c
+                prev[(nh, nd)] = (h, dr)
+                heapq.heappush(heap, (c, nh, nd))
+    return None
+
+
+def split_at(wires, name, hole):
+    """Si hole está a mitad de un hilo de la red, lo parte ahí en dos (los dos trozos se sueldan en hole); si está a
+    mitad de una patilla desnuda ya soldada, el hilo nuevo se suelda encima (TAPS)."""
+    for w in list(wires):
+        if w[2] != name or hole in (w[0], w[1]):
+            continue
+        p = path_of(w)
+        if hole not in p:
+            continue
+        if w not in PATHS:                 # recto y ya soldado: se suelda encima
+            TAPS[hole] = (w[0], name)
+            return
+        i = p.index(hole)
+        k = WIRE_ZONE.pop(w)
+        del PATHS[w]
+        wires.remove(w)
+        for part in (p[:i + 1], p[i:]):
+            nw = (part[0], part[-1], name)
+            wires.append(nw)
+            PATHS[nw] = part
+            WIRE_ZONE[nw] = k
+        return
 
 
 # Pasos de las líneas: las tres redes de alimentación y las cuatro tandas de señales.
@@ -465,16 +767,28 @@ def draw(all_nets, wires, path, mirror=False, step=None):
         for w in wires:
             a, b, name = w
             k = step_of(w)
+            pts = [P(h) for h in (PATHS[w] if w in PATHS else [a, b])]
             if step is None or k == step:
-                d.line((*P(a), *P(b)), fill=col[kind(name)], width=3)
+                d.line([c for pt in pts for c in pt], fill=col[kind(name)], width=3, joint="curve")
                 if step is not None and name in POWER:
-                    labels.append(((P(a)[0] + P(b)[0]) / 2, (P(a)[1] + P(b)[1]) / 2, WIRE_ZONE[w] + 1))
+                    if w in PATHS:
+                        mid = P(PATHS[w][len(PATHS[w]) // 2])
+                        if len(PATHS[w]) % 2 == 0:
+                            mid2 = P(PATHS[w][len(PATHS[w]) // 2 - 1])
+                            mid = ((mid[0] + mid2[0]) / 2, (mid[1] + mid2[1]) / 2)
+                    else:
+                        mid = ((P(a)[0] + P(b)[0]) / 2, (P(a)[1] + P(b)[1]) / 2)
+                    labels.append((mid[0], mid[1], WIRE_ZONE[w] + 1))
             elif k < step:
-                d.line((*P(a), *P(b)), fill=(120, 130, 125), width=2)
+                d.line([c for pt in pts for c in pt], fill=(120, 130, 125), width=2, joint="curve")
     for name, pins in all_nets.items():
         for pin, h in pins.items():
             cx, cy = P(h)
             d.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), outline=col[kind(name)], width=3, fill=(250, 250, 160))
+    for h in BLOCKED:
+        cx, cy = P(h)
+        d.line((cx - 6, cy - 6, cx + 6, cy + 6), fill=(255, 60, 60), width=2)
+        d.line((cx - 6, cy + 6, cx + 6, cy - 6), fill=(255, 60, 60), width=2)
     if step != "piezas":
         for tap, (_, name) in TAPS.items():
             cx, cy = P(tap)
@@ -620,17 +934,25 @@ el 18/12/2026, en lugar de montar y probar por fases).
   isleta de al lado, plana contra el cobre, y soldarla (así los hace Joseba); vale también un trozo de patilla
   cortada, o una gota de estaño. Solo con las dos piezas ya puestas: una patilla doblada sobre un agujero vacío le
   tapa el sitio a la pieza que va ahí.
-- Los hilos que van rectos por una fila o una columna y solo pasan por agujeros libres llevan la marca «vale una
-  patilla sobrante»: se pueden hacer con un trozo de patilla cortada, sin aislar. Los demás, con cable aislado.
 - **Hilo** es cable aislado por la cara de soldadura, de un agujero a otro (los que cruzan por debajo de la ideaspark
   están permitidos; por la zona de la antena, ninguno). Los hilos se sueldan a la isleta de la patilla, y ninguna
   patilla se mete en otro agujero.
+- **Desde el +5V, cada hilo tiene su camino** (decidido por Joseba el 19/12/2026, para pintarlo antes de soldar): va de
+  agujero en agujero, en fila, en columna o en diagonal, y solo por agujeros sin patilla. «Doblando en» da las
+  esquinas, y el dibujo de cada paso, el camino entero. Lo busca el script, con los menos cruces posibles entre hilos
+  de redes distintas; donde no hay más remedio, un hilo pasa, aislado, por encima de una isleta de otra red (el
+  aviso del final lo dice). Un hilo puede acabar a mitad de otro de su red: ahí se sueldan los dos en esa isleta.
+  Los hilos negros del GND no siguen un camino fijo: los nuevos los cruzan por encima donde haga falta.
+- Los hilos que solo pasan por agujeros libres, sin cruzarse con otro y con una esquina como mucho, llevan la marca
+  «vale una patilla sobrante»: se pueden hacer con un trozo de patilla cortada, sin aislar. Los demás, con cable
+  aislado.
 - Las piezas van antes que las líneas porque un hilo soldado en el agujero de una patilla lo llena de estaño, y la
   patilla ya no entra.
 - **Los tramos y las tandas siguen las zonas de la placa:** """ + "; ".join(
         f"{k + 1}, {title}" for k, (title, _) in enumerate(ZONES)) + """. Cada tramo une su zona con lo ya soldado:
   si un punto no pita, el fallo está en ese tramo.
-- **Las medidas de los tramos, sin el USB**, con el polímetro. Con la ideaspark puesta, entre dos redes de
+""" + "".join(f"- **{hole_name(h)}:** {why}; ningún hilo pasa por ahí (en el dibujo, un aspa roja).\n"
+              for h, why in BLOCKED.items()) + """- **Las medidas de los tramos, sin el USB**, con el polímetro. Con la ideaspark puesta, entre dos redes de
   alimentación la lectura sube poco a poco (se cargan sus condensadores): eso no es un corto. Un corto da casi 0 Ω y
   se queda ahí.
 """)
@@ -653,11 +975,15 @@ el 18/12/2026, en lugar de montar y probar por fases).
     def joins(ws, name):
         lines = []
         for a, b in ws:
-            adjacent = abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1
-            notes = (["vale una patilla sobrante"] if bare_ok(all_nets, a, b, name) else []) + \
-                ([FIXED_NOTE[(a, b, name)]] if (a, b, name) in FIXED_NOTE else [])
+            w = (a, b, name)
+            path = path_of(w)
+            adjacent = len(path) == 2 and abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1
+            via = corners(path) if w in PATHS else []
+            route_txt = (", doblando en " + ", ".join(hole_name(h) for h in via)) if via else ""
+            notes = (["vale una patilla sobrante"] if bare_ok(all_nets, w) else []) + \
+                ([FIXED_NOTE[w]] if w in FIXED_NOTE else [])
             extra = f" ({'; '.join(notes)})" if notes else ""
-            lines.append(f"- {'puente' if adjacent else 'hilo'} {hole_name(a)} – {hole_name(b)}{extra}")
+            lines.append(f"- {'puente' if adjacent else 'hilo'} {hole_name(a)} – {hole_name(b)}{route_txt}{extra}")
         return lines
 
     def reached(name, kmax):
@@ -741,7 +1067,7 @@ def main():
     all_nets, wires = plan()
     errors, warnings = check(all_nets, wires)
     bridges = sum(1 for a, b, _ in wires if abs(a[0] - b[0]) + abs(a[1] - b[1]) == 1)
-    length = sum(math.dist(a, b) for a, b, _ in wires)
+    length = sum(sum(math.dist(p[i], p[i + 1]) for i in range(len(p) - 1)) for p in map(path_of, wires))
     print(f"{len(all_nets)} redes, {len(wires)} uniones ({bridges} puentes de estaño y {len(wires) - bridges} hilos, "
           f"{length:.0f} agujeros de hilo en total).")
     for w in warnings:

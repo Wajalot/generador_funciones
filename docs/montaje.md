@@ -116,15 +116,23 @@ el 18/12/2026, en lugar de montar y probar por fases).
   isleta de al lado, plana contra el cobre, y soldarla (así los hace Joseba); vale también un trozo de patilla
   cortada, o una gota de estaño. Solo con las dos piezas ya puestas: una patilla doblada sobre un agujero vacío le
   tapa el sitio a la pieza que va ahí.
-- Los hilos que van rectos por una fila o una columna y solo pasan por agujeros libres llevan la marca «vale una
-  patilla sobrante»: se pueden hacer con un trozo de patilla cortada, sin aislar. Los demás, con cable aislado.
 - **Hilo** es cable aislado por la cara de soldadura, de un agujero a otro (los que cruzan por debajo de la ideaspark
   están permitidos; por la zona de la antena, ninguno). Los hilos se sueldan a la isleta de la patilla, y ninguna
   patilla se mete en otro agujero.
+- **Desde el +5V, cada hilo tiene su camino** (decidido por Joseba el 19/12/2026, para pintarlo antes de soldar): va de
+  agujero en agujero, en fila, en columna o en diagonal, y solo por agujeros sin patilla. «Doblando en» da las
+  esquinas, y el dibujo de cada paso, el camino entero. Lo busca el script, con los menos cruces posibles entre hilos
+  de redes distintas; donde no hay más remedio, un hilo pasa, aislado, por encima de una isleta de otra red (el
+  aviso del final lo dice). Un hilo puede acabar a mitad de otro de su red: ahí se sueldan los dos en esa isleta.
+  Los hilos negros del GND no siguen un camino fijo: los nuevos los cruzan por encima donde haga falta.
+- Los hilos que solo pasan por agujeros libres, sin cruzarse con otro y con una esquina como mucho, llevan la marca
+  «vale una patilla sobrante»: se pueden hacer con un trozo de patilla cortada, sin aislar. Los demás, con cable
+  aislado.
 - Las piezas van antes que las líneas porque un hilo soldado en el agujero de una patilla lo llena de estaño, y la
   patilla ya no entra.
 - **Los tramos y las tandas siguen las zonas de la placa:** 1, chips e ideaspark; 2, salidas de 3,3 y 5 V; 3, entrada y 5 V del sensor; 4, colector abierto. Cada tramo une su zona con lo ya soldado:
   si un punto no pita, el fallo está en ese tramo.
+- **C'-46:** una gota de estaño suelta, que no toca nada (19/12/2026); ningún hilo pasa por ahí (en el dibujo, un aspa roja).
 - **Las medidas de los tramos, sin el USB**, con el polímetro. Con la ideaspark puesta, entre dos redes de
   alimentación la lectura sube poco a poco (se cargan sus condensadores): eso no es un corto. Un corto da casi 0 Ω y
   se queda ahí.
@@ -179,13 +187,13 @@ Al acabarlo, sin el USB: con una punta en O-5 (el GND de la ideaspark), tienen q
 
 **Tramo 4 (colector abierto)**
 
+- hilo K'-29 – K'-39, doblando en L'-29, L'-39 (por fuera de las bornas, entre ellas y el borde de la placa)
 - hilo G'-38 – K'-39
 - hilo Z-43 – C'-40
 - hilo C'-40 – G'-38
 - hilo C'-48 – G'-46
 - hilo Z-35 – C'-40
 - hilo Z-43 – C'-48
-- hilo G'-38 – K'-29
 
 Al acabarlo, sin el USB: con una punta en O-5 (el GND de la ideaspark), tienen que pitar Z-35, Z-43, C'-40, C'-48, G'-38, G'-46, K'-39.
 
@@ -197,20 +205,22 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/lineas_5v.png) y [des
 
 - puente E'-23 – F'-23
 - hilo E'-23 – E'-25 (vale una patilla sobrante)
-- hilo D-4 – E'-23
+- hilo D-4 – V-9, doblando en F-2, S-2, V-5
+- hilo V-9 – C'-17, doblando en V-10
+- hilo C'-17 – E'-23, doblando en D'-18, D'-22
 
 Al acabarlo, sin el USB: con una punta en D-4 (el VIN de la ideaspark), tienen que pitar E'-23, E'-25, F'-23. Y entre D-4 y O-5 (GND), la lectura no se queda en 0.
 
 **Tramo 2 (salidas de 3,3 y 5 V)**
 
-- hilo S-9 – S-12 (vale una patilla sobrante)
-- hilo D-4 – S-9
+- hilo S-9 – S-12 (vale una patilla sobrante; hecho el 18/12/2026)
+- hilo V-9 – S-9 (vale una patilla sobrante)
 
 Al acabarlo, sin el USB: con una punta en D-4 (el VIN de la ideaspark), tienen que pitar S-9, S-12. Y entre D-4 y O-5 (GND), la lectura no se queda en 0.
 
 **Tramo 3 (entrada y 5 V del sensor)**
 
-- hilo F'-23 – G'-17
+- hilo C'-17 – G'-17, doblando en D'-16, F'-16
 
 Al acabarlo, sin el USB: con una punta en D-4 (el VIN de la ideaspark), tienen que pitar G'-17. Y entre D-4 y O-5 (GND), la lectura no se queda en 0.
 
@@ -220,22 +230,24 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/lineas_3v3.png) y [de
 
 **Tramo 1 (chips e ideaspark)**
 
-- puente Y-23 – Z-23
-- hilo O-4 – Y-23
+- puente Z-23 – Y-23
+- hilo O-4 – P-3 (vale una patilla sobrante)
+- hilo P-3 – Z-23, doblando en R-1, S-1, A'-9, A'-22
 
 Al acabarlo, sin el USB: con una punta en O-4 (el 3V3 de la ideaspark), tienen que pitar Y-23, Z-23. Y entre O-4 y O-5 (GND), y entre O-4 y D-4 (+5V), la lectura no se queda en 0.
 
 **Tramo 2 (salidas de 3,3 y 5 V)**
 
-- hilo S-3 – S-6 (vale una patilla sobrante)
-- hilo O-4 – S-3
+- hilo S-3 – S-6 (vale una patilla sobrante; hecho el 18/12/2026)
+- hilo P-3 – S-3 (vale una patilla sobrante)
 
 Al acabarlo, sin el USB: con una punta en O-4 (el 3V3 de la ideaspark), tienen que pitar S-3, S-6. Y entre O-4 y O-5 (GND), y entre O-4 y D-4 (+5V), la lectura no se queda en 0.
 
 **Tramo 3 (entrada y 5 V del sensor)**
 
-- hilo Z-23 – C'-31
-- hilo S-33 – C'-31
+- hilo Z-23 – Z-28
+- hilo Z-28 – C'-31 (vale una patilla sobrante)
+- hilo Z-28 – S-33, doblando en X-28 (vale una patilla sobrante)
 
 Al acabarlo, sin el USB: con una punta en O-4 (el 3V3 de la ideaspark), tienen que pitar S-33, C'-31. Y entre O-4 y O-5 (GND), y entre O-4 y D-4 (+5V), la lectura no se queda en 0.
 
@@ -253,29 +265,30 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_1.png) y [des
 
 **A (GPIO22)**
 
-- puente O-17 – P-17
-- hilo B'-19 – B'-22
-- hilo V-23 – B'-22
-- hilo P-17 – V-23
+- hilo B'-22 – B'-19, doblando en C'-21, C'-20
+- hilo B'-22 – V-23, doblando en Y-25, W-23
+- hilo V-23 – P-17 (vale una patilla sobrante)
+- puente P-17 – O-17
 
 **B (GPIO27)**
 
-- puente C-9 – D-9
-- hilo E'-18 – E'-21
-- hilo V-19 – E'-18
-- hilo D-9 – V-19
+- hilo E'-21 – F'-19, doblando en F'-20 (vale una patilla sobrante)
+- hilo F'-19 – E'-18 (vale una patilla sobrante)
+- hilo F'-19 – V-19, doblando en H'-17, E'-14, B'-14, Z-16, Y-16
+- hilo V-19 – D-9, doblando en U-19, K-9
+- puente D-9 – C-9
 
 **A·3V3, entre inversores**
 
-- puente V-21 – V-22
+- puente V-22 – V-21
 
 **B·3V3, entre inversores**
 
-- hilo V-18 – Y-18 (vale una patilla sobrante)
+- hilo Y-18 – V-18
 
 **Entrada, entre inversores**
 
-- hilo Y-19 – Y-22
+- hilo Y-22 – Y-19, doblando en X-21, X-19
 
 **Prueba de la tanda 1**
 
@@ -293,43 +306,43 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_2.png) y [des
 
 **A·3V3, nodo de los diodos**
 
-- puente W-3 – W-4
-- puente W-4 – X-4
-- hilo V-20 – W-4
+- puente X-4 – W-4
+- puente W-4 – W-3
+- hilo X-4 – V-20, doblando en Y-5, Y-8, W-8, U-10, U-20
 
 **A·3V3, borna**
 
-- hilo B'-4 – K'-5
+- hilo K'-5 – B'-4, doblando en J'-4 (vale una patilla sobrante)
 
 **B·3V3, nodo de los diodos**
 
-- puente W-6 – W-7
-- puente W-7 – X-7
-- hilo X-7 – Y-17
+- hilo Y-17 – X-7, doblando en Y-10, X-9
+- puente X-7 – W-7
+- puente W-7 – W-6
 
 **B·3V3, borna**
 
-- hilo B'-7 – K'-7 (vale una patilla sobrante)
+- hilo K'-7 – B'-7 (vale una patilla sobrante)
 
 **A·5V, nodo de los diodos**
 
-- puente W-9 – W-10
+- hilo B'-21 – W-10, doblando en Z-19, Z-17, V-13, V-11
+- puente W-10 – W-9
 - puente W-10 – X-10
-- hilo X-10 – B'-21
 
 **A·5V, borna**
 
-- hilo B'-10 – K'-11
+- hilo K'-11 – B'-10, doblando en J'-10 (vale una patilla sobrante)
 
 **B·5V, nodo de los diodos**
 
-- puente W-12 – W-13
-- puente W-13 – X-13
-- hilo X-13 – E'-17
+- hilo E'-17 – X-13, doblando en C'-15, Z-15
+- puente X-13 – W-13
+- puente W-13 – W-12
 
 **B·5V, borna**
 
-- hilo B'-13 – K'-13 (vale una patilla sobrante)
+- hilo K'-13 – B'-13 (vale una patilla sobrante)
 
 **Prueba de la tanda 2**
 
@@ -344,35 +357,35 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_3.png) y [des
 
 **CNT (GPIO35)**
 
-- hilo D-14 – R-15
+- hilo R-15 – D-14, doblando en Q-14
 
 **IN, borna**
 
-- puente X-29 – X-30
-- hilo X-29 – K'-27
+- hilo K'-27 – X-30, doblando en F'-32, A'-32, Y-30
+- puente X-30 – X-29
 
 **IN, nodo de los diodos**
 
-- puente R-29 – S-29
+- hilo Y-20 – S-28, doblando en W-20, W-24
 - puente S-28 – S-29
+- puente S-29 – R-29
 - puente S-29 – T-29
-- hilo S-28 – Y-20
 
 **Entrada, hacia GPIO35**
 
-- hilo V-15 – Y-21
+- hilo Y-21 – V-15, doblando en W-19, W-16
 
 **FILTRO**
 
-- puente Q-28 – Q-29
+- puente Q-29 – Q-28
 
 **PULL-UP**
 
-- puente X-31 – Y-31
+- puente Y-31 – X-31
 
 **5 V para el sensor**
 
-- hilo I'-17 – K'-17 (vale una patilla sobrante)
+- hilo K'-17 – I'-17 (vale una patilla sobrante)
 
 **Prueba de la tanda 3**
 
@@ -386,39 +399,39 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_4.png) y [des
 
 **A·OC, salida de U1**
 
-- hilo V-40 – B'-18
+- hilo B'-18 – V-40, doblando en C'-18, D'-17, D'-15, F'-17, F'-18, G'-19, G'-29
 
 **A·OC, puerta de Q1**
 
-- puente Z-39 – Z-40
-- puente Z-40 – A'-40
+- puente A'-40 – Z-40
+- puente Z-40 – Z-39
 
 **A·OC, drenador de Q1**
 
-- puente B'-38 – B'-39
-- puente B'-39 – B'-40
+- puente B'-40 – B'-39
+- puente B'-39 – B'-38
 
 **A·OC, borna**
 
-- hilo D'-39 – K'-35
+- hilo K'-35 – D'-39, doblando en G'-39 (vale una patilla sobrante)
 
 **B·OC, salida de U1**
 
-- hilo V-48 – E'-20
+- hilo E'-20 – V-48, doblando en C'-22, D'-23, D'-34, V-42
 
 **B·OC, puerta de Q2**
 
-- puente Z-47 – Z-48
-- puente Z-48 – A'-48
+- puente A'-48 – Z-48
+- puente Z-48 – Z-47
 
 **B·OC, drenador de Q2**
 
-- puente B'-46 – B'-47
-- puente B'-47 – B'-48
+- puente B'-48 – B'-47
+- puente B'-47 – B'-46
 
 **B·OC, borna**
 
-- hilo E'-47 – K'-37
+- hilo K'-37 – E'-47, doblando en E'-43 (vale una patilla sobrante)
 
 **Prueba de la tanda 4**
 
@@ -431,7 +444,7 @@ Dibujos: [desde la cara de las piezas](../hardware/montaje/senales_4.png) y [des
 
 Con las cuatro tandas hechas, las pruebas de cortocircuito de «Cómo se probará» en [`adaptador.md`](adaptador.md).
 
-En total: 28 puentes y 62 hilos.
+En total: 28 puentes y 67 hilos.
 
 ## Lo que está por confirmar
 
