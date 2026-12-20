@@ -17,6 +17,10 @@ script y vuelve a lanzarlo.
 - El plano está visto **desde la cara de las piezas**, con el USB abajo. Los hilos van por la cara de soldadura: están
   dibujados igual, y [la vista desde atrás](../hardware/montaje/montaje_soldadura.png) los enseña como los verás al
   soldar (las letras van al revés).
+- Los colores de las señales en los dibujos sirven solo para distinguir las redes, no son los del cable. En el plano
+  entero va un color por grupo (GPIO22, GPIO27, salidas A, salidas B, entrada y 5 V del sensor); en cada tanda, uno
+  por red, con la leyenda arriba en el mismo orden que el texto. Un círculo blanco es un cruce: dos hilos aislados, uno
+  encima del otro. Una esquina sin círculo es el mismo hilo que dobla.
 
 ## La ideaspark
 

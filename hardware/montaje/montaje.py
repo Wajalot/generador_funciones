@@ -476,24 +476,29 @@ def diag_edge(a, b):
     return frozenset({(b[0], a[1]), (a[0], b[1])})
 
 
-def crossings():
-    """Cruces entre hilos de filas y columnas de redes distintas: en un agujero, o en aspa entre cuatro agujeros."""
+def crossing_wires():
+    """Cada cruce, como (agujero que lo nombra, punto donde se dibuja, hilos que pasan por él)."""
     at, diag = {}, {}
     for w, p in PATHS.items():
         if w[2] in STRAIGHT_NETS:
             continue
         for h in p:
-            at.setdefault(h, set()).add(w[2])
+            at.setdefault(h, set()).add(w)
         for i in range(len(p) - 1):
             if p[i][0] != p[i + 1][0] and p[i][1] != p[i + 1][1]:
-                diag.setdefault(frozenset({p[i], p[i + 1]}), set()).add(w[2])
-    out = [h for h, ns in at.items() if len(ns) > 1]
-    for e, ns in diag.items():
+                diag.setdefault(frozenset({p[i], p[i + 1]}), set()).add(w)
+    out = [(h, h, ws) for h, ws in at.items() if len({w[2] for w in ws}) > 1]
+    for e, ws in diag.items():
         a, b = sorted(e)
         other = diag.get(diag_edge(a, b), set())
-        if other - ns and a < min(diag_edge(a, b)):
-            out.append(a)
+        if {w[2] for w in other} - {w[2] for w in ws} and a < min(diag_edge(a, b)):
+            out.append((a, ((a[0] + b[0]) / 2, (a[1] + b[1]) / 2), ws | other))
     return out
+
+
+def crossings():
+    """Cruces entre hilos de filas y columnas de redes distintas: en un agujero, o en aspa entre cuatro agujeros."""
+    return [h for h, _, _ in crossing_wires()]
 
 
 def over_pads(all_nets):
@@ -705,9 +710,17 @@ Con las cuatro tandas hechas, las pruebas de cortocircuito de «Cómo se probar�
     ]
 
 
-NET_COLOR = {}          # color propio de algunas redes (lo usa placa_nueva.py); las demás, el de su clase
-LEGEND = []             # (texto, color) que se escriben arriba, en una segunda línea
-MARK_CROSSINGS = False  # rodear de blanco los cruces, en el dibujo con todos los hilos
+# Colores de las señales en los dibujos, solo para distinguir las redes (el cable es otra cosa). En el plano entero, uno
+# por grupo; en cada tanda, uno por red, del mismo orden que el texto.
+SIGNAL_GROUPS = [("GPIO22", (0, 215, 255), lambda n: n == "A (GPIO22)"),
+                 ("GPIO27", (180, 100, 255), lambda n: n == "B (GPIO27)"),
+                 ("salidas A", (170, 255, 60), lambda n: n.startswith("A·")),
+                 ("salidas B", (255, 110, 185), lambda n: n.startswith("B·")),
+                 ("entrada", (60, 120, 255), lambda n: n.startswith(("IN", "Entrada", "CNT", "FILTRO", "PULL-UP"))),
+                 ("5 V del sensor", (255, 140, 140), lambda n: n == "5 V para el sensor")]
+PALETTE = [(0, 215, 255), (180, 100, 255), (170, 255, 60), (255, 110, 185), (60, 120, 255), (255, 235, 60),
+           (255, 140, 140), (60, 255, 190)]
+MARK_CROSSINGS = True   # rodear de blanco los cruces (en cada tanda, los que aparecen al soldarla)
 
 
 def draw(all_nets, wires, path, mirror=False, step=None):
@@ -716,14 +729,40 @@ def draw(all_nets, wires, path, mirror=False, step=None):
     from PIL import Image, ImageDraw, ImageFont
     S, L, T = 24, 44, 30
     ymax = 56
-    W, H = L + COLS * S + 30, T + ymax * S + 30
-    im = Image.new("RGB", (W, H), (20, 90, 60))
-    d = ImageDraw.Draw(im)
+    W = L + COLS * S + 30
     try:
         f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 11)
         fb = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf", 11)
     except OSError:
         f = fb = ImageFont.load_default()
+    signals = [n for n in all_nets if n not in POWER]
+    if step is None or step == "piezas":
+        net_colour = {n: next(c for _, c, match in SIGNAL_GROUPS if match(n))
+                      for n in signals if any(match(n) for _, _, match in SIGNAL_GROUPS)}
+        legend = [(name, c) for name, c, _ in SIGNAL_GROUPS]
+    elif step >= len(POWER):
+        names = [n for n in signals if any(nn == n and step_of((a, b, nn)) == step for a, b, nn in wires)]
+        net_colour = {n: PALETTE[i % len(PALETTE)] for i, n in enumerate(names)}
+        legend = [(n, net_colour[n]) for n in names]
+    else:
+        net_colour, legend = {}, []
+    marks = []
+    if MARK_CROSSINGS and step != "piezas":
+        marks = [at for _, at, ws in crossing_wires() if step is None or max(map(step_of, ws)) == step]
+        if marks:
+            legend.append(("círculo blanco: cruce (dos hilos aislados, uno encima del otro)", (255, 255, 255)))
+    lines, x = [[]], 0
+    for text, c in legend:
+        width = fb.getlength(text) + 14
+        if x + width > W - L and lines[-1]:
+            lines.append([])
+            x = 0
+        lines[-1].append((text, c))
+        x += width
+    T += 13 * (len(lines) - 1)
+    H = T + ymax * S + 30
+    im = Image.new("RGB", (W, H), (20, 90, 60))
+    d = ImageDraw.Draw(im)
 
     def P(h):
         x = (COLS + 1 - h[0]) if mirror else h[0]
@@ -766,15 +805,13 @@ def draw(all_nets, wires, path, mirror=False, step=None):
     col = {"gnd": (0, 0, 0), "p5": (220, 30, 30), "p3": (255, 150, 0), "sig": (40, 90, 255)}
 
     def colour(name):
-        return NET_COLOR.get(name, col[kind(name)])
+        return net_colour.get(name, col[kind(name)])
 
-    legend = list(LEGEND)
-    if MARK_CROSSINGS and step is None:
-        legend.append(("círculo blanco: cruce (dos hilos aislados, uno encima del otro)", (255, 255, 255)))
-    x = L
-    for text, c in legend:
-        d.text((x, 19), text, fill=c, font=fb)
-        x += d.textlength(text, font=fb) + 14
+    for i, line in enumerate(lines):
+        x = L
+        for text, c in line:
+            d.text((x, 19 + 13 * i), text, fill=c, font=fb)
+            x += fb.getlength(text) + 14
     # cuerpos
     for ref, (pins, body) in PARTS.items():
         for h in (set() if mirror else body):
@@ -816,10 +853,9 @@ def draw(all_nets, wires, path, mirror=False, step=None):
         for tap, (_, name) in TAPS.items():
             cx, cy = P(tap)
             d.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill=colour(name))
-    if MARK_CROSSINGS and step is None:
-        for h in crossings():
-            cx, cy = P(h)
-            d.ellipse((cx - 10, cy - 10, cx + 10, cy + 10), outline=(255, 255, 255), width=2)
+    for at in marks:
+        cx, cy = P(at)
+        d.ellipse((cx - 10, cy - 10, cx + 10, cy + 10), outline=(255, 255, 255), width=2)
     for ref, (pins, body) in PARTS.items():
         for n, h in pins.items():
             if ref.startswith(("U", "J", "Q")):
@@ -908,6 +944,10 @@ script y vuelve a lanzarlo.
 - El plano está visto **desde la cara de las piezas**, con el USB abajo. Los hilos van por la cara de soldadura: están
   dibujados igual, y [la vista desde atrás](../hardware/montaje/montaje_soldadura.png) los enseña como los verás al
   soldar (las letras van al revés).
+- Los colores de las señales en los dibujos sirven solo para distinguir las redes, no son los del cable. En el plano
+  entero va un color por grupo (GPIO22, GPIO27, salidas A, salidas B, entrada y 5 V del sensor); en cada tanda, uno
+  por red, con la leyenda arriba en el mismo orden que el texto. Un círculo blanco es un cruce: dos hilos aislados, uno
+  encima del otro. Una esquina sin círculo es el mismo hilo que dobla.
 
 ## La ideaspark
 
@@ -1087,7 +1127,31 @@ el 18/12/2026, en lugar de montar y probar por fases).
   (sobre todo los 330 Ω y 100 kΩ, que se han puesto a 4 agujeros, y los diodos P6KE33A y los 1N5819 de 5).
 - Lo que no está soldado se puede mover todavía: se cambia en el script, se vuelve a lanzar y se rehace todo.
 """)
+    out.append(PLAN_B)
     return "\n".join(out)
+
+
+PLAN_B = """## Plan B: una placa nueva, si esta no sale
+
+Si al acabar esta placa algo no funciona, se haría otra desde cero, pensada desde el principio para los hilos
+(boceto del 20/12/2026, sin pasar por KiCad). Lo genera
+[`hardware/placa_nueva/placa_nueva.py`](../hardware/placa_nueva/placa_nueva.py), con las funciones de `montaje.py`:
+
+- la ideaspark tumbada abajo a la izquierda, con el USB en el borde;
+- la alimentación de las salidas por dos columnas a la derecha (la E', con el 3V3 abajo y el 5V arriba, y la F', con
+  el GND), y cada bloque de salida igual: los diodos del nodo a su columna y la resistencia por encima, hasta la borna;
+- las bornas en fila en el borde derecho;
+- solo hilos rectos (en fila o en columna): 15 cruces, 7 de ellos con el GND, ninguno por encima de una isleta, y
+  674 agujeros de hilo (esta placa: 22 cruces sin contar el GND, 2 por encima de isletas y 577 agujeros).
+
+Dibujos, con cada grupo de señales de su color y los cruces en un círculo blanco:
+[cara de las piezas](../hardware/placa_nueva/placa_nueva.png),
+[cara de soldadura](../hardware/placa_nueva/placa_nueva_soldadura.png) y
+[solo las piezas](../hardware/placa_nueva/placa_nueva_piezas.png).
+
+Está hecha para la ideaspark: con otra placa (una DevKit V1 y un LCD de 20×4, por ejemplo) habría que rehacerla.
+Cambia el orden de las bornas y la pantalla queda girada 90° (una línea del firmware).
+"""
 
 
 def main():

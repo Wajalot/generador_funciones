@@ -31,23 +31,6 @@ X0, Y0 = 5, 8          # primer pin de la ideaspark (el del lado del USB, en la 
 EDGE = M.COLS          # columna de las bornas
 VC, GN = 31, 32        # columna de la alimentación de las salidas (3V3 abajo, 5V arriba) y la del GND
 
-# En el dibujo, cada grupo de señales con su color, para que se vea qué hilos son de la misma red y cuáles se cruzan
-GROUPS = [("GPIO22", (0, 215, 255), lambda n: n == "A (GPIO22)"),
-          ("GPIO27", (180, 100, 255), lambda n: n == "B (GPIO27)"),
-          ("salidas A", (170, 255, 60), lambda n: n.startswith("A·")),
-          ("salidas B", (255, 110, 185), lambda n: n.startswith("B·")),
-          ("entrada", (40, 90, 255), lambda n: n.startswith(("IN", "Entrada", "CNT", "FILTRO", "PULL-UP"))),
-          ("5 V del sensor", (255, 140, 140), lambda n: n == "5 V para el sensor")]
-M.LEGEND = [(name, c) for name, c, _ in GROUPS]
-M.MARK_CROSSINGS = True
-
-
-def colour_nets(all_nets):
-    for n in all_nets:
-        for _, c, match in GROUPS:
-            if match(n):
-                M.NET_COLOR[n] = c
-
 
 def chip(ref, o, x, y):
     """DIP-14 con su caja de agujeros abajo a la izquierda en (x, y). o: hacia dónde mira la muesca (N, S, E, W)."""
@@ -331,7 +314,6 @@ def main():
         print("aviso:", w)
     for e in errors:
         print("MAL:", e)
-    colour_nets(all_nets)
     M.draw(all_nets, wires, os.path.join(HERE, "placa_nueva.png"))
     M.draw(all_nets, wires, os.path.join(HERE, "placa_nueva_soldadura.png"), mirror=True)
     M.draw(all_nets, wires, os.path.join(HERE, "placa_nueva_piezas.png"), step="piezas")
