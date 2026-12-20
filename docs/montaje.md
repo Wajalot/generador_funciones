@@ -1,8 +1,9 @@
 # Montaje del adaptador en la placa perforada
 
 **Estado: descartada el 20/12/2026.** Llegó a tener todas las piezas soldadas y el GND tirado y comprobado
-(18–19/12/2026), sin el +5V, el +3V3 ni las señales; ahora se desuelda para aprovechar las piezas. Lo siguiente, por
-decidir: el plan C (al final) o una placa de circuito impreso encargada. Lo de abajo queda como estaba, de referencia.
+(18–19/12/2026), sin el +5V, el +3V3 ni las señales; ahora se desuelda para aprovechar las piezas. Lo siguiente
+(Joseba, 20/12/2026): **una placa de circuito impreso encargada a JLCPCB**. Esta placa y los planes B y C quedan
+como ensayo y de referencia.
 
 El plano lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
 que además comprueba que las uniones son exactamente las del esquema

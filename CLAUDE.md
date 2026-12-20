@@ -40,7 +40,9 @@ cortafuegos, ni nombres de sesiones. Tampoco, como siempre, claves ni el nombre 
     - un contador de pulsos en GPIO35;
     - dos formas de manejarlo: por WiFi desde la app (GUI Qt en el PC y app del móvil; en la red local, con red propia de respaldo) y por USB; MQTT, aparcado (ver arriba);
     - la pantalla para el estado;
-    - un adaptador de salida y entrada (niveles de 3,3 y 5 V, colector abierto hasta 24 V, entrada protegida);
+    - un adaptador de salida y entrada (niveles de 3,3 y 5 V, colector abierto hasta 24 V, entrada protegida), en
+      **PCB encargada a JLCPCB** (Joseba, 20/12/2026: «quiero algo serio», que acompañe al analizador y al ADALM2000).
+      La placa perforada (plan A, descartado y desoldándose) y los planes B y C de `docs/montaje.md` quedan de ensayo;
     - la GUI del PC con perfiles;
   - **se compra** la parte analógica y el osciloscopio de banco: un **ADALM2000** (ver Instrumentos);
   - **se descartó**:
