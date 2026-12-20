@@ -451,3 +451,24 @@ En total: 28 puentes y 67 hilos.
 - Con las piezas en la mano, que cada una entra en sus agujeros
   (sobre todo los 330 Ω y 100 kΩ, que se han puesto a 4 agujeros, y los diodos P6KE33A y los 1N5819 de 5).
 - Lo que no está soldado se puede mover todavía: se cambia en el script, se vuelve a lanzar y se rehace todo.
+
+## Plan B: una placa nueva, si esta no sale
+
+Si al acabar esta placa algo no funciona, se haría otra desde cero, pensada desde el principio para los hilos
+(boceto del 20/12/2026, sin pasar por KiCad). Lo genera
+[`hardware/placa_nueva/placa_nueva.py`](../hardware/placa_nueva/placa_nueva.py), con las funciones de `montaje.py`:
+
+- la ideaspark tumbada abajo a la izquierda, con el USB en el borde;
+- la alimentación de las salidas por dos columnas a la derecha (la E', con el 3V3 abajo y el 5V arriba, y la F', con
+  el GND), y cada bloque de salida igual: los diodos del nodo a su columna y la resistencia por encima, hasta la borna;
+- las bornas en fila en el borde derecho;
+- solo hilos rectos (en fila o en columna): 15 cruces, 7 de ellos con el GND, ninguno por encima de una isleta, y
+  674 agujeros de hilo (esta placa: 22 cruces sin contar el GND, 2 por encima de isletas y 577 agujeros).
+
+Dibujos, con cada grupo de señales de su color y los cruces en un círculo blanco:
+[cara de las piezas](../hardware/placa_nueva/placa_nueva.png),
+[cara de soldadura](../hardware/placa_nueva/placa_nueva_soldadura.png) y
+[solo las piezas](../hardware/placa_nueva/placa_nueva_piezas.png).
+
+Está hecha para la ideaspark: con otra placa (una DevKit V1 y un LCD de 20×4, por ejemplo) habría que rehacerla.
+Cambia el orden de las bornas y la pantalla queda girada 90° (una línea del firmware).

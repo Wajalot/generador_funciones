@@ -44,6 +44,11 @@ ESP = {  # J1 del esquema: patilla -> agujero
     "J1.6": (ESP_LEFT, ESP_Y0 + 10),     # GPIO35
 }
 ESP_BODY = {(x, y) for x in range(ESP_LEFT, ESP_RIGHT + 1) for y in range(ESP_Y0, ESP_Y0 + 15)}
+ESP_OTHER_GND = (ESP_LEFT, ESP_Y0 + 1)     # el otro GND de la placa, que el esquema no usa
+# Para el dibujo: el contorno de la placa (32 x 60 mm, en agujeros: 11 mm por el USB y 12 por la antena) y los rótulos.
+ESP_OUTLINE = (ESP_LEFT - 0.55, ESP_Y0 - 4.3, ESP_RIGHT + 0.55, ESP_Y0 + 14 + 4.7)
+ESP_LABEL_AT = ((ESP_LEFT + ESP_RIGHT) / 2, ESP_Y0 + 11)
+USB_AT = ((ESP_LEFT + ESP_RIGHT) / 2, ESP_Y0 - 3.4)
 KEEP_OUT = {(x, y) for x in range(1, ESP_RIGHT + 3) for y in range(ESP_Y0 + 15, ESP_Y0 + 22)}   # antena
 
 
@@ -286,7 +291,7 @@ def bare_ok(all_nets, w):
     elif a[0] != b[0] and a[1] != b[1]:
         return False
     net_at = {h: n for n, pins in all_nets.items() for h in pins.values()}
-    net_at.setdefault((ESP_LEFT, ESP_Y0 + 1), "GND")       # el otro GND de la ideaspark, sin usar en el esquema
+    net_at.setdefault(ESP_OTHER_GND, "GND")       # el otro GND de la ideaspark, sin usar en el esquema
     others = {h for ow, p in PATHS.items() if ow[2] != name for h in p}
     for h in path[1:-1]:
         if h in net_at:
@@ -700,6 +705,11 @@ Con las cuatro tandas hechas, las pruebas de cortocircuito de «Cómo se probar�
     ]
 
 
+NET_COLOR = {}          # color propio de algunas redes (lo usa placa_nueva.py); las demás, el de su clase
+LEGEND = []             # (texto, color) que se escriben arriba, en una segunda línea
+MARK_CROSSINGS = False  # rodear de blanco los cruces, en el dibujo con todos los hilos
+
+
 def draw(all_nets, wires, path, mirror=False, step=None):
     """Dibuja la placa con todas las piezas. step: None, todos los hilos; "piezas", ninguno; un número (0, 1...), los
     hilos de ese paso en color (los de una red de alimentación, con el número de su tramo) y los de antes, en gris."""
@@ -741,17 +751,30 @@ def draw(all_nets, wires, path, mirror=False, step=None):
         if y % 5 == 0 or y == 1:
             d.text((4, P((1, y))[1] - 6), str(y), fill=(255, 255, 255), font=f)
     # antena y la ideaspark
-    x0, y0 = P((KEEP_OUT and 1, ESP_Y0 + 21))
-    x1, y1 = P((ESP_RIGHT + 2, ESP_Y0 + 15))
-    d.rectangle((min(x0, x1) - S / 2, min(y0, y1) - S / 2, max(x0, x1) + S / 2, max(y0, y1) + S / 2),
-                outline=(255, 120, 120), width=2)
-    d.text((x0, y0 + 2), "antena: nada aquí", fill=(255, 160, 160), font=f)
-    a = P((ESP_LEFT - 0.55, ESP_Y0 + 14 + 4.7))
-    b = P((ESP_RIGHT + 0.55, ESP_Y0 - 4.3))
+    if KEEP_OUT:
+        kx, ky = [h[0] for h in KEEP_OUT], [h[1] for h in KEEP_OUT]
+        x0, y0 = P((min(kx), max(ky)))
+        x1, y1 = P((max(kx), min(ky)))
+        d.rectangle((min(x0, x1) - S / 2, min(y0, y1) - S / 2, max(x0, x1) + S / 2, max(y0, y1) + S / 2),
+                    outline=(255, 120, 120), width=2)
+        d.text((min(x0, x1) - S / 2 + 3, min(y0, y1) - S / 2 + 2), "antena: nada aquí", fill=(255, 160, 160), font=f)
+    a, b = P(ESP_OUTLINE[:2]), P(ESP_OUTLINE[2:])
     d.rectangle((min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])), outline=(255, 255, 255), width=2)
-    d.text((a[0] + 40, a[1] + 150), "ideaspark", fill=(255, 255, 255), font=fb)
-    d.text((a[0] + 40, b[1] - 18), "USB", fill=(255, 255, 255), font=fb)
+    for text, at in (("ideaspark", ESP_LABEL_AT), ("USB", USB_AT)):
+        cx, cy = P(at)
+        d.text((cx - 3.5 * len(text), cy - 6), text, fill=(255, 255, 255), font=fb)
     col = {"gnd": (0, 0, 0), "p5": (220, 30, 30), "p3": (255, 150, 0), "sig": (40, 90, 255)}
+
+    def colour(name):
+        return NET_COLOR.get(name, col[kind(name)])
+
+    legend = list(LEGEND)
+    if MARK_CROSSINGS and step is None:
+        legend.append(("círculo blanco: cruce (dos hilos aislados, uno encima del otro)", (255, 255, 255)))
+    x = L
+    for text, c in legend:
+        d.text((x, 19), text, fill=c, font=fb)
+        x += d.textlength(text, font=fb) + 14
     # cuerpos
     for ref, (pins, body) in PARTS.items():
         for h in (set() if mirror else body):
@@ -769,7 +792,7 @@ def draw(all_nets, wires, path, mirror=False, step=None):
             k = step_of(w)
             pts = [P(h) for h in (PATHS[w] if w in PATHS else [a, b])]
             if step is None or k == step:
-                d.line([c for pt in pts for c in pt], fill=col[kind(name)], width=3, joint="curve")
+                d.line([c for pt in pts for c in pt], fill=colour(name), width=3, joint="curve")
                 if step is not None and name in POWER:
                     if w in PATHS:
                         mid = P(PATHS[w][len(PATHS[w]) // 2])
@@ -784,7 +807,7 @@ def draw(all_nets, wires, path, mirror=False, step=None):
     for name, pins in all_nets.items():
         for pin, h in pins.items():
             cx, cy = P(h)
-            d.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), outline=col[kind(name)], width=3, fill=(250, 250, 160))
+            d.ellipse((cx - 6, cy - 6, cx + 6, cy + 6), outline=colour(name), width=3, fill=(250, 250, 160))
     for h in BLOCKED:
         cx, cy = P(h)
         d.line((cx - 6, cy - 6, cx + 6, cy + 6), fill=(255, 60, 60), width=2)
@@ -792,7 +815,11 @@ def draw(all_nets, wires, path, mirror=False, step=None):
     if step != "piezas":
         for tap, (_, name) in TAPS.items():
             cx, cy = P(tap)
-            d.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill=col[kind(name)])
+            d.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill=colour(name))
+    if MARK_CROSSINGS and step is None:
+        for h in crossings():
+            cx, cy = P(h)
+            d.ellipse((cx - 10, cy - 10, cx + 10, cy + 10), outline=(255, 255, 255), width=2)
     for ref, (pins, body) in PARTS.items():
         for n, h in pins.items():
             if ref.startswith(("U", "J", "Q")):
