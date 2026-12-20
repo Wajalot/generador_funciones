@@ -721,6 +721,36 @@ SIGNAL_GROUPS = [("GPIO22", (0, 215, 255), lambda n: n == "A (GPIO22)"),
 PALETTE = [(0, 215, 255), (180, 100, 255), (170, 255, 60), (255, 110, 185), (60, 120, 255), (255, 235, 60),
            (255, 140, 140), (60, 255, 190)]
 MARK_CROSSINGS = True   # rodear de blanco los cruces (en cada tanda, los que aparecen al soldarla)
+# El dibujo del plan C (hardware/placas_5x7): un color por red también en el plano entero (hay pocas redes por placa),
+# el nombre de una pieza al lado si en su sitio taparía una patilla, y los cruces con un borde oscuro, para que se vean
+# también encima de un cuerpo blanco. Apagado, los dibujos de la placa A no cambian.
+CLEAR_DRAWING = False
+PALETTE_LONG = PALETTE + [(255, 0, 255), (150, 200, 255), (200, 170, 0), (0, 150, 150), (120, 50, 200),
+                          (190, 190, 190), (255, 200, 150), (0, 255, 0)]       # con CLEAR_DRAWING
+
+
+def label_on_pin(pins):
+    """Si el nombre de la pieza, en el punto medio de sus patillas, caería encima de una patilla (de cualquier
+    pieza)."""
+    hs = list(pins.values())
+    xm, ym = sum(h[0] for h in hs) / len(hs), sum(h[1] for h in hs) / len(hs)
+    every = {h for ps, _ in PARTS.values() for h in ps.values()}
+    return any(abs(h[0] - xm) < 0.75 and abs(h[1] - ym) < 0.75 for h in every)
+
+
+def net_palette(all_nets, wires, names):
+    """Un color por red, en el orden de names. Si hay más redes que colores, solo se repite entre redes lejanas (a
+    más de dos agujeros una de otra), para que en la placa no se confundan."""
+    holes = {n: set(all_nets[n].values()) | {h for w in wires if w[2] == n for h in path_of(w)} for n in names}
+
+    def near(a, b):
+        return any(abs(p[0] - q[0]) <= 2 and abs(p[1] - q[1]) <= 2 for p in holes[a] for q in holes[b])
+    out = {}
+    for n in names:
+        used_near = {out[m] for m in out if near(n, m)}
+        out[n] = next((c for c in PALETTE_LONG if c not in out.values()), None) or \
+            next((c for c in PALETTE_LONG if c not in used_near), PALETTE_LONG[0])
+    return out
 
 
 def draw(all_nets, wires, path, mirror=False, step=None):
@@ -728,7 +758,7 @@ def draw(all_nets, wires, path, mirror=False, step=None):
     hilos de ese paso en color (los de una red de alimentación, con el número de su tramo) y los de antes, en gris."""
     from PIL import Image, ImageDraw, ImageFont
     S, L, T = 24, 44, 30
-    ymax = 56
+    ymax = max(ROWS + 1, math.ceil(ESP_OUTLINE[3] + 0.5)) if ESP_OUTLINE else ROWS + 1    # que no pise la leyenda
     W = L + COLS * S + 30
     try:
         f = ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans.ttf", 11)
@@ -736,7 +766,10 @@ def draw(all_nets, wires, path, mirror=False, step=None):
     except OSError:
         f = fb = ImageFont.load_default()
     signals = [n for n in all_nets if n not in POWER]
-    if step is None or step == "piezas":
+    if (step is None or step == "piezas") and CLEAR_DRAWING:
+        net_colour = net_palette(all_nets, wires if step is None else [], sorted(signals))
+        legend = list(net_colour.items())
+    elif step is None or step == "piezas":
         net_colour = {n: next(c for _, c, match in SIGNAL_GROUPS if match(n))
                       for n in signals if any(match(n) for _, _, match in SIGNAL_GROUPS)}
         legend = [(name, c) for name, c, _ in SIGNAL_GROUPS]
@@ -797,11 +830,13 @@ def draw(all_nets, wires, path, mirror=False, step=None):
         d.rectangle((min(x0, x1) - S / 2, min(y0, y1) - S / 2, max(x0, x1) + S / 2, max(y0, y1) + S / 2),
                     outline=(255, 120, 120), width=2)
         d.text((min(x0, x1) - S / 2 + 3, min(y0, y1) - S / 2 + 2), "antena: nada aquí", fill=(255, 160, 160), font=f)
-    a, b = P(ESP_OUTLINE[:2]), P(ESP_OUTLINE[2:])
-    d.rectangle((min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])), outline=(255, 255, 255), width=2)
-    for text, at in (("ideaspark", ESP_LABEL_AT), ("USB", USB_AT)):
-        cx, cy = P(at)
-        d.text((cx - 3.5 * len(text), cy - 6), text, fill=(255, 255, 255), font=fb)
+    if ESP_OUTLINE:
+        a, b = P(ESP_OUTLINE[:2]), P(ESP_OUTLINE[2:])
+        d.rectangle((min(a[0], b[0]), min(a[1], b[1]), max(a[0], b[0]), max(a[1], b[1])), outline=(255, 255, 255),
+                    width=2)
+        for text, at in (("ideaspark", ESP_LABEL_AT), ("USB", USB_AT)):
+            cx, cy = P(at)
+            d.text((cx - 3.5 * len(text), cy - 6), text, fill=(255, 255, 255), font=fb)
     col = {"gnd": (0, 0, 0), "p5": (220, 30, 30), "p3": (255, 150, 0), "sig": (40, 90, 255)}
 
     def colour(name):
@@ -817,11 +852,12 @@ def draw(all_nets, wires, path, mirror=False, step=None):
         for h in (set() if mirror else body):
             cx, cy = P(h)
             d.rectangle((cx - 9, cy - 9, cx + 9, cy + 9), fill=(235, 235, 235))
-        hs = list(pins.values())
-        xm = sum(h[0] for h in hs) / len(hs)
-        ym = sum(h[1] for h in hs) / len(hs)
-        cx, cy = P((xm, ym))
-        d.text((cx - 8, cy - 6), ref, fill=(0, 0, 0), font=fb)
+        if not (CLEAR_DRAWING and label_on_pin(pins)):
+            hs = list(pins.values())
+            xm = sum(h[0] for h in hs) / len(hs)
+            ym = sum(h[1] for h in hs) / len(hs)
+            cx, cy = P((xm, ym))
+            d.text((cx - 8, cy - 6), ref, fill=(0, 0, 0), font=fb)
     labels = []
     if step != "piezas":
         for w in wires:
@@ -855,15 +891,35 @@ def draw(all_nets, wires, path, mirror=False, step=None):
             d.ellipse((cx - 4, cy - 4, cx + 4, cy + 4), fill=colour(name))
     for at in marks:
         cx, cy = P(at)
+        if CLEAR_DRAWING:
+            d.ellipse((cx - 12, cy - 12, cx + 12, cy + 12), outline=(0, 0, 0), width=2)
         d.ellipse((cx - 10, cy - 10, cx + 10, cy + 10), outline=(255, 255, 255), width=2)
     for ref, (pins, body) in PARTS.items():
         for n, h in pins.items():
-            if ref.startswith(("U", "J", "Q")):
+            if ref.startswith(("U", "J", "Q", "CN", "SW")):
                 cx, cy = P(h)
                 d.text((cx - 4, cy - 6), str(n), fill=(0, 0, 0), font=f)
     for cx, cy, n in labels:
         d.rectangle((cx - 7, cy - 7, cx + 7, cy + 7), fill=(230, 0, 200), outline=(255, 255, 255), width=1)
         d.text((cx - 3, cy - 6), str(n), fill=(255, 255, 255), font=fb)
+    # Las piezas cuyo nombre taparía una patilla (de pie, las tiras, las bornas): en un agujero libre al lado.
+    used = {h for pins, body in PARTS.values() for h in list(pins.values()) + list(body)} | set(ESP_PINS)
+    if step != "piezas":
+        used |= {h for w in wires for h in path_of(w)}
+    for ref, (pins, body) in PARTS.items():
+        if not pins or not CLEAR_DRAWING or not label_on_pin(pins):
+            continue
+        hs = list(pins.values())
+        xm = sum(h[0] for h in hs) / len(hs)
+        ym = sum(h[1] for h in hs) / len(hs)
+        free = [(h[0] + dx, h[1] + dy) for h in hs for dx in (-1, 0, 1) for dy in (-1, 0, 1)]
+        free = [h for h in free if h not in used and 1 <= h[0] <= COLS and 1 <= h[1] <= ROWS]
+        at = min(free, key=lambda h: ((h[0] - xm) ** 2 + (h[1] - ym) ** 2, h)) if free else (xm, ym)
+        used.add(at)
+        cx, cy = P(at)
+        width = fb.getlength(ref)
+        d.rectangle((cx - width / 2 - 2, cy - 7, cx + width / 2 + 2, cy + 7), fill=(255, 255, 255))
+        d.text((cx - width / 2, cy - 6), ref, fill=(0, 0, 0), font=fb)
     im.save(path)
 
 
