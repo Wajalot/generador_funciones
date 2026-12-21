@@ -52,12 +52,12 @@ EDGE_CLEARANCE = 0.5
 PLACE = {
     # The ideaspark, USB to the left (it sticks out of the left edge), screen up, antenna over the cut-out.
     "J1": (11.43, 3.81, 270),
-    # Terminal blocks along the front edge, wires coming in from the front.
-    "J4": (10.16, 95.25, 0),     # A·OC, B·OC, GND
-    "J3": (33.02, 95.25, 0),     # A·5V, B·5V, GND
-    "J2": (55.88, 95.25, 0),     # A·3V3, B·3V3, GND
-    "J6": (72.39, 95.25, 0),     # 5 V for a sensor, GND
-    "J5": (83.82, 95.25, 0),     # IN, GND
+    # Terminal blocks along the front edge, wires coming in from the front (1.3 mm in, so their outline prints).
+    "J4": (10.16, 93.98, 0),     # A·OC, B·OC, GND
+    "J3": (33.02, 93.98, 0),     # A·5V, B·5V, GND
+    "J2": (55.88, 93.98, 0),     # A·3V3, B·3V3, GND
+    "J6": (72.39, 93.98, 0),     # 5 V for a sensor, GND
+    "J5": (83.82, 93.98, 0),     # IN, GND
     # Logic, in a row under the ideaspark: the 5 V buffer over the open collector and the 5 V outputs, the 3.3 V
     # Schmitt trigger over the 3.3 V outputs. Decoupling next to each supply pin; the bulk capacitor where +5V
     # comes in from the ideaspark; the pull-downs of A and B where they come down from it.
@@ -70,15 +70,16 @@ PLACE = {
     "U2": (50.8, 50.8, 90),
     "C3": (47.63, 43.18, 270),
     # Open collector, over J4: gate resistor and pull-down over each transistor, TVS beside it, the fuse right above
-    # its terminal.
-    "Q1": (3.81, 62.23, 0),
-    "Q2": (15.24, 62.23, 0),
+    # its terminal. The transistors face backwards: the metal tab (the drain, up to 24 V) looks at the TVS, which
+    # is on the drain too, and not at the gate resistors.
+    "Q1": (8.89, 62.23, 180),
+    "Q2": (20.32, 62.23, 180),
     "R7": (3.81, 46.99, 270),
     "R8": (7.62, 57.15, 90),
     "R9": (15.24, 46.99, 270),
     "R10": (19.05, 57.15, 90),
-    "D9": (3.81, 66.04, 270),
-    "D10": (20.32, 66.04, 270),
+    "D9": (3.81, 67.31, 270),
+    "D10": (20.32, 67.31, 270),
     "F1": (10.16, 83.82, 90),
     "F2": (15.24, 83.82, 90),
     # 5 V outputs, over J3: the series resistor right above its terminal, the clamp to GND beside it on the same
@@ -98,12 +99,12 @@ PLACE = {
     "D4": (64.77, 73.66, 270),
     # 5 V for the sensor, over J6.
     "F3": (72.39, 78.74, 270),
-    # The input, over J5, with the switches on the right edge.
+    # The input, over J5, with the switches on the right edge and a strip left of them for their labels.
     "D11": (76.2, 50.8, 270),
     "D12": (80.01, 58.42, 270),
     "R12": (83.82, 83.82, 90),
-    "R11": (91.44, 83.82, 90),
-    "C4": (92.71, 70.0, 180),
+    "R11": (87.63, 83.82, 90),
+    "C4": (87.63, 71.12, 90),
     "SW1": (97.6, 84.0, 90),
     "SW2": (97.6, 70.0, 90),
 }
@@ -183,6 +184,134 @@ def outline(board):
         segment(board, a, b)
 
 
+# --- Silkscreen ----------------------------------------------------------------------------------------------
+# JLCPCB: text 1 mm tall with 0.15 mm strokes is the smallest that reads well. The figures come from
+# docs/adaptador.md: if one changes there, it changes here.
+TEXT, STROKE = 1.0, 0.15
+LABELS = {"J4": ["A·OC", "B·OC", "GND"], "J3": ["A·5V", "B·5V", "GND"], "J2": ["A·3V3", "B·3V3", "GND"],
+          "J6": ["5V", "GND"], "J5": ["IN", "GND"]}
+SWITCHES = {"SW1": "PULL-UP", "SW2": "FILTRO"}
+# NOT VERIFIED (the C&K datasheet could not be read): with the slider at the pin 1 end, the common (pin 2) meets
+# pin 1, which carries the function (R11, C4). Check it with a multimeter on a real switch before ordering.
+ON_AT_PIN1 = True
+NO_REFERENCE = ("J", "SW", "H")      # terminals and switches carry their labels instead; holes, nothing
+# Two blocks of text. In the free corner right of the antenna, what each terminal and switch is, for use; between
+# the ideaspark's rows, under it, the value of every part, for assembly (the ideaspark goes in last).
+TITLE_AT = (63.0, 6.6)
+PANEL_AT = (63.0, 10.6)              # first line; a second column at +11.5 mm
+PANEL = [
+    ("A·OC B·OC", "colector abierto,"),
+    ("", "hasta 24 V y 100 mA"),
+    ("A·5V B·5V", "330 Ω en serie"),
+    ("A·3V3 B·3V3", "330 Ω en serie"),
+    ("IN", "de 3,3 a 24 V (±30 V)"),
+    ("", "nunca 24 V de alterna"),
+    ("5V", "sensor, hasta 100 mA"),
+    ("PULL-UP", "10 kΩ de IN a 3,3 V"),
+    ("FILTRO", "10 kΩ + 100 nF, 160 Hz"),
+    ("En reposo", "PULL-UP ON, FILTRO OFF"),
+]
+VALUES_AT = [(3.0, 21.0), (30.0, 21.0)]   # two columns, the values 13.5 mm right of the references
+VALUES = [
+    ("R1 R2 R8 R10", "100k"), ("R3-R7 R9 R13", "330"), ("R11 R12", "10k"), ("C1 C3 C4", "100n"),
+    ("C2", "10µ"), ("U1", "74(A)HCT125"),
+    ("D1-D8", "1N5819"), ("D9 D10", "P6KE33A"), ("D11 D12", "1N4148"), ("F1-F3", "MF-R010"),
+    ("Q1 Q2", "IRL510"), ("U2", "74HC14"),
+]
+
+
+def text(board, s, x, y, size=TEXT, angle=0, align="center", layer=pcbnew.F_SilkS):
+    t = pcbnew.PCB_TEXT(board)
+    t.SetText(s)
+    t.SetLayer(layer)
+    t.SetTextSize(pcbnew.VECTOR2I(mm(size), mm(size)))
+    t.SetTextThickness(mm(STROKE if size < 1.5 else 0.25))
+    t.SetTextAngleDegrees(angle)
+    t.SetHorizJustify({"left": pcbnew.GR_TEXT_H_ALIGN_LEFT, "center": pcbnew.GR_TEXT_H_ALIGN_CENTER,
+                       "right": pcbnew.GR_TEXT_H_ALIGN_RIGHT}[align])
+    if layer == pcbnew.B_SilkS:
+        t.SetMirrored(True)
+    t.SetPosition(pt(x, y))
+    board.Add(t)
+    return t
+
+
+def silk_box(fp):
+    """Bounding box of a footprint's own silkscreen drawing (x0, y0, x1, y1), on the board."""
+    boxes = [item.GetBoundingBox() for item in fp.GraphicalItems()
+             if isinstance(item, pcbnew.PCB_SHAPE) and item.GetLayer() == pcbnew.F_SilkS]
+    if not boxes:
+        return None
+    return (min(pcbnew.ToMM(b.GetLeft()) for b in boxes), min(pcbnew.ToMM(b.GetTop()) for b in boxes),
+            max(pcbnew.ToMM(b.GetRight()) for b in boxes), max(pcbnew.ToMM(b.GetBottom()) for b in boxes))
+
+
+def references(board):
+    """Each reference inside its part's outline, along its long side; hidden where a label says more."""
+    for fp in board.GetFootprints():
+        ref = fp.GetReference()
+        field = fp.Reference()
+        field.SetTextSize(pcbnew.VECTOR2I(mm(TEXT), mm(TEXT)))
+        field.SetTextThickness(mm(STROKE))
+        if ref == "J1":
+            continue                      # its footprint places it
+        if ref.rstrip("0123456789") in NO_REFERENCE:
+            field.SetVisible(False)
+            continue
+        box = silk_box(fp)
+        x0, y0, x1, y1 = box
+        upright = (y1 - y0) > (x1 - x0)
+        cx, cy = (x0 + x1) / 2, (y0 + y1) / 2
+        if fp.GetFPID().GetLibItemName().wx_str().startswith("D_DO-35"):
+            cx = x0 - 1.0                 # too thin for text: beside it
+        if ref == "C2":
+            cx, cy, upright = x1 + 1.6, cy, True
+        if ref.startswith("Q"):              # in the middle cell of the strip that marks the tab
+            cy, upright = (y1 - 0.75 if PLACE[ref][2] == 180 else y0 + 0.75), False
+        field.SetTextAngleDegrees(90 if upright else 0)
+        field.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_CENTER)
+        field.SetPosition(pt(cx, cy))
+
+
+def silkscreen(board):
+    fps = {fp.GetReference(): fp for fp in board.GetFootprints()}
+    references(board)
+    # The name of every terminal, right behind it.
+    for ref, names in LABELS.items():
+        x, y, _ = PLACE[ref]
+        for k, name in enumerate(names):
+            text(board, name, x + k * 5.08, y - 6.6)
+    # The switches: their name along them, and which way is ON.
+    for ref, name in SWITCHES.items():
+        x, y, rot = PLACE[ref]
+        assert rot == 90                  # pins 1, 2, 3 upwards from (x, y)
+        text(board, name, x - 4.1, y - 2.0, angle=90)
+        on, off = (y + 1.9, y - 5.9) if ON_AT_PIN1 else (y - 5.9, y + 1.9)
+        text(board, "ON", x - 5.0, on, align="right")
+        text(board, "OFF", x - 5.0, off, align="right")
+    # The USB end of the ideaspark.
+    x, y, _ = PLACE["J1"]
+    text(board, "USB", 2.2, y + HU.ROW_GAP / 2, angle=90)
+    # The blocks of text.
+    text(board, "GENERADOR DE PULSOS", *TITLE_AT, size=1.5, align="left")
+    text(board, "Adaptador · v1 · 12/2026", TITLE_AT[0], TITLE_AT[1] + 2.2, align="left")
+    px, py = PANEL_AT
+    for k, (name, what) in enumerate(PANEL):
+        y = py + 2.0 + k * 1.6
+        if name:
+            text(board, name, px, y, align="left")
+        text(board, what, px + 11.5, y, align="left")
+    for k, (refs, value) in enumerate(VALUES):
+        x, y = VALUES_AT[k // 6]
+        y += (k % 6) * 1.6
+        text(board, refs, x, y, align="left")
+        text(board, value, x + 13.5, y, align="left")
+    # Where JLCPCB prints its order number (choose "Specify a location" when ordering), underneath.
+    text(board, "JLCJLCJLCJLC", 30.0, 97.5, layer=pcbnew.B_SilkS)
+    text(board, "Generador de pulsos · adaptador v1", 70.0, 97.5, layer=pcbnew.B_SilkS)
+    return fps
+
+
 def rules(board):
     ds = board.GetDesignSettings()
     ds.m_MinClearance = mm(CLEARANCE)
@@ -233,6 +362,7 @@ def build(out):
         fp.SetPosition(pt(x, y))
         board.Add(fp)
     outline(board)
+    silkscreen(board)
     board.Save(out)
     return board
 

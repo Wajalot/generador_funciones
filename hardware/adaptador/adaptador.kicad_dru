@@ -1,0 +1,4 @@
+(version 1)
+(rule "GND por las dos caras"
+   (condition "A.NetName == 'GND'")
+   (constraint min_resolved_spokes 1))

@@ -65,9 +65,10 @@ def line(fp, x0, y0, x1, y1, layer, width):
     fp.Add(s)
 
 
-def text(fp, s, x, y, layer, size=1.0):
+def text(fp, s, x, y, layer, size=1.0, angle=0):
     t = pcbnew.PCB_TEXT(fp)
     t.SetText(s)
+    t.SetTextAngleDegrees(angle)
     t.SetPosition(pt(x, y))
     t.SetLayer(layer)
     t.SetTextSize(pcbnew.VECTOR2I(mm(size), mm(size)))
@@ -131,8 +132,13 @@ def ideaspark():
     rect(fp, x0, top, x1, top + ANTENNA, pcbnew.F_Fab, 0.1)
     text(fp, "ANTENA", cx, top + ANTENNA / 2, pcbnew.F_Fab)
     text(fp, "USB", cx, bottom - 2, pcbnew.F_Fab)
-    # Silkscreen: the board outline outside the pads, and the two female headers.
-    rect(fp, x0 - 0.12, top - 0.12, x1 + 0.12, bottom + 0.12, pcbnew.F_SilkS, 0.12)
+    # Silkscreen: the board outline outside the pads, open at the antenna end (it hangs over the cut-out, where
+    # nothing prints), and the two female headers. Between the rows, under the board once it is in: which way up.
+    end = top + ANTENNA + 1.0
+    line(fp, x0 - 0.12, end, x0 - 0.12, bottom + 0.12, pcbnew.F_SilkS, 0.12)
+    line(fp, x0 - 0.12, bottom + 0.12, x1 + 0.12, bottom + 0.12, pcbnew.F_SilkS, 0.12)
+    line(fp, x1 + 0.12, bottom + 0.12, x1 + 0.12, end, pcbnew.F_SilkS, 0.12)
+    text(fp, "ideaspark: pantalla hacia arriba", cx + 1.5, -14.5, pcbnew.F_SilkS, angle=90)
     for x in (0.0, ROW_GAP):
         rect(fp, x - 1.27, -(PINS - 1) * PITCH - 1.27, x + 1.27, 1.27, pcbnew.F_SilkS, 0.12)
     rect(fp, x0 - 0.5, top - 0.5, x1 + 0.5, bottom + USB_OUT + 0.5, pcbnew.F_CrtYd, 0.05)
@@ -154,7 +160,8 @@ def ideaspark():
     for x, y in ((x0, top), (x1, top), (x1, top + ANTENNA), (x0, top + ANTENNA)):
         outline.Append(mm(x), mm(y))
     fp.Add(z)
-    fields(fp, (cx, bottom + USB_OUT + 1.5), (cx, top - 1.5))
+    fields(fp, (cx - 1.5, -14.5), (cx, top - 1.5))
+    fp.Reference().SetTextAngleDegrees(90)
     return fp
 
 
