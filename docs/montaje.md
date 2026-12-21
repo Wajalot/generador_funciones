@@ -1,7 +1,8 @@
 # Montaje del adaptador en la placa perforada
 
 **Estado: descartada el 20/12/2026.** Llegó a tener todas las piezas soldadas y el GND tirado y comprobado
-(18–19/12/2026), sin el +5V, el +3V3 ni las señales; ahora se desuelda para aprovechar las piezas. Lo siguiente
+(18–19/12/2026), sin el +5V, el +3V3 ni las señales. El 21/12/2026 se le
+sacaron la ideaspark, los diodos y los IRL510, para aprovecharlos. Lo siguiente
 (Joseba, 20/12/2026): **una placa de circuito impreso encargada a JLCPCB**. Esta placa y los planes B y C quedan
 como ensayo y de referencia.
 

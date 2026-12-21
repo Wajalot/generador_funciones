@@ -17,7 +17,7 @@ import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 sys.path.insert(0, os.path.join(HERE, "..", "adaptador"))
-from comprueba_red import EXPECTED  # noqa: E402
+from comprueba_red import EXPECTED_PERFORADA as EXPECTED  # noqa: E402  (J1 as the 6-pin header)
 
 COLS, ROWS = 37, 55
 
@@ -974,16 +974,15 @@ def natural(ref):
 
 def informe(all_nets, wires):
     out = []
-    done = [f"el {n}" for n in POWER if n in DONE]
-    left = [f"el {n}" for n in POWER if n not in DONE] + ["las señales"]
-    progress = "todas las piezas soldadas"
-    if done:
-        both = len(done) > 1
-        progress += "; " + " y ".join(done) + (", tirados y comprobados" if both else ", tirado y comprobado")
-    progress += "; faltan " + (", ".join(left[:-1]) + " y " if len(left) > 1 else "") + left[-1]
     out.append(f"""# Montaje del adaptador en la placa perforada
 
-**Estado: en montaje desde el 18/12/2026; {progress}.** Lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
+**Estado: descartada el 20/12/2026.** Llegó a tener todas las piezas soldadas y el GND tirado y comprobado
+(18–19/12/2026), sin el +5V, el +3V3 ni las señales. El 21/12/2026 se le
+sacaron la ideaspark, los diodos y los IRL510, para aprovecharlos. Lo siguiente
+(Joseba, 20/12/2026): **una placa de circuito impreso encargada a JLCPCB**. Esta placa y los planes B y C quedan
+como ensayo y de referencia.
+
+El plano lo genera [`hardware/montaje/montaje.py`](../hardware/montaje/montaje.py),
 que además comprueba que las uniones son exactamente las del esquema
 ([`docs/adaptador.md`](adaptador.md)) y que ninguna pieza pisa a otra. No lo edites a mano: cambia la colocación en el
 script y vuelve a lanzarlo.
@@ -1184,12 +1183,13 @@ el 18/12/2026, en lugar de montar y probar por fases).
 - Lo que no está soldado se puede mover todavía: se cambia en el script, se vuelve a lanzar y se rehace todo.
 """)
     out.append(PLAN_B)
+    out.append(PLAN_C)
     return "\n".join(out)
 
 
-PLAN_B = """## Plan B: una placa nueva, si esta no sale
+PLAN_B = """## Plan B: una placa nueva de 10 × 15 cm
 
-Si al acabar esta placa algo no funciona, se haría otra desde cero, pensada desde el principio para los hilos
+Otra placa perforada de las mismas medidas, hecha desde cero y pensada desde el principio para los hilos
 (boceto del 20/12/2026, sin pasar por KiCad). Lo genera
 [`hardware/placa_nueva/placa_nueva.py`](../hardware/placa_nueva/placa_nueva.py), con las funciones de `montaje.py`:
 
@@ -1207,6 +1207,85 @@ Dibujos, con cada grupo de señales de su color y los cruces en un círculo blan
 
 Está hecha para la ideaspark: con otra placa (una DevKit V1 y un LCD de 20×4, por ejemplo) habría que rehacerla.
 Cambia el orden de las bornas y la pantalla queda girada 90° (una línea del firmware).
+"""
+
+PLAN_C = """## Plan C: tres placas pequeñas apiladas
+
+Idea de Joseba (20/12/2026): repartir el adaptador en placas de prototipos pequeñas, apiladas y unidas por tiras de
+pines, dentro de una caja impresa de unos 6 × 8 cm. Lo dibuja
+[`hardware/placas_5x7/placas_5x7.py`](../hardware/placas_5x7/placas_5x7.py), que, como `montaje.py`, comprueba que
+las uniones son las del esquema. La colocación la buscó
+[`hardware/placas_5x7/busca.py`](../hardware/placas_5x7/busca.py): unas tres horas en 23 procesos, probando dos y
+tres placas, cada pieza en cualquier placa y placas de otros tamaños. Es la mejor que encontró, pero no está
+demostrado que no haya otra mejor.
+
+### Las placas
+
+- De **5 × 7 cm**, de doble cara y con los agujeros metalizados: **24 columnas** (letras **A–X**, a lo largo de los
+  7 cm) y **18 filas** (números **1–18**, a lo largo de los 5 cm).
+- **Tres, apiladas, las tres con las piezas hacia arriba.** Arriba va lo que se toca:
+  - **arriba:**
+    - la ideaspark, atravesada sobre tira hembra en las columnas A y L, filas 1–15, con el USB al ras del borde de
+      la fila 18 y la antena saliendo unos 8,6 mm por el de la fila 1;
+    - las bornas de 3 (J3, J4 y J2) en la columna X, y las de 2 (J6 y J5) en el borde del USB;
+    - dos interruptores deslizantes, SW1 y SW2, en lugar de los jumpers JP1 y JP2, en el borde de la antena
+      (columnas O–T), lejos de ella;
+    - F3, R11 y C4 en la franja libre, y R1, R2 y R13 tumbadas debajo de la ideaspark;
+  - **en medio:** U1, U2, C1–C3, D1–D8 y R3–R6 (R6, D5 y D6, de pie);
+  - **abajo:** Q1 y Q2 tumbados, F1, F2, D9–D12, R7–R10 y R12.
+- Con dos placas también cabe, pero quedan 23 cruces y la de abajo se lleva 29 piezas y 88 hilos: demasiado apretada
+  para soldarla y repararla.
+
+| Placa | Redes | Hilos | Agujeros de hilo | Cruces |
+|---|---|---|---|---|
+| Arriba | 18 | 40 | 216 | 3 (S-17, W-9 y W-11; los dos últimos, bajo la borna J4) |
+| En medio | 20 | 64 | 336 | 16 |
+| Abajo | 12 | 30 | 168 | 0 |
+
+Ningún hilo pasa por encima de una isleta de otra red.
+
+### La unión entre placas
+
+Dos tiras de pines bajan por las tres placas, en forma de L. Son a la vez la unión eléctrica y la sujeción:
+
+- **CN-L**, de 7 pines, en la fila 6 (columnas B–H), debajo de la ideaspark: A (GPIO22), +3V3, +5V, GND, la entrada
+  hacia GPIO35, B (GPIO27) y la salida A·OC de U1;
+- **CN-R**, de 10 pines, en la columna U (filas 4–13): el nodo de los diodos de la entrada, las bornas A·5V, B·5V,
+  IN, A·OC, B·OC, A·3V3 y B·3V3, GND y la salida B·OC de U1.
+
+La de arriba lleva tira hembra por debajo, y la de abajo, por encima. La del medio lleva **pines largos soldados**
+que la atraviesan y entran en las dos hembras.
+
+### Condicionantes
+
+1. **Separación entre placas: unos 14 mm.** Lo piden las piezas más altas: los fusibles F1 y F2 (abajo), de hasta
+   12,7 mm, y C2 (en medio), de 11 mm.
+2. **Largo de los pines del medio: entre 23 y 27 mm** en total, sin comprobar. Con la hembra de 7,2 mm quedan a la
+   vista 6,8 mm por encima y otros tantos por debajo; a eso se suman los 1,6 mm de la placa y lo que entre en cada
+   hembra (de 4 a 6 mm). Si los pines se quedan cortos, se baja la separación de abajo doblando F1 y F2.
+3. **Los IRL510 van tumbados con el plástico hacia la placa**, o con cinta Kapton debajo: la aleta metálica es el
+   drenador, y apoyada tocaría las isletas que tiene debajo.
+4. **Los hilos que pasan bajo un cuerpo** (la borna J4, los IRL510, los chips) **van por la cara de soldadura** y
+   aislados. Un cruce son dos hilos aislados, uno encima del otro.
+5. **Debajo de la ideaspark**, antes de soldar R1, R2 y R13: ver dónde quedan el conector blanco y el interruptor de
+   la parte de atrás, por si chocan.
+6. **Los interruptores quedan a unos 6 mm de la antena.** Con los cortes de la WiFi todavía sin resolver, si
+   empeoran, se mueven.
+7. **Caja:** unos 6 × 8 cm de planta y, a ojo, 5–6 cm de alto. Sin medir.
+8. **Falta comprar:** los dos interruptores deslizantes (de 3 patillas a 2,54 mm). Para los hilos: el GND, el +5V y
+   el +3V3, en rígido de cable UTP (comprobar que es cobre y no CCA); las señales, en wire-wrap de 30 AWG.
+
+### Los dibujos
+
+Cada red, de su color; los cruces, en un círculo blanco con borde negro.
+
+| Placa | Piezas | Plano entero | Cara de soldadura |
+|---|---|---|---|
+| Arriba | [piezas](../hardware/placas_5x7/placa_arriba_piezas.png) | [plano](../hardware/placas_5x7/placa_arriba.png) | [soldadura](../hardware/placas_5x7/placa_arriba_soldadura.png) |
+| En medio | [piezas](../hardware/placas_5x7/placa_medio_piezas.png) | [plano](../hardware/placas_5x7/placa_medio.png) | [soldadura](../hardware/placas_5x7/placa_medio_soldadura.png) |
+| Abajo | [piezas](../hardware/placas_5x7/placa_abajo_piezas.png) | [plano](../hardware/placas_5x7/placa_abajo.png) | [soldadura](../hardware/placas_5x7/placa_abajo_soldadura.png) |
+
+Falta la guía de montaje por tandas, como la de esta placa. Se escribe si se elige este plan.
 """
 
 

@@ -1,6 +1,7 @@
 # Adaptador de salida y entrada
 
-**Estado:** diseño del 10/12/2026, sin montar ni probar. El esquema en KiCad está en
+**Estado:** diseño del 10/12/2026, sin montar ni probar; desde el 21/12/2026, preparado para una PCB de JLCPCB (en
+diseño), con la ideaspark enchufada en ella y dos interruptores en lugar de los jumpers. El esquema en KiCad está en
 [`hardware/adaptador/`](../hardware/adaptador/) (ver [El esquema en KiCad](#el-esquema-en-kicad)). Sustituye al
 borrador de la especificación (apartado 4.3) y de la lista de materiales (apartado 2); al final se explica qué cambia y
 por qué.
@@ -34,55 +35,59 @@ por error de conexión.
 | **5V** | Alimentación para un sensor | Hasta 100 mA, con fusible rearmable |
 | **GND** (varias) | Masa común | Siempre unida a la del circuito |
 
-Dos puentes en la entrada:
+Dos interruptores deslizantes en la entrada (SW1 y SW2, con la palanca por el borde de la placa):
 
 - **PULL-UP:** pone 10 kΩ de IN a 3,3 V. Hace falta con sensores de colector abierto o contactos secos (un interruptor
   de láminas). Con señales que ya dan los dos niveles no hace falta, pero tampoco estorba.
 - **FILTRO:** añade un condensador que se come los rebotes de un contacto mecánico. Limita la entrada a unos
-  100–200 Hz: quitarlo para todo lo demás.
+  100–200 Hz: apagarlo (OFF) para todo lo demás.
 
 | Lo que se conecta a IN | PULL-UP | FILTRO |
 |---|---|---|
-| Señal que da los dos niveles: el generador del ADALM2000, A·3V3 o A·5V, un sensor con salida de empuje | da igual (en reposo, puesto) | quitado |
-| Sensor de colector abierto (muchos de efecto Hall), o la salida A·OC | **puesto** | quitado |
-| Contacto mecánico: láminas, pulsador, relé | **puesto** | **puesto** |
+| Señal que da los dos niveles: el generador del ADALM2000, A·3V3 o A·5V, un sensor con salida de empuje | da igual (en reposo, ON) | OFF |
+| Sensor de colector abierto (muchos de efecto Hall), o la salida A·OC | **ON** | OFF |
+| Contacto mecánico: láminas, pulsador, relé | **ON** | **ON** |
 
 FILTRO sin PULL-UP no tiene sentido con un contacto: la entrada quedaría al aire mientras está abierto. Con los dos
-puestos, al abrirse el contacto la entrada tarda unos milisegundos en subir (20 kΩ cargando 100 nF).
+en ON, al abrirse el contacto la entrada tarda unos milisegundos en subir (20 kΩ cargando 100 nF).
 
-**En reposo** (decidido por Joseba el 18/12/2026): **PULL-UP puesto** y **FILTRO quitado**.
-- Con el PULL-UP puesto, la entrada no queda al aire cuando no hay nada en IN: lee un 1 fijo en vez de contar ruido.
+**En reposo** (decidido por Joseba el 18/12/2026): **PULL-UP en ON** y **FILTRO en OFF**.
+- Con el PULL-UP en ON, la entrada no queda al aire cuando no hay nada en IN: lee un 1 fijo en vez de contar ruido.
   Con una señal que ya da los dos niveles no estorba: es una carga de 10 kΩ.
-- El FILTRO no va puesto por defecto porque falsea la medida sin avisar: con él, todo lo que pase de unos 100–200 Hz
-  se pierde, y el YF-S201 da 7,5 Hz por L/min. Se pone solo para contactos con rebotes.
-- **Un jumper quitado no sale de la placa:** se deja colgado de un solo pin, donde se queda firme (comprobado por
-  Joseba). El de PULL-UP, de X-31, con su otra mitad sobre X-32; el de FILTRO, de Q-29, sobre P-29. Por el otro pin
-  no: chocarían con la pata de R12 (X-29) y con la de D11 (S-29). El plano deja libres X-32 y P-29.
-- Las pruebas mandan sobre esto: cada una dice cómo van los jumpers.
-- **En la caja:** una ranura en la tapa sobre cada jumper (de X-30 a X-32 y de P-29 a R-29), por la que asome la
-  parte de arriba para cogerlo con los dedos, con «ON» y «OFF» en sus extremos y el recordatorio grabado al lado. La
-  tapa irá por encima de los IRL510, así que sobre los jumpers necesita un rebaje.
+- El FILTRO no va en ON por defecto porque falsea la medida sin avisar: con él, todo lo que pase de unos 100–200 Hz
+  se pierde, y el YF-S201 da 7,5 Hz por L/min. Se enciende solo para contactos con rebotes.
+- Las pruebas mandan sobre esto: cada una dice cómo van los interruptores.
+- **En la caja:** las dos palancas asoman por un lado, con «ON» y «OFF» grabados y el recordatorio al lado.
+- En la placa perforada (descartada) eran dos jumpers, JP1 y JP2.
 
 ## Cómo se une a la placa
 
-El reparto en la placa perforada, con los agujeros de cada pieza y los hilos, está en [`montaje.md`](montaje.md).
-Para moverlas con calma en KiCad, [`hardware/adaptador/adaptador.kicad_pcb`](../hardware/adaptador/adaptador.kicad_pcb) es la placa de 10 × 15 cm con los 37 × 55 agujeros y cada pieza con las patas en su agujero y las redes asignadas (la genera `genera_pcb.py`; está en el mismo proyecto que el esquema, pero **no se usa «Actualizar PCB desde el esquema» (F8)**, que cambiaría sus huellas por las de la biblioteca).
+**En la PCB** (decidido por Joseba el 20–21/12/2026), la ideaspark va enchufada en la misma placa, sobre dos tiras
+hembra de 15 pines (J1): una herramienta de una sola pieza, y la ideaspark sale sin soldador. De sus 30 pines se usan
+siete:
 
-Seis cables Dupont desde las bornas de la MRD068A hasta la tira de seis pines del adaptador (J1). Para usarlo fuera
-del banco, mejor soldar la ideaspark y el adaptador en la misma placa perforada, porque los Dupont se sueltan.
-
-| Placa | J1 | Adaptador |
+| Ideaspark | J1 | Adaptador |
 |---|---|---|
 | VIN (5 V del USB) | 1 | +5V |
 | 3V3 | 2 | +3V3 |
-| GND | 3 | GND |
-| GPIO22 | 4 | A |
-| GPIO27 | 5 | B |
-| GPIO35 | 6 | Salida de la entrada, ya limpia y a 3,3 V |
+| GND (las dos) | 3 y 4 | GND |
+| GPIO27 | 11 | B |
+| GPIO35 | 21 | Salida de la entrada, ya limpia y a 3,3 V |
+| GPIO22 | 28 | A |
+
+Los impares son la fila de la izquierda y los pares la de la derecha, contados desde el extremo del USB y vistos
+desde la pantalla, con el USB abajo.
+
+**En la placa perforada** (plan A, descartado el 20/12/2026), el reparto, con los agujeros de cada pieza y los hilos,
+está en [`montaje.md`](montaje.md).
+Para moverlas con calma en KiCad, [`hardware/adaptador/adaptador.kicad_pcb`](../hardware/adaptador/adaptador.kicad_pcb) es la placa de 10 × 15 cm con los 37 × 55 agujeros y cada pieza con las patas en su agujero y las redes asignadas (la genera `genera_pcb.py`; está en el mismo proyecto que el esquema, pero **no se usa «Actualizar PCB desde el esquema» (F8)**, que cambiaría sus huellas por las de la biblioteca).
+
+Ahí, J1 era una tira de seis pines (1 VIN, 2 3V3, 3 GND, 4 GPIO22, 5 GPIO27 y 6 GPIO35), y los scripts de la
+perforada siguen usando esa numeración (`EXPECTED_PERFORADA` en `comprueba_red.py`).
 
 ## El esquema, por bloques
 
-Tres chips y dos transistores, todo de agujero pasante para soldarlo en placa perforada:
+Tres chips y dos transistores, todo de agujero pasante:
 
 - **U1, 74AHCT125**, alimentado a 5 V: sus entradas entienden los 3,3 V de la placa, y saca 5 V. Lleva las dos salidas de
   5 V y el mando de los dos transistores.
@@ -190,7 +195,7 @@ GPIO22 ──▷ U1 ──[330 Ω]──●──── G  Q1 (IRL510)     │
 ### 5. Entrada del contador
 
 ```
-                       PULL-UP (puente)
+                       PULL-UP (SW1)
                  +3V3 ──[10 kΩ]──┐
                                  │           +3V3
                                  │            │
@@ -201,7 +206,7 @@ IN ○────────────────────────�
                                               ▲ 1N4148  de U2 (74HC14)
                                               │
                                              GND
-                       FILTRO (puente): 100 nF del nodo a GND
+                       FILTRO (SW2): 100 nF del nodo a GND
 ```
 
 - **Un solo rango para todo.** La resistencia de 10 kΩ y los dos diodos dejan la entrada del 74HC14 en unos 3,9 V
@@ -261,10 +266,14 @@ En [`hardware/adaptador/`](../hardware/adaptador/), para KiCad 9:
 - `adaptador.kicad_sch`, el esquema, y `adaptador.pdf`, el mismo esquema para verlo sin KiCad;
 - `genera_esquema.py`, que escribe el esquema con los símbolos de las bibliotecas de KiCad. Si un día se edita a mano
   en KiCad, el script deja de valer: lo sobrescribiría;
+- `genera_huellas.py`, que escribe las dos huellas propias en `Generador.pretty`;
 - `comprueba_red.py`, que saca la lista de conexiones con `kicad-cli` y la compara, red a red, con la de este
   documento. Así se cazó, al dibujarlo, un cable que ponía la entrada en corto a masa.
 
-Las huellas son orientativas: el adaptador se monta en placa perforada, sin PCB.
+Las huellas son ya las de la PCB: las de la biblioteca de KiCad para cada pieza de la lista, y dos propias, en
+`Generador.pretty` (la biblioteca «Generador» de `fp-lib-table`), que escribe `genera_huellas.py`: el fusible MF-R010,
+con las medidas de su hoja de datos, y la ideaspark, cuyo contorno está **sin medir** todavía. Los interruptores son
+los C&K OS102011MA1QN1, con la huella de KiCad para esa pieza.
 
 ## Lista de piezas
 
@@ -287,18 +296,21 @@ europeas); los precios, en el carrito. La referencia del fabricante sirve tambi�
 | C2 | Electrolítico 10 µF, 25 V, patas a 2,5 mm | Panasonic ECA1EM100 | 1 | 1907125 | 2 |
 | J2, J3, J4 | Borna de tornillo de 3 vías, 5,08 mm | Phoenix MKDS 1,5/3-5,08 | 3 | 3041530 | 3 |
 | J5, J6 | Borna de tornillo de 2 vías, 5,08 mm | Phoenix MKDS 1,5/2-5,08 | 2 | 3041529 | 2 |
-| J1, JP1, JP2 | Tira de 40 pines que se parte (6 + 2 + 2) | MCM 83-15402 | 1 | 2802331 | 1 |
-| — | Puentes (jumpers) de 2,54 mm | Multicomp SPC20479 | 2 | 2396301 | 3 |
-| — | Placa perforada de puntos a 2,54 mm, cable, Dupont hembra-hembra | — | — | — | del cajón |
+| SW1, SW2 | Interruptor deslizante acodado, SPDT, para el borde de la placa | C&K OS102011MA1QN1 | 2 | 1201431 | 3 |
+| J1 | Dos tiras hembra de 15 pines, 2,54 mm, para enchufar la ideaspark | — | 2 | — | del cajón |
+| — | La PCB, de dos caras | JLCPCB | 1 | — | 5 (el mínimo) |
 
-- **Las piezas DIP**, no las de montaje superficial: los 74HC14D y 74HCT125D («D» al final) no sirven para placa
-  perforada.
+- **Las piezas DIP**, no las de montaje superficial: los 74HC14D y 74HCT125D («D» al final) no caben en la PCB, que es
+  de agujero pasante.
+- **Si no hay SN74AHCT125N** (Farnell no tenía el 21/12/2026), valen el CD74HCT125E o el SN74HCT125N: mismas patas y,
+  a 5 V, entradas que leen bien los 3,3 V. No valen el 74HC125 (sin la T, no ve los 3,3 V como un 1 seguro) ni el
+  74LS125 (en alto no llega a 5 V).
 - **Sin zócalos:** los chips van soldados (ver [El esquema, por bloques](#el-esquema-por-bloques)).
 - **Las resistencias MRS25** se venden de diez en diez. Con un surtido de 1/4 W en el cajón, no hace falta pedirlas:
   sirven todas.
 - **Los repuestos** (la columna «Se piden») son para lo que se puede romper con un error de conexión: los chips, los
   diodos y los fusibles. El tercer IRL510 es opcional.
-- A ojo, unos 15–20 € en Farnell, más la placa perforada.
+- A ojo, unos 15–20 € en Farnell, más la PCB de JLCPCB.
 
 ## Límites y reglas de uso
 
@@ -331,7 +343,7 @@ europeas); los precios, en el carrito. La referencia del fabricante sirve tambi�
 3. Con el analizador lógico en A·3V3, A·5V y A·OC (con 4,7 kΩ a 5 V): `tools/verify_signal.py` debe dar OK. En A·OC,
    con el ciclo invertido.
 4. Lazo de vuelta: de cada salida a IN. `tools/verify_counter.py` y `tools/verify_bursts.py --lazo` deben dar OK.
-   De A·OC a IN, con el puente PULL-UP puesto.
+   De A·OC a IN, con PULL-UP en ON.
 5. Cortocircuitos: cada salida lógica a GND durante un minuto, y A·OC a 24 V de la Kiprim, con el límite de corriente
    a 0,5 A. Después, repetir el paso 3.
 6. Cuando llegue el ADALM2000: los flancos y la frecuencia máxima de la entrada.

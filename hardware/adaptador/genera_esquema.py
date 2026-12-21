@@ -151,7 +151,9 @@ class Schematic:
             self.libs[lib_id] = LibSymbol(lib_id)
         return self.libs[lib_id]
 
-    def symbol(self, ref, lib_id, value, x, y, rot=0, unit=1, footprint="", fields=True, extra=None, side="right"):
+    def symbol(self, ref, lib_id, value, x, y, rot=0, unit=1, footprint="", fields=True, extra=None, side="right",
+               at=None):
+        """at: where to put the reference and the value, ((x, y), (x, y)), left-justified (default: automatic)."""
         lib = self.lib(lib_id)
         pins = lib.unit_pins(unit)
         key = f"{ref}:{unit}"
@@ -161,6 +163,8 @@ class Schematic:
         fang = rot if rot in (90, 270) else 0
         if not fields:
             ref_at, val_at, just = (x, y), (x, y), "left"
+        elif at:
+            (ref_at, val_at), just = at, "left"
         elif len(lib.pins) == 2:                  # resistors, capacitors, diodes, fuses, jumpers
             (a, b) = [xform(p[1], p[2], rot) for p in pins.values()]
             if abs(a[1] - b[1]) < 0.01:          # horizontal on screen: text above and below
@@ -194,6 +198,9 @@ class Schematic:
         for a, b in zip(pts, pts[1:]):
             self.items.append(f'(wire (pts (xy {r(a[0])} {r(a[1])}) (xy {r(b[0])} {r(b[1])})) '
                               f'(stroke (width 0) (type default)) (uuid "{uid("w" + str(a) + str(b))}"))')
+
+    def no_connect(self, p):
+        self.items.append(f'(no_connect (at {r(p[0])} {r(p[1])}) (uuid "{uid("nc" + str(p))}"))')
 
     def junction(self, p):
         self.items.append(f'(junction (at {r(p[0])} {r(p[1])}) (diameter 0) (color 0 0 0 0) (uuid "{uid("j" + str(p))}"))')
@@ -284,12 +291,17 @@ FP_DIP = "Package_DIP:DIP-14_W7.62mm"   # soldered, no socket
 FP_TO220 = "Package_TO_SOT_THT:TO-220-3_Vertical"
 FP_1N5819 = "Diode_THT:D_DO-41_SOD81_P10.16mm_Horizontal"
 FP_1N4148 = "Diode_THT:D_DO-35_SOD27_P7.62mm_Horizontal"
-FP_TVS = "Diode_THT:D_DO-15_P10.16mm_Horizontal"
-FP_PTC = "Fuse:Fuse_BelFuse_0ZRE0012FF_L8.3mm_W3.8mm"   # radial, like the MF-R010
+FP_TVS = "Diode_THT:D_DO-15_P12.70mm_Horizontal"   # DO-15 body is 7.6 mm: room to bend the leads
+FP_PTC = "Generador:Fuse_Bourns_MF-R010"   # project library: leads 5.1 mm apart, in line (Bourns datasheet)
 FP_T2 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-2-5.08_1x02_P5.08mm_Horizontal"
 FP_T3 = "TerminalBlock_Phoenix:TerminalBlock_Phoenix_MKDS-1,5-3-5.08_1x03_P5.08mm_Horizontal"
-FP_PH2 = "Connector_PinHeader_2.54mm:PinHeader_1x02_P2.54mm_Vertical"
-FP_PH6 = "Connector_PinHeader_2.54mm:PinHeader_1x06_P2.54mm_Vertical"
+FP_SW = "Button_Switch_THT:SW_Slide_SPDT_Angled_CK_OS102011MA1Q"   # C&K OS102011MA1QN1, at the board edge
+FP_ESP = "Generador:ideaspark_ESP32_1.14in"   # project library: the board on two 15-way female headers
+
+# The ideaspark on J1 (a 2 x 15 connector): odd pins are the left row, even pins the right row, both counted
+# from the USB end, seen from the screen side with the USB at the bottom (the pin order of a DEVKIT V1).
+ESP_LEFT = ["VIN", "GND", "D13", "D12", "D14", "D27", "D26", "D33", "D25", "D32", "D35", "D34", "VN", "VP", "EN"]
+ESP_RIGHT = ["3V3", "GND", "D15", "D2", "D4", "RX2", "TX2", "D5", "D18", "D19", "D21", "RX0", "TX0", "D22", "D23"]
 
 
 def build():
@@ -297,17 +309,27 @@ def build():
 
     # ---------------------------------------------------------------- 1. To the board, power
     s.text("1. A la placa y alimentación", (20.32, 27.94), 2.5, True)
-    j1 = s.symbol("J1", "Connector_Generic:Conn_01x06", "A la ideaspark", 50.8, 50.8, footprint=FP_PH6)
-    for n, kind, x in (("1", "+5V", 38.1), ("2", "+3V3", 30.48), ("3", "GND", 22.86)):
+    j1 = s.symbol("J1", "Connector_Generic:Conn_02x15_Odd_Even", "ideaspark", 50.8, 53.34, footprint=FP_ESP,
+                  at=((45.72, 32.385), (49.53, 32.385)))
+    used = {"D22": "A", "D27": "B", "D35": "CNT"}
+    for row, names in ((1, ESP_LEFT), (2, ESP_RIGHT)):
+        for i, name in enumerate(names):
+            n = str(2 * i + row)
+            if i < 2:
+                continue                      # the power pins, below
+            if name in used:
+                j1.to_label(n, used[name])
+            else:
+                s.no_connect(j1.pin(n))
+    # Power: the rail goes out further and up, the ground nearer and down, so they never cross.
+    for n, kind, x in (("1", "+5V", 38.1), ("3", "GND", 40.64), ("2", "+3V3", 63.5), ("4", "GND", 60.96)):
         p = j1.pin(n)
-        end = (x, r(p[1] + (STUB if kind == "GND" else -STUB)))   # a short riser keeps the text off the wire
+        end = (x, r(p[1] + (2 * STUB if kind == "GND" else -STUB)))
         s.wire(p, (x, p[1]), end)
         s.power(kind, end)
-    j1.to_label("4", "A")
-    j1.to_label("5", "B")
-    j1.to_label("6", "CNT")
-    s.text("1: VIN (4,65 V medidos con USB)\n2: 3V3\n3: GND\n4: GPIO22 (salida A)\n5: GPIO27 (salida B)\n"
-           "6: GPIO35 (contador)", (71.12, 45.72), 1.27)
+    s.text("J1: la ideaspark, vista desde la pantalla,\npines contados desde el extremo del USB.\n"
+           "Fila izquierda (impares): 1 VIN (4,65 V\nmedidos con USB), 3 GND, 11 GPIO27 (B),\n"
+           "21 GPIO35 (contador).\nFila derecha (pares): 2 3V3, 4 GND,\n28 GPIO22 (A).", (71.12, 63.5), 1.27)
 
     # Power flags: the rails come in through a connector.
     for i, kind in enumerate(("+5V", "+3V3", "GND")):
@@ -392,16 +414,20 @@ def build():
     s.wire(u6.pin("12"), r13.pin("1"))
     r13.to_label("2", "CNT")
     # The filter hangs from the node through its jumper.
-    jp2 = s.symbol("JP2", "Jumper:Jumper_2_Open", "FILTRO", 170.18, 238.76, footprint=FP_PH2)
-    s.wire(tap, (tap[0], 238.76), jp2.pin("1"))
+    sw2 = s.symbol("SW2", "Switch:SW_SPDT", "FILTRO", 170.18, 241.3, footprint=FP_SW,
+                   at=((165.1, 236.22), (170.18, 236.22)))
+    s.wire(tap, (tap[0], 241.3), sw2.pin("2"))
+    s.no_connect(sw2.pin("3"))
     c4 = s.symbol("C4", "Device:C", "100n", 180.34, 243.84, footprint=FP_C)
-    s.wire(jp2.pin("2"), (180.34, 238.76), c4.pin("1"))
+    s.wire(sw2.pin("1"), (180.34, 238.76), c4.pin("1"))
     c4.to_power("2", "GND")
     # The pull-up, at the terminal side.
-    jp1 = s.symbol("JP1", "Jumper:Jumper_2_Open", "PULL-UP", 137.16, 205.74, footprint=FP_PH2)
-    jp1.to_label("1", "IN")
+    sw1 = s.symbol("SW1", "Switch:SW_SPDT", "PULL-UP", 137.16, 208.28, footprint=FP_SW,
+                   at=((132.08, 202.565), (137.16, 202.565)))
+    sw1.to_label("2", "IN")
+    s.no_connect(sw1.pin("3"))
     r11 = s.symbol("R11", "Device:R", "10k", 152.4, 205.74, rot=90, footprint=FP_R)
-    s.wire(jp1.pin("2"), r11.pin("1"))
+    s.wire(sw1.pin("1"), r11.pin("1"))
     p = r11.pin("2")
     s.wire(p, (r(p[0] + 3.81), p[1]))
     s.power("+3V3", (r(p[0] + 3.81), p[1]))

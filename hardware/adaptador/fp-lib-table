@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "Generador")(type "KiCad")(uri "${KIPRJMOD}/Generador.pretty")(options "")(descr "Huellas propias del generador (genera_huellas.py)"))
+)

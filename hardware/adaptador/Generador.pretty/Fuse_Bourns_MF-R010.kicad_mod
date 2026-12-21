@@ -1,0 +1,105 @@
+(footprint "Fuse_Bourns_MF-R010"
+	(version 20241229)
+	(generator "pcbnew")
+	(generator_version "9.0")
+	(layer "F.Cu")
+	(descr "Bourns MF-R010 resettable fuse, radial, leads 5.1 mm apart, body 7.4 x 3.1 mm (https://www.bourns.com/docs/Product-Datasheets/mfr.pdf)")
+	(tags "PTC polyfuse Bourns MF-R")
+	(property "Reference" ""
+		(at 2.54 -2.8 0)
+		(layer "F.SilkS")
+		(uuid "a5d991b1-474d-46cb-b4e8-acab8f913e9c")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Value" ""
+		(at 2.54 2.8 0)
+		(layer "F.Fab")
+		(uuid "76cdd0b6-6b31-4123-b7d7-f8e8a0b56b54")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Datasheet" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "337ab097-edba-4ab2-af80-c92d048083dc")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(property "Description" ""
+		(at 0 0 0)
+		(layer "F.Fab")
+		(hide yes)
+		(uuid "444fd78c-a6ef-4cf4-a55c-360997bf73b3")
+		(effects
+			(font
+				(size 1.27 1.27)
+				(thickness 0.15)
+			)
+		)
+	)
+	(attr through_hole)
+	(fp_rect
+		(start -1.279999 -1.67)
+		(end 6.359999 1.67)
+		(stroke
+			(width 0.12)
+			(type default)
+		)
+		(fill no)
+		(layer "F.SilkS")
+		(uuid "fcbb2855-e60f-4fd9-a0de-37c162e83b4e")
+	)
+	(fp_rect
+		(start -1.46 -1.85)
+		(end 6.54 1.85)
+		(stroke
+			(width 0.05)
+			(type default)
+		)
+		(fill no)
+		(layer "F.CrtYd")
+		(uuid "84864cfd-4dd3-42fa-af9a-fe13847f9f68")
+	)
+	(fp_rect
+		(start -1.16 -1.55)
+		(end 6.24 1.55)
+		(stroke
+			(width 0.1)
+			(type default)
+		)
+		(fill no)
+		(layer "F.Fab")
+		(uuid "ff3980a4-ba60-4e3d-9b91-938498bc3e5e")
+	)
+	(pad "1" thru_hole circle
+		(at 0 0)
+		(size 1.6 1.6)
+		(drill 0.9)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "7ab10d65-59dc-4f3c-978b-83c66a7b64a6")
+	)
+	(pad "2" thru_hole circle
+		(at 5.08 0)
+		(size 1.6 1.6)
+		(drill 0.9)
+		(layers "*.Cu" "*.Mask")
+		(remove_unused_layers no)
+		(uuid "9903a17e-79ea-433e-ae74-28a5600e1dae")
+	)
+	(embedded_fonts no)
+)
