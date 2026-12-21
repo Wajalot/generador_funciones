@@ -13,7 +13,8 @@ SALIDA is a folder (made if missing) that ends up as a copy of the KiCad project
   adaptador_1a1.pdf          the board at real size, to print and lay the parts on before ordering
   render_arriba.png, render_abajo.png   KiCad's 3D view
 
---proyecto also copies the board to hardware/adaptador/adaptador.kicad_pcb. KiCad must be closed.
+--proyecto also copies the board to hardware/adaptador/adaptador.kicad_pcb (KiCad must be closed), and what is
+handed over (the zip, the 1:1 PDF, the renders and the view) to hardware/adaptador/fabricacion/, which is in git.
 """
 import os
 import shutil
@@ -23,6 +24,7 @@ import tempfile
 import zipfile
 
 HERE = os.path.dirname(os.path.abspath(__file__))
+DELIVERED = ["adaptador_jlcpcb.zip", "adaptador_1a1.pdf", "render_arriba.png", "render_abajo.png", "vista.png"]
 PROJECT_FILES = ["adaptador.kicad_sch", "adaptador.kicad_pro", "adaptador.kicad_dru", "fp-lib-table"]
 GERBER_LAYERS = "F.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,Edge.Cuts"
 PRINT_LAYERS = "F.Mask,F.SilkS,F.Fab,Edge.Cuts"     # the mask openings are the pads, without the pour
@@ -142,6 +144,11 @@ def main():
             sys.exit(f"KiCad tiene abierto el proyecto ({', '.join(locks)}): ciérralo y repite")
         shutil.copy(board, os.path.join(HERE, "adaptador.kicad_pcb"))
         print("Escrita", os.path.join(HERE, "adaptador.kicad_pcb"))
+        folder = os.path.join(HERE, "fabricacion")
+        os.makedirs(folder, exist_ok=True)
+        for name in DELIVERED:
+            shutil.copy(os.path.join(out, name), folder)
+        print("Copiado a", folder + ":", ", ".join(DELIVERED))
     return 0
 
 

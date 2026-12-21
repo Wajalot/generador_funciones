@@ -1,8 +1,8 @@
 # Adaptador de salida y entrada
 
-**Estado:** diseño del 10/12/2026, sin montar ni probar; desde el 21/12/2026, preparado para una PCB de JLCPCB (en
-diseño), con la ideaspark enchufada en ella y dos interruptores en lugar de los jumpers. El esquema en KiCad está en
-[`hardware/adaptador/`](../hardware/adaptador/) (ver [El esquema en KiCad](#el-esquema-en-kicad)). Sustituye al
+**Estado:** diseño del 10/12/2026, sin montar ni probar. Va en una PCB de JLCPCB, diseñada el 21/12/2026 y sin
+pedir aún ([`pcb.md`](pcb.md)), con la ideaspark enchufada en ella y dos interruptores en lugar de los jumpers. El
+esquema en KiCad está en [`hardware/adaptador/`](../hardware/adaptador/) (ver [El esquema en KiCad](#el-esquema-en-kicad)). Sustituye al
 borrador de la especificación (apartado 4.3) y de la lista de materiales (apartado 2); al final se explica qué cambia y
 por qué.
 
@@ -80,7 +80,10 @@ desde la pantalla, con el USB abajo.
 
 **En la placa perforada** (plan A, descartado el 20/12/2026), el reparto, con los agujeros de cada pieza y los hilos,
 está en [`montaje.md`](montaje.md).
-Para moverlas con calma en KiCad, [`hardware/adaptador/adaptador.kicad_pcb`](../hardware/adaptador/adaptador.kicad_pcb) es la placa de 10 × 15 cm con los 37 × 55 agujeros y cada pieza con las patas en su agujero y las redes asignadas (la genera `genera_pcb.py`; está en el mismo proyecto que el esquema, pero **no se usa «Actualizar PCB desde el esquema» (F8)**, que cambiaría sus huellas por las de la biblioteca).
+Para moverlas con calma en KiCad, [`hardware/montaje/perforada.kicad_pcb`](../hardware/montaje/perforada.kicad_pcb)
+es la placa de 10 × 15 cm con los 37 × 55 agujeros y cada pieza con las patas en su agujero y las redes asignadas
+(la genera `hardware/montaje/genera_pcb.py`). Hasta el 21/12/2026 estaba en el proyecto del esquema, como
+`adaptador.kicad_pcb`; ahora ese sitio es de la PCB, y la perforada va suelta, fuera del proyecto.
 
 Ahí, J1 era una tira de seis pines (1 VIN, 2 3V3, 3 GND, 4 GPIO22, 5 GPIO27 y 6 GPIO35), y los scripts de la
 perforada siguen usando esa numeración (`EXPECTED_PERFORADA` en `comprueba_red.py`).
@@ -268,12 +271,13 @@ En [`hardware/adaptador/`](../hardware/adaptador/), para KiCad 9:
   en KiCad, el script deja de valer: lo sobrescribiría;
 - `genera_huellas.py`, que escribe las dos huellas propias en `Generador.pretty`;
 - `comprueba_red.py`, que saca la lista de conexiones con `kicad-cli` y la compara, red a red, con la de este
-  documento. Así se cazó, al dibujarlo, un cable que ponía la entrada en corto a masa.
+  documento. Así se cazó, al dibujarlo, un cable que ponía la entrada en corto a masa;
+- `adaptador.kicad_pcb`, la PCB, con los scripts que la generan (`fabrica.py` y los suyos): ver [`pcb.md`](pcb.md).
 
-Las huellas son ya las de la PCB: las de la biblioteca de KiCad para cada pieza de la lista, y dos propias, en
+Las huellas son las de la PCB: las de la biblioteca de KiCad para cada pieza de la lista, y dos propias, en
 `Generador.pretty` (la biblioteca «Generador» de `fp-lib-table`), que escribe `genera_huellas.py`: el fusible MF-R010,
-con las medidas de su hoja de datos, y la ideaspark, cuyo contorno está **sin medir** todavía. Los interruptores son
-los C&K OS102011MA1QN1, con la huella de KiCad para esa pieza.
+con las medidas de su hoja de datos, y la ideaspark, con las medidas que tomó Joseba el 21/12/2026. Los
+interruptores son los C&K OS102011MA1QN1, con la huella de KiCad para esa pieza.
 
 ## Lista de piezas
 
@@ -296,7 +300,7 @@ europeas); los precios, en el carrito. La referencia del fabricante sirve tambi�
 | C2 | Electrolítico 10 µF, 25 V, patas a 2,5 mm | Panasonic ECA1EM100 | 1 | 1907125 | 2 |
 | J2, J3, J4 | Borna de tornillo de 3 vías, 5,08 mm | Phoenix MKDS 1,5/3-5,08 | 3 | 3041530 | 3 |
 | J5, J6 | Borna de tornillo de 2 vías, 5,08 mm | Phoenix MKDS 1,5/2-5,08 | 2 | 3041529 | 2 |
-| SW1, SW2 | Interruptor deslizante acodado, SPDT, para el borde de la placa | C&K OS102011MA1QN1 | 2 | 1201431 | 3 |
+| SW1, SW2 | Interruptor deslizante acodado, SPDT, para el borde de la placa, **patas a 2,0 mm** (no vale otro: la huella es la suya) | C&K OS102011MA1QN1 | 2 | 1201431 | 3 |
 | J1 | Dos tiras hembra de 15 pines, 2,54 mm, para enchufar la ideaspark | — | 2 | — | del cajón |
 | — | La PCB, de dos caras | JLCPCB | 1 | — | 5 (el mínimo) |
 
