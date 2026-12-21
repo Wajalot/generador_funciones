@@ -30,3 +30,6 @@ _autosave-*
 *.lck
 gui/dist/
 hardware/placas_5x7/mejores_*.json
+
+# Resultados del buscador de colocación de la PCB (lo bueno pasa a PLACE en genera_placa.py)
+hardware/adaptador/busca_placa_mejor.json

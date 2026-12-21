@@ -12,10 +12,12 @@ where PLACE says, and writes a KiCad 9 board with:
 
 The tracks are not here: rutas.py routes them on the board this script writes.
 
-    python3 hardware/adaptador/genera_placa.py SALIDA.kicad_pcb [--vista VISTA.png]
+    python3 hardware/adaptador/genera_placa.py SALIDA.kicad_pcb [--vista VISTA.png] [--colocacion JSON[:N]]
 
 --vista draws the placement with each net in its colour and the connections still to route (the "ratsnest").
+--colocacion takes the placement from busca_placa.py's results instead of PLACE (N: which one, 0 is the best).
 """
+import json
 import math
 import os
 import re
@@ -25,6 +27,9 @@ import tempfile
 
 import pcbnew
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import genera_huellas as HU  # noqa: E402
+
 HERE = os.path.dirname(os.path.abspath(__file__))
 SCH = os.path.join(HERE, "adaptador.kicad_sch")
 SYS_FP = "/usr/share/kicad/footprints"
@@ -32,9 +37,8 @@ PROJECT_LIBS = {"Generador": os.path.join(HERE, "Generador.pretty")}
 
 # --- The board -------------------------------------------------------------------------------------
 W, H = 100.0, 100.0
-# Cut-out under the antenna (x0, y0, x1, y1), open to the back edge. PROVISIONAL, like the ideaspark outline.
-NOTCH = (50.3, 0.0, 59.7, 34.3)
-HOLES = [(96.5, 3.5), (3.5, 96.5), (96.5, 96.5)]   # M3, 3.2 mm (the fourth, still to place)
+# M3, 3.2 mm. The top-left corner is under the ideaspark: that hole goes just below it, on the left edge.
+HOLES = [(96.5, 3.5), (3.5, 96.5), (96.5, 96.5), (3.5, 38.0)]
 
 # JLCPCB, two layers, 1.6 mm: 0.127 mm track and gap at the limit; we stay well above it.
 CLEARANCE = 0.25
@@ -54,51 +58,69 @@ PLACE = {
     "J2": (55.88, 95.25, 0),     # A·3V3, B·3V3, GND
     "J6": (72.39, 95.25, 0),     # 5 V for a sensor, GND
     "J5": (83.82, 95.25, 0),     # IN, GND
-    # Chips, in a row under the ideaspark.
-    "U1": (20.32, 46.99, 90),
-    "U2": (50.8, 46.99, 90),
-    "C1": (13.97, 38.1, 270),
-    "C2": (8.89, 38.1, 270),
-    "C3": (45.72, 41.91, 270),
-    "R1": (44.45, 36.195, 180),
-    "R2": (20.32, 35.56, 0),
-    # 5 V outputs, over J3: the series resistor right above its pin, the diodes beside it.
-    "R5": (33.02, 77.47, 270),
-    "R6": (38.1, 77.47, 270),
-    "D6": (29.21, 77.47, 270),
-    "D5": (29.21, 63.5, 270),
-    "D8": (41.91, 77.47, 270),
-    "D7": (41.91, 63.5, 270),
-    # 3.3 V outputs, over J2, the same.
-    "R3": (55.88, 77.47, 270),
-    "R4": (60.96, 77.47, 270),
-    "D2": (52.07, 77.47, 270),
-    "D1": (52.07, 63.5, 270),
-    "D4": (64.77, 77.47, 270),
-    "D3": (64.77, 63.5, 270),
-    # Open collector, over J4.
+    # Logic, in a row under the ideaspark: the 5 V buffer over the open collector and the 5 V outputs, the 3.3 V
+    # Schmitt trigger over the 3.3 V outputs. Decoupling next to each supply pin; the bulk capacitor where +5V
+    # comes in from the ideaspark; the pull-downs of A and B where they come down from it.
+    "C2": (11.43, 40.64, 90),
+    "U1": (22.86, 50.8, 90),
+    "C1": (22.86, 39.37, 0),
+    "R2": (24.13, 35.56, 0),
+    "R13": (48.26, 36.83, 180),
+    "R1": (44.45, 40.64, 270),
+    "U2": (50.8, 50.8, 90),
+    "C3": (47.63, 43.18, 270),
+    # Open collector, over J4: gate resistor and pull-down over each transistor, TVS beside it, the fuse right above
+    # its terminal.
     "Q1": (3.81, 62.23, 0),
     "Q2": (15.24, 62.23, 0),
-    "R7": (3.81, 45.72, 270),
-    "R8": (7.62, 55.88, 90),
+    "R7": (3.81, 46.99, 270),
+    "R8": (7.62, 57.15, 90),
     "R9": (15.24, 46.99, 270),
-    "R10": (19.05, 52.07, 0),
-    "F1": (10.16, 87.63, 90),
-    "F2": (15.24, 87.63, 90),
-    "D9": (5.08, 69.85, 270),
-    "D10": (21.59, 69.85, 270),
+    "R10": (19.05, 57.15, 90),
+    "D9": (3.81, 66.04, 270),
+    "D10": (20.32, 66.04, 270),
+    "F1": (10.16, 83.82, 90),
+    "F2": (15.24, 83.82, 90),
+    # 5 V outputs, over J3: the series resistor right above its terminal, the clamp to GND beside it on the same
+    # row, the clamp to +5V above that.
+    "D5": (29.21, 59.69, 270),
+    "D6": (29.21, 73.66, 270),
+    "R5": (33.02, 73.66, 270),
+    "R6": (38.1, 73.66, 270),
+    "D7": (41.91, 59.69, 270),
+    "D8": (41.91, 73.66, 270),
+    # 3.3 V outputs, over J2, the same.
+    "D1": (52.07, 59.69, 270),
+    "D2": (52.07, 73.66, 270),
+    "R3": (55.88, 73.66, 270),
+    "R4": (60.96, 73.66, 270),
+    "D3": (64.77, 59.69, 270),
+    "D4": (64.77, 73.66, 270),
     # 5 V for the sensor, over J6.
-    "F3": (72.39, 82.55, 270),
+    "F3": (72.39, 78.74, 270),
     # The input, over J5, with the switches on the right edge.
-    "R12": (83.82, 87.63, 90),
-    "D11": (80.01, 63.5, 270),
-    "D12": (80.01, 73.66, 270),
-    "R11": (90.17, 58.42, 270),
-    "C4": (90.17, 46.99, 270),
-    "R13": (69.85, 36.83, 0),
+    "D11": (76.2, 50.8, 270),
+    "D12": (80.01, 58.42, 270),
+    "R12": (83.82, 83.82, 90),
+    "R11": (91.44, 83.82, 90),
+    "C4": (92.71, 70.0, 180),
     "SW1": (97.6, 84.0, 90),
     "SW2": (97.6, 70.0, 90),
 }
+
+
+def antenna_notch(margin=0.5):
+    """Cut-out under the ideaspark's antenna (x0, y0, x1, y1), open to the back edge, from its footprint's sizes.
+    The ideaspark lies with the USB to the left (rotation 270): its pins run to the right from pin 1."""
+    x, y, rot = PLACE["J1"]
+    assert rot == 270
+    left = x - HU.BOARD_USB
+    right = left + HU.BOARD_L
+    bottom = y + HU.ROW_GAP + (HU.BOARD_W - HU.ROW_GAP) / 2
+    return (right - HU.ANTENNA - margin, 0.0, right + margin, bottom + margin)
+
+
+NOTCH = antenna_notch()
 
 
 def mm(v):
@@ -293,6 +315,10 @@ def main():
     if len(sys.argv) < 2:
         print(__doc__)
         return 2
+    if "--colocacion" in sys.argv:
+        path, _, n = sys.argv[sys.argv.index("--colocacion") + 1].partition(":")
+        found = json.load(open(path))[int(n or 0)]["colocacion"]
+        PLACE.update({ref: tuple(v) for ref, v in found.items()})
     board = build(sys.argv[1])
     for a, b in overlaps(board):
         print(f"se pisan: {a} y {b}")

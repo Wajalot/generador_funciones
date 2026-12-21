@@ -3,7 +3,7 @@
 
 Reads the board written by genera_placa.py (parts placed, nets on the pads) and adds:
 
-  - the tracks of every net but GND, straight (along rows, columns or at 45 degrees), with a cost for every bend
+  - the tracks of every net but GND, along rows and columns with 45-degree corners, with a cost for every bend
     and for every via, so the result stays tidy; the top layer is preferred, so the bottom one stays a ground plane;
   - a ground pour on both layers, which joins every GND pad.
 
@@ -29,9 +29,13 @@ import genera_placa as G  # noqa: E402
 GRID = 0.635
 POWER = {"+5V", "+3V3"}
 SKIP = {"GND"}                    # the ground goes to the pours
-VIA_COST = 12.0                   # about 7.6 mm of track
-BOTTOM = 1.25                     # the bottom layer costs more: it is the ground plane
+# A crossing costs a via or a run on the bottom layer, the ground plane. With these two prices, crossings come out
+# as short straight runs underneath (or a pair of vias), not long detours; RUTAS_VIA and RUTAS_ABAJO change them.
+VIA_COST = float(os.environ.get("RUTAS_VIA", "12"))      # about 7.6 mm of track
+BOTTOM = float(os.environ.get("RUTAS_ABAJO", "3"))      # each mm on the bottom costs as 3 on top
 BEND45, BEND90 = 0.6, 2.0
+DIAG = float(os.environ.get("RUTAS_DIAG", "1.5"))   # a 45-degree step costs DIAG times its length: runs
+                                                     # go along rows and columns, 45 degrees only at the corners
 DIRS = [(1, 0), (1, 1), (0, 1), (-1, 1), (-1, 0), (-1, -1), (0, -1), (1, -1)]
 LAYERS = (pcbnew.F_Cu, pcbnew.B_Cu)
 
@@ -250,7 +254,7 @@ class Router:
                 diag = dx and dy
                 if diag and not g.seg_free(n, m, net):
                     continue
-                step = (math.sqrt(2) if diag else 1.0) * (BOTTOM if l else 1.0) + bend
+                step = (math.sqrt(2) * DIAG if diag else 1.0) * (BOTTOM if l else 1.0) + bend
                 step += sum(self.congestion(r, net, pres) for r in step_resources(n, m, l))
                 nc = c + step
                 key = (m, l, k)
@@ -407,13 +411,18 @@ def write(router, out):
 
 
 def stats(router):
-    vias = length = 0
+    """Vias, millimetres of track, straight pieces (one more for every bend), and millimetres on the bottom."""
+    vias = length = pieces = bottom = 0
     for net, paths in router.routes.items():
         for path in paths:
             segs, vs = simplify(path)
             vias += len(vs)
-            length += sum(math.dist(router.g.xy(a), router.g.xy(b)) for a, b, _ in segs)
-    return vias, length
+            pieces += len(segs)
+            for a, b, layer in segs:
+                d = math.dist(router.g.xy(a), router.g.xy(b))
+                length += d
+                bottom += d if layer else 0
+    return vias, length, pieces, bottom
 
 
 def main():
@@ -423,28 +432,45 @@ def main():
     board = pcbnew.LoadBoard(sys.argv[1])
     r = Router(board)
     ok = r.run()
-    vias, length = stats(r)
+    vias, length, pieces, bottom = stats(r)
     state = "Todo enrutado" if ok else "QUEDAN CONFLICTOS"
-    print(f"{state}: {len(r.routes)} redes, {vias} vías, {length:.0f} mm de pista.")
+    print(f"{state}: {len(r.routes)} redes, {vias} vías, {length:.0f} mm de pista en {pieces} tramos "
+          f"({bottom:.0f} mm por abajo).")
     write(r, sys.argv[2])
     print("Escrita", sys.argv[2])
     if "--vista" in sys.argv:
-        view(r.board, sys.argv[sys.argv.index("--vista") + 1], f"{vias} vías, {length:.0f} mm de pista")
+        view(r.board, sys.argv[sys.argv.index("--vista") + 1], f"{vias} vías, {length:.0f} mm de pista en {pieces} tramos ({bottom:.0f} mm por abajo)")
     return 0 if ok else 1
 
 
+def net_colours(names):
+    """A colour for each net: +5V red, +3V3 orange, GND dark grey, the rest from two qualitative palettes."""
+    import matplotlib.pyplot as plt
+    pool = [plt.get_cmap("tab20")(i) for i in range(20)] + [plt.get_cmap("Dark2")(i) for i in range(8)]
+    pool = [c for c in pool if not (c[0] > 0.8 and c[1] < 0.5)]       # no reds or oranges: they are the supplies
+    rest = sorted(n for n in names if n not in ("+5V", "+3V3", "GND"))
+    colour = {n: pool[i % len(pool)] for i, n in enumerate(rest)}
+    colour.update({"+5V": (0.85, 0.05, 0.05, 1), "+3V3": (1.0, 0.55, 0.0, 1), "GND": (0.25, 0.25, 0.25, 1)})
+    return colour
+
+
 def view(board, path, title=""):
-    """The routed board, from above: top tracks in red, bottom ones in blue, pads by net."""
+    """The routed board, from above, each net in its colour: top tracks solid, bottom ones dashed."""
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    from matplotlib.lines import Line2D
     from matplotlib.patches import Circle, Polygon
 
-    fig, ax = plt.subplots(figsize=(12, 12))
+    fig, ax = plt.subplots(figsize=(14, 12))
     x0, y0, x1, y1 = G.NOTCH
     ax.add_patch(Polygon([(0, 0), (x0, 0), (x0, y1), (x1, y1), (x1, 0), (G.W, 0), (G.W, G.H), (0, G.H)],
                          closed=True, facecolor="#f4f4ec", edgecolor="black"))
+    names = {p.GetNetname() for fp in board.GetFootprints() for p in fp.Pads()
+             if p.GetNetname() and not p.GetNetname().startswith("unconnected")}
+    colour = net_colours(names)
     for fp in board.GetFootprints():
+        fp.BuildCourtyardCaches()          # a board read from a file has them empty
         c = fp.GetCourtyard(pcbnew.F_CrtYd)
         if c.OutlineCount():
             pts = [(pcbnew.ToMM(v.x), pcbnew.ToMM(v.y)) for v in c.COutline(0).CPoints()]
@@ -454,22 +480,28 @@ def view(board, path, title=""):
                 ax.text(pcbnew.ToMM(bb.GetCenter().x), pcbnew.ToMM(bb.GetCenter().y), fp.GetReference(),
                         ha="center", va="center", fontsize=6, color="#555577", zorder=6)
     for t in board.GetTracks():
+        col = colour.get(t.GetNetname(), (0.5, 0.5, 0.5, 1))
         if t.GetClass() == "PCB_VIA":
             p = t.GetPosition()
-            ax.add_patch(Circle((pcbnew.ToMM(p.x), pcbnew.ToMM(p.y)), G.VIA[0] / 2, color="#118811", zorder=5))
+            ax.add_patch(Circle((pcbnew.ToMM(p.x), pcbnew.ToMM(p.y)), G.VIA[0] / 2 + 0.3, facecolor="white",
+                                edgecolor=col, linewidth=2, zorder=7))
             continue
         a, b = t.GetStart(), t.GetEnd()
         top = t.GetLayer() == pcbnew.F_Cu
-        ax.plot([pcbnew.ToMM(a.x), pcbnew.ToMM(b.x)], [pcbnew.ToMM(a.y), pcbnew.ToMM(b.y)],
-                color="#cc2222" if top else "#2255cc", linewidth=pcbnew.ToMM(t.GetWidth()) * 4.2,
-                solid_capstyle="round", zorder=4 if top else 3, alpha=0.9)
+        ax.plot([pcbnew.ToMM(a.x), pcbnew.ToMM(b.x)], [pcbnew.ToMM(a.y), pcbnew.ToMM(b.y)], color=col,
+                linewidth=pcbnew.ToMM(t.GetWidth()) * (5.0 if top else 4.0), linestyle="-" if top else (0, (2, 1.2)),
+                solid_capstyle="round", zorder=4 if top else 3)
     for fp in board.GetFootprints():
         for pad in fp.Pads():
             p = pad.GetPosition()
             r = pcbnew.ToMM(min(pad.GetSize().x, pad.GetSize().y)) / 2
-            gnd = pad.GetNetname() == "GND"
-            ax.add_patch(Circle((pcbnew.ToMM(p.x), pcbnew.ToMM(p.y)), r,
-                                color="#444444" if gnd else "#c8a040", zorder=4.5))
+            ax.add_patch(Circle((pcbnew.ToMM(p.x), pcbnew.ToMM(p.y)), r, zorder=4.5,
+                                color=colour.get(pad.GetNetname(), (0.8, 0.8, 0.8, 1))))
+    handles = [Line2D([], [], color=colour[n], linewidth=3, label=n.lstrip("/"))
+               for n in ["+5V", "+3V3", "GND"] + sorted(set(colour) - {"+5V", "+3V3", "GND"})]
+    handles += [Line2D([], [], color="black", linewidth=2, label="cara de arriba"),
+                Line2D([], [], color="black", linewidth=2, linestyle=(0, (2, 1.2)), label="cara de abajo")]
+    ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.01, 1), fontsize=7, frameon=False)
     ax.set_xlim(-2, G.W + 6)
     ax.set_ylim(G.H + 2, -2)
     ax.set_aspect("equal")

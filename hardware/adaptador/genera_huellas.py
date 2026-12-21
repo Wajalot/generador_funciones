@@ -7,8 +7,7 @@ Two parts have no footprint in the KiCad library:
     (±0.7), 0.51 mm thick; body at most 7.4 mm wide (A), 3.1 mm thick (E) and 12.7 mm tall (B).
   - ideaspark_ESP32_1.14in: the ideaspark board, plugged into two 15-way female headers. The pin rows are
     27.94 mm apart (11 holes of 2.54 mm: that is how it went into the perfboard, soldered, on 18/12/2026).
-    The outline, the USB and the antenna come from the constants below: measure them with a caliper and
-    run this script again (BOARD_* and ANTENNA_*).
+    The outline, the USB and the antenna come from the constants below, measured with a caliper.
 
 Pin numbers of the ideaspark: odd, the left row; even, the right row; from the USB end, seen from the
 screen side with the USB at the bottom (as J1 in genera_esquema.py). The footprint's origin is pin 1 (VIN).
@@ -16,6 +15,8 @@ screen side with the USB at the bottom (as J1 in genera_esquema.py). The footpri
     python3 hardware/adaptador/genera_huellas.py
 """
 import os
+import re
+import uuid
 
 import pcbnew
 
@@ -26,15 +27,16 @@ PITCH = 2.54
 ROW_GAP = 11 * PITCH            # 27.94 mm between the two rows (checked on the perfboard)
 PINS = 15
 
-# Ideaspark outline, in mm. PROVISIONAL until measured: the overhangs come from the photos (docs/montaje.md),
-# the width and the antenna are a guess.
-MEASURED = False
-BOARD_USB = 11.0        # from the centre of pin 1 to the board edge at the USB end
-BOARD_ANT = 12.0        # from the centre of pin 29 to the board edge at the antenna end
-BOARD_W = 31.0          # board width, the rows centred on it
-USB_OUT = 1.5           # how far the USB connector sticks out past the board edge
+# Ideaspark outline, in mm, measured by Joseba on 21/12/2026: the board is 31.5 x 60 mm, the USB sticks out 1 mm,
+# pin 1 is 11 mm from the USB end, and the WROOM-32's antenna takes the last 7 mm (it does not stick out).
+MEASURED = True
+BOARD_L = 60.0          # board length, without the USB
+BOARD_W = 31.5          # board width, the rows centred on it
+BOARD_USB = 11.0        # from the board edge at the USB end to the centre of pin 1
+BOARD_ANT = BOARD_L - BOARD_USB - (PINS - 1) * PITCH    # from the centre of pin 29 to the antenna end: 13.44 mm
+USB_OUT = 1.0           # how far the USB connector sticks out past the board edge
 USB_W = 9.0             # width of the USB-C connector
-ANTENNA = 8.0           # from the antenna end of the board, the strip without parts
+ANTENNA = 7.0           # from the antenna end of the board: the module's antenna
 
 
 def mm(v):
@@ -156,12 +158,23 @@ def ideaspark():
     return fp
 
 
+def steady_uuids(path, name):
+    """KiCad gives every item a random uuid; derive them from the name instead, so a rerun changes nothing."""
+    text = open(path).read()
+    count = iter(range(10 ** 6))
+    text = re.sub(r'\(uuid "[0-9a-f-]+"\)',
+                  lambda m: f'(uuid "{uuid.uuid5(uuid.NAMESPACE_URL, f"generador/{name}/{next(count)}")}")', text)
+    open(path, "w").write(text)
+
+
 def main():
     os.makedirs(LIB, exist_ok=True)
     io = pcbnew.PCB_IO_MGR.PluginFind(pcbnew.PCB_IO_MGR.KICAD_SEXP)
     for fp in (fuse(), ideaspark()):
         io.FootprintSave(LIB, fp)
-        print("Escrita", fp.GetFPID().GetLibItemName().wx_str())
+        name = fp.GetFPID().GetLibItemName().wx_str()
+        steady_uuids(os.path.join(LIB, name + ".kicad_mod"), name)
+        print("Escrita", name)
     if not MEASURED:
         print("Ojo: el contorno de la ideaspark es PROVISIONAL (sin medir).")
 
