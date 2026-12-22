@@ -332,6 +332,7 @@ def build(out):
     missing = sorted(set(parts) - set(PLACE))
     if missing:
         sys.exit("Sin sitio en PLACE: " + ", ".join(missing))
+    pcbnew.KIID.SeedGenerator(1)      # the same uuids on every run, so a rebuild only changes what changed
     board = pcbnew.BOARD()
     rules(board)
     netinfo = {}

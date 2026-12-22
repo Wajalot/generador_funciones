@@ -15,8 +15,13 @@ SALIDA is a folder (made if missing) that ends up as a copy of the KiCad project
 
 --proyecto also copies the board to hardware/adaptador/adaptador.kicad_pcb (KiCad must be closed), and what is
 handed over (the zip, the 1:1 PDF, the renders and the view) to hardware/adaptador/fabricacion/, which is in git.
+It copies only what has changed, so that git shows a change only when there is one: the build is the same on every
+run, except for the dates KiCad stamps in the Gerbers and the drill files, which are left out of the comparison,
+and the noise of the 3D ray tracer, so the renders are copied when the board changes (or when they are missing:
+delete them to make them again).
 """
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -103,18 +108,19 @@ def printout(board, out):
     ax.imshow(image, cmap="gray", extent=(0, PRINT_SIZE, PRINT_SIZE, 0), interpolation="nearest")
     ax.axis("off")
     bar = fig.add_axes([left / a4w, 1 - (top + PRINT_SIZE + 15) / a4h, 50 / a4w, 4 / a4h])
-    bar.plot([0, 50], [0, 0], color="black", linewidth=1.5)
-    bar.plot([0, 0], [-1, 1], color="black", linewidth=1.5)
-    bar.plot([50, 50], [-1, 1], color="black", linewidth=1.5)
+    # Only the line, with square ends: end ticks have a width of their own, and which edge to measure from is a
+    # question nobody should have to ask.
+    bar.plot([0, 50], [0, 0], color="black", linewidth=1.5, solid_capstyle="butt")
     bar.set_xlim(0, 50)
     bar.set_ylim(-1.2, 1.2)
     bar.axis("off")
     fig.text(left / a4w, 1 - (top + PRINT_SIZE + 22) / a4h,
-             "Esta raya mide 50 mm si la hoja sale a tamaño real (imprimir al 100 %, sin ajustar a la página).",
+             "Esta raya mide 50 mm de punta a punta si la hoja sale a tamaño real (imprimir al 100 %, sin ajustar a "
+             "la página).",
              fontsize=8)
     fig.text(left / a4w, 1 - 25 / a4h, "Adaptador del generador de pulsos: la placa a tamaño real, vista desde "
              "arriba", fontsize=10)
-    fig.savefig(os.path.join(out, "adaptador_1a1.pdf"))
+    fig.savefig(os.path.join(out, "adaptador_1a1.pdf"), metadata={"CreationDate": None})   # no date: same bytes
     print(os.path.join(out, "adaptador_1a1.pdf"))
 
 
@@ -122,6 +128,27 @@ def renders(board, out):
     for side, name in (("top", "render_arriba.png"), ("bottom", "render_abajo.png")):
         run("kicad-cli", "pcb", "render", "--side", side, "--width", 1600, "--height", 1600, "--quality", "high",
             "-o", os.path.join(out, name), board, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+
+
+STAMP = re.compile(rb"^.*(CreationDate|KiCad.* date ).*$", re.M)    # the time of the export
+
+
+def unstamped_zip(path):
+    """The files in a zip, without the lines where KiCad writes the time of the export."""
+    with zipfile.ZipFile(path) as z:
+        return {name: STAMP.sub(b"", z.read(name)) for name in z.namelist()}
+
+
+def changed(new, old, board_changed):
+    if not os.path.exists(old):
+        return True
+    name = os.path.basename(new)
+    if name.startswith("render_"):
+        return board_changed
+    if name.endswith(".zip"):
+        return unstamped_zip(new) != unstamped_zip(old)
+    with open(new, "rb") as a, open(old, "rb") as b:
+        return a.read() != b.read()
 
 
 def main():
@@ -142,13 +169,21 @@ def main():
         locks = [n for n in os.listdir(HERE) if n.endswith(".lck")]
         if locks:
             sys.exit(f"KiCad tiene abierto el proyecto ({', '.join(locks)}): ciérralo y repite")
-        shutil.copy(board, os.path.join(HERE, "adaptador.kicad_pcb"))
-        print("Escrita", os.path.join(HERE, "adaptador.kicad_pcb"))
+        mine = os.path.join(HERE, "adaptador.kicad_pcb")
+        board_changed = changed(board, mine, True)
+        if board_changed:
+            shutil.copy(board, mine)
+            print("Escrita", mine)
         folder = os.path.join(HERE, "fabricacion")
         os.makedirs(folder, exist_ok=True)
-        for name in DELIVERED:
+        new = [name for name in DELIVERED
+               if changed(os.path.join(out, name), os.path.join(folder, name), board_changed)]
+        for name in new:
             shutil.copy(os.path.join(out, name), folder)
-        print("Copiado a", folder + ":", ", ".join(DELIVERED))
+        if not board_changed and not new:
+            print("Nada cambia en el proyecto")
+        elif new:
+            print("Copiado a", folder + ":", ", ".join(new))
     return 0
 
 

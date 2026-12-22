@@ -110,7 +110,10 @@ Todo sale del esquema, con scripts de [`hardware/adaptador/`](../hardware/adapta
   - el DRC de KiCad, comprobando también la placa contra el esquema (tiene que salir a cero, o se para);
   - los Gerber y los taladros, el PDF a tamaño real y las vistas en 3D.
 
-  Con `--proyecto`, escribe la placa en el proyecto y lo que se entrega en `fabricacion/`.
+  Con `--proyecto`, escribe la placa en el proyecto y lo que se entrega en `fabricacion/`, pero solo lo que cambia.
+  La placa sale igual byte a byte en cada pasada. Lo único que varía es la fecha que KiCad pone en los Gerber, que
+  no cuenta al comparar, y el ruido de las vistas en 3D, que se copian solo cuando cambia la placa. Así, si git
+  marca un cambio en `fabricacion/`, es que la placa ha cambiado de verdad.
 - **`genera_placa.py`**: dónde va cada pieza (`PLACE`), el contorno, los agujeros y la serigrafía.
 - **`rutas.py`**: el enrutador, escrito para esta placa:
   - va por una rejilla de 0,635 mm;

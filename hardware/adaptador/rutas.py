@@ -90,7 +90,11 @@ class Grid:
     def __init__(self, board):
         self.nx = int(G.W / GRID) + 1
         self.ny = int(G.H / GRID) + 1
-        self.pads = [Pad(p) for fp in board.GetFootprints() for p in fp.Pads()]   # mounting pads too
+        # Mounting pads too. In a fixed order: KiCad saves the footprints in the order of their random uuids,
+        # and the pad order breaks the router's ties, so without this the tracks change from run to run.
+        fps = sorted(board.GetFootprints(), key=lambda f: f.GetReference())
+        self.pads = [Pad(p) for fp in fps for p in sorted(fp.Pads(), key=lambda p: (
+            p.GetNumber(), p.GetPosition().x, p.GetPosition().y))]
         # For every node, the pads within 2.5 mm: [(pad index, distance)].
         self.near = {}
         for k, pad in enumerate(self.pads):
@@ -430,6 +434,7 @@ def main():
         print(__doc__)
         return 2
     board = pcbnew.LoadBoard(sys.argv[1])
+    pcbnew.KIID.SeedGenerator(2)      # the uuids of the new tracks, the same on every run: no churn in git
     r = Router(board)
     ok = r.run()
     vias, length, pieces, bottom = stats(r)
