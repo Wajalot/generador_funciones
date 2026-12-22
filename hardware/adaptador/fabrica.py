@@ -32,9 +32,9 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 DELIVERED = ["adaptador_jlcpcb.zip", "adaptador_1a1.pdf", "render_arriba.png", "render_abajo.png", "vista.png"]
 PROJECT_FILES = ["adaptador.kicad_sch", "adaptador.kicad_pro", "adaptador.kicad_dru", "fp-lib-table"]
 GERBER_LAYERS = "F.Cu,B.Cu,F.Mask,B.Mask,F.SilkS,B.SilkS,Edge.Cuts"
-PRINT_LAYERS = "F.Mask,F.SilkS,F.Fab,Edge.Cuts"     # the mask openings are the pads, without the pour
-PRINT_DPI = 600
-PRINT_SIZE = 106.0           # mm of the page plotted from its corner: the board and the switch levers
+# The mask openings are the pads, without the pour; Dwgs.User carries the title and the 50 mm line.
+PRINT_LAYERS = "F.Mask,F.SilkS,F.Fab,Edge.Cuts,Dwgs.User"
+PRINT_AT = (53.0, 45.0)      # mm: where the board's corner goes on the A4, so that the board and levers are centred
 
 
 def run(*cmd, **kw):
@@ -86,42 +86,56 @@ def gerbers(board, out):
 
 
 def printout(board, out):
-    """KiCad plots the board at the corner of its page, where a printer would cut it: rasterise it and put it in
-    the middle of an A4 sheet, at 1:1, with a 50 mm bar to check the scale of the print."""
-    import matplotlib
-    matplotlib.use("Agg")
-    import matplotlib.pyplot as plt
-    from PIL import Image
+    """The board at 1:1 in the middle of a portrait A4, with a 50 mm line to check the scale of the print. KiCad
+    plots a board where it sits on its page, which for this one is the corner, where a printer would cut it, so a
+    copy is moved to the middle first. The PDF stays vector: sharp at any zoom and on paper."""
+    import pcbnew
+    mm = pcbnew.FromMM
+    sheet = pcbnew.LoadBoard(board)
+    dx, dy = PRINT_AT
+    shift = pcbnew.VECTOR2I(mm(dx), mm(dy))
+    for items in (sheet.GetFootprints(), sheet.GetTracks(), sheet.GetDrawings(), sheet.Zones()):
+        for item in items:
+            item.Move(shift)
+    layer = sheet.GetLayerID("Dwgs.User")
 
+    def text(words, x, y, size):
+        t = pcbnew.PCB_TEXT(sheet)
+        t.SetText(words)
+        t.SetLayer(layer)
+        t.SetTextSize(pcbnew.VECTOR2I(mm(size), mm(size)))
+        t.SetTextThickness(mm(size * 0.14))
+        t.SetHorizJustify(pcbnew.GR_TEXT_H_ALIGN_LEFT)
+        t.SetPosition(pcbnew.VECTOR2I(mm(x), mm(y)))
+        sheet.Add(t)
+
+    text("Adaptador del generador de pulsos: la placa a tamaño real, vista desde arriba", dx, dy - 20, 2.2)
+    y = dy + 115
+    line = pcbnew.PCB_SHAPE(sheet)
+    line.SetShape(pcbnew.SHAPE_T_SEGMENT)
+    line.SetLayer(layer)
+    width = 0.5
+    line.SetWidth(mm(width))
+    # KiCad ends a line with round caps that stick out half its width: start and end that much inside, so that
+    # the line measures 50 mm end to end.
+    line.SetStart(pcbnew.VECTOR2I(mm(dx + width / 2), mm(y)))
+    line.SetEnd(pcbnew.VECTOR2I(mm(dx + 50 - width / 2), mm(y)))
+    sheet.Add(line)
+    text("Esta raya mide 50 mm de punta a punta si la hoja sale a tamaño real", dx, y + 5, 1.8)
+    text("(imprimir al 100 %, sin ajustar a la página).", dx, y + 8, 1.8)
     with tempfile.TemporaryDirectory() as tmp:
-        pdf = os.path.join(tmp, "placa.pdf")
+        path = os.path.join(tmp, "a4.kicad_pcb")
+        sheet.Save(path)
+        with open(path) as f:
+            content, n = re.subn(r'\(paper "A4"\)', '(paper "A4" portrait)', f.read())
+        if n != 1:
+            sys.exit("No encuentro el tamaño de página en la copia de la placa")
+        with open(path, "w") as f:
+            f.write(content)
+        pdf = os.path.join(out, "adaptador_1a1.pdf")
         run("kicad-cli", "pcb", "export", "pdf", "--layers", PRINT_LAYERS, "--mode-single", "--black-and-white",
-            "--drill-shape-opt", "2", "-o", pdf, board, stdout=subprocess.DEVNULL)
-        px = round(PRINT_SIZE / 25.4 * PRINT_DPI)
-        run("pdftoppm", "-png", "-r", PRINT_DPI, "-x", 0, "-y", 0, "-W", px, "-H", px, "-singlefile", pdf,
-            os.path.join(tmp, "placa"))
-        image = Image.open(os.path.join(tmp, "placa.png")).convert("L")
-    a4w, a4h = 210.0, 297.0
-    fig = plt.figure(figsize=(a4w / 25.4, a4h / 25.4))
-    left, top = (a4w - PRINT_SIZE) / 2, 40.0
-    ax = fig.add_axes([left / a4w, 1 - (top + PRINT_SIZE) / a4h, PRINT_SIZE / a4w, PRINT_SIZE / a4h])
-    ax.imshow(image, cmap="gray", extent=(0, PRINT_SIZE, PRINT_SIZE, 0), interpolation="nearest")
-    ax.axis("off")
-    bar = fig.add_axes([left / a4w, 1 - (top + PRINT_SIZE + 15) / a4h, 50 / a4w, 4 / a4h])
-    # Only the line, with square ends: end ticks have a width of their own, and which edge to measure from is a
-    # question nobody should have to ask.
-    bar.plot([0, 50], [0, 0], color="black", linewidth=1.5, solid_capstyle="butt")
-    bar.set_xlim(0, 50)
-    bar.set_ylim(-1.2, 1.2)
-    bar.axis("off")
-    fig.text(left / a4w, 1 - (top + PRINT_SIZE + 22) / a4h,
-             "Esta raya mide 50 mm de punta a punta si la hoja sale a tamaño real (imprimir al 100 %, sin ajustar a "
-             "la página).",
-             fontsize=8)
-    fig.text(left / a4w, 1 - 25 / a4h, "Adaptador del generador de pulsos: la placa a tamaño real, vista desde "
-             "arriba", fontsize=10)
-    fig.savefig(os.path.join(out, "adaptador_1a1.pdf"), metadata={"CreationDate": None})   # no date: same bytes
-    print(os.path.join(out, "adaptador_1a1.pdf"))
+            "--drill-shape-opt", "2", "-o", pdf, path, stdout=subprocess.DEVNULL)
+    print(pdf)
 
 
 def renders(board, out):
@@ -148,6 +162,8 @@ def changed(new, old, board_changed):
     if name.endswith(".zip"):
         return unstamped_zip(new) != unstamped_zip(old)
     with open(new, "rb") as a, open(old, "rb") as b:
+        if name.endswith(".pdf"):
+            return STAMP.sub(b"", a.read()) != STAMP.sub(b"", b.read())
         return a.read() != b.read()
 
 
