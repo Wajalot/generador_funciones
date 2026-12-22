@@ -66,22 +66,35 @@ que une las tres patillas un instante al cambiar; aquí no hace daño, pero no h
 
 ## Cómo pedirla en JLCPCB
 
-En jlcpcb.com, «Order now», y se sube `adaptador_jlcpcb.zip`. Lee él solo el tamaño (100 × 100 mm) y las dos caras.
-Del resto del formulario, lo que hace falta:
+En jlcpcb.com, «Pedir ahora» (o «Cotizar ahora» en la página de PCBs FR-4) y «Añadir archivo Gerber», con
+`adaptador_jlcpcb.zip`. Lee él solo las dos capas y el tamaño (100 × 100 mm), y enseña la placa en 2D, en 3D y por
+capas: conviene mirarla antes de seguir.
+
+Las opciones, con los nombres de su web en español el 22/12/2026 (pueden cambiar):
 
 | Opción | Qué poner |
 |---|---|
-| Base Material | FR-4 |
-| Layers | 2 |
-| PCB Qty | 5 (el mínimo) |
-| PCB Thickness | 1.6 mm |
-| PCB Color | El que guste (el verde suele ser el más barato y el más rápido) |
-| Surface Finish | HASL (con plomo) para soldar a mano con estaño de plomo; LeadFree HASL si se suelda sin plomo |
-| Outer Copper Weight | 1 oz |
-| Mark on PCB (el número de pedido) | «Specify a location»: va en el hueco de la cara de abajo donde pone JLCJLCJLCJLC |
+| Material base | FR-4 |
+| Capas, Dimensiones | 2 y 100 × 100 mm: los lee del zip |
+| Cantidad | 5 (el mínimo) |
+| Tipo de producto | Electrónica industrial/de consumo |
+| Diseño diferente | 1 |
+| Formato de entrega | PCB individual |
+| Grosor de PCB | 1.6 mm |
+| Color de PCB, Serigrafía | Verde y blanca (el verde es el más barato y el más rápido) |
+| Tipo de material | FR4 TG135 |
+| Acabado superficial | **HASL**, con plomo o sin plomo según el estaño con el que se suelde. **No OSP**, que viene marcado: es una capa orgánica que pierde soldabilidad con los meses, y de las 5 placas se guardan 4 |
+| Peso exterior de cobre | 1 oz |
+| Vía cobertura y las otras opciones de vías | Como vengan: la placa no tiene vías |
+| Tamaño mínimo del orificio | Como venga (0,3 mm): el agujero más pequeño de la placa es de 0,8 mm |
+| Tolerancia del contorno | ±0,2 mm (Regular) |
+| Marca en PCB | **Eliminar marca**: no imprimen su número de pedido. El 22/12/2026 era gratis |
+| Prueba eléctrica | Prueba completa de la sonda voladora |
+| Dedos de oro, agujeros almenados, Edge Plating, Blind Slots, UL Marking, Humidity Indicator Card | No |
+| Ensamblaje de PCB, Plantilla | Desactivados: la montamos nosotros, y todo es de agujero pasante |
 
-Lo demás, como venga. Los nombres de las opciones son los de su formulario a finales de 2026 y pueden cambiar. **El
-precio no está comprobado:** la cifra de unos 15 € más el envío es la que vio Joseba.
+**El precio, el 22/12/2026:** 1,87 € las 5 placas (es una oferta), en 2 días de fabricación. El envío, aparte: DHL
+Express salía a 20,76 €, y hay opciones más baratas y lentas.
 
 ## Cómo montarla
 

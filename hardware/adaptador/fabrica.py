@@ -77,7 +77,8 @@ def gerbers(board, out):
         "--no-x2", "--no-netlist", "-o", folder + os.sep, board, stdout=subprocess.DEVNULL)
     run("kicad-cli", "pcb", "export", "drill", "--format", "excellon", "--excellon-units", "mm",
         "--excellon-zeros-format", "decimal", "--excellon-oval-format", "alternate", "--excellon-separate-th",
-        "--generate-map", "--map-format", "gerberx2", "-o", folder + os.sep, board, stdout=subprocess.DEVNULL)
+        "-o", folder + os.sep, board, stdout=subprocess.DEVNULL)
+    # No drill maps: JLCPCB's viewer took them for one more layer, with the legend overprinted under the board.
     zpath = os.path.join(out, "adaptador_jlcpcb.zip")
     with zipfile.ZipFile(zpath, "w", zipfile.ZIP_DEFLATED) as z:
         for name in sorted(os.listdir(folder)):

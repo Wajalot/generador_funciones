@@ -307,9 +307,9 @@ def silkscreen(board):
         y += (k % 6) * 1.6
         text(board, refs, x, y, align="left")
         text(board, value, x + 13.5, y, align="left")
-    # Where JLCPCB prints its order number (choose "Specify a location" when ordering), underneath.
-    text(board, "JLCJLCJLCJLC", 30.0, 97.5, layer=pcbnew.B_SilkS)
-    text(board, "Generador de pulsos · adaptador v1", 70.0, 97.5, layer=pcbnew.B_SilkS)
+    # Underneath, what the board is. No "JLCJLCJLCJLC" for the order number: in December 2026 JLCPCB leaves it out
+    # for free ("Eliminar marca"), and the text would then be printed as it is.
+    text(board, "Generador de pulsos · adaptador v1", 50.0, 97.5, layer=pcbnew.B_SilkS)
     return fps
 
 
