@@ -191,8 +191,8 @@ TEXT, STROKE = 1.0, 0.15
 LABELS = {"J4": ["A·OC", "B·OC", "GND"], "J3": ["A·5V", "B·5V", "GND"], "J2": ["A·3V3", "B·3V3", "GND"],
           "J6": ["5V", "GND"], "J5": ["IN", "GND"]}
 SWITCHES = {"SW1": "PULL-UP", "SW2": "FILTRO"}
-# NOT VERIFIED (the C&K datasheet could not be read): with the slider at the pin 1 end, the common (pin 2) meets
-# pin 1, which carries the function (R11, C4). Check it with a multimeter on a real switch before ordering.
+# Checked against the C&K OS series datasheet (page I-42, 22/12/2026): position 1, with the slider at the pin 1
+# end, joins pin 1 to the common (pin 2), and pin 1 carries the function (R11, C4). So ON is the pin 1 end.
 ON_AT_PIN1 = True
 NO_REFERENCE = ("J", "SW", "H")      # terminals and switches carry their labels instead; holes, nothing
 # Two blocks of text. In the free corner right of the antenna, what each terminal and switch is, for use; between

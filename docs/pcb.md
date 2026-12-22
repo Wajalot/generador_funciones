@@ -1,6 +1,6 @@
 # La PCB del adaptador
 
-**Estado:** diseñada el 21/12/2026, **sin pedir**. Antes de pedirla faltan dos comprobaciones (ver
+**Estado:** diseñada el 21/12/2026, **sin pedir**. Antes de pedirla falta la prueba en papel (ver
 [Antes de pedirla](#antes-de-pedirla)). El circuito, las bornas y la lista de piezas están en
 [`adaptador.md`](adaptador.md); aquí, la placa.
 
@@ -46,15 +46,22 @@ proyecto de KiCad que el esquema.
 
 ## Antes de pedirla
 
-1. **Hacia qué lado es ON en los interruptores.** Está **sin comprobar**: no se pudo leer la hoja de datos del
-   C&K OS102011MA1QN1 (la web de Littelfuse bloquea las descargas automáticas). La serigrafía pone ON en el extremo
-   de la patilla 1, que es lo normal: el contacto se mueve con la palanca y une el común (2) con la patilla del lado
-   hacia el que la empujas. Se comprueba en la hoja de datos (enlace en la ficha de Farnell 1201431) o, con un
-   interruptor en la mano, con el polímetro en continuidad. Si fuera al revés, se cambia `ON_AT_PIN1` en
-   `genera_placa.py` y se vuelve a generar.
-2. **La prueba en papel.** Imprimir `adaptador_1a1.pdf` **al 100 %** (sin «ajustar a la página») y medir la raya de
-   50 mm. Después, pinchar en el papel las piezas que haya: sobre todo las tiras con la ideaspark encima, los
-   fusibles, el electrolítico (C2: las fuentes dan 2,0 o 2,5 mm entre patas, y la huella está a 2,5) y las bornas.
+**La prueba en papel.** Imprimir `adaptador_1a1.pdf` **al 100 %** (sin «ajustar a la página») y medir la raya de
+50 mm. Después, pinchar en el papel las piezas que haya: sobre todo las tiras con la ideaspark encima, los fusibles,
+el electrolítico (C2: las fuentes dan 2,0 o 2,5 mm entre patas, y la huella está a 2,5) y las bornas.
+
+**Los interruptores, ya comprobados** (22/12/2026) contra la hoja de datos de C&K (serie OS, página I-42, la del
+OS102011MA1QN1):
+
+- **La huella cuadra:** tres patillas a 2,0 mm (agujeros de 0,8 mm en la hoja; la huella los hace de 0,9), dos patas
+  de sujeción de 1,5 mm separadas 8,2 mm, el cuerpo de 8,6 mm y la palanca asomando por el borde.
+- **El lado del ON también:** en la posición 1, con la palanca hacia el extremo de la patilla 1, se unen la 1 y el
+  común (la 2). La función va en la patilla 1 (R11 en PULL-UP, C4 en FILTRO), así que ON es ese extremo, el de abajo,
+  hacia las bornas, que es donde lo pone la serigrafía.
+
+Hay que comprar ese modelo exacto (o el `…QN1C`, igual pero con la palanca para más temperatura): otro interruptor
+deslizante, aunque se parezca, puede tener las patas a 2,54 mm o la palanca en otro sitio. El `…QS1` es la versión
+que une las tres patillas un instante al cambiar; aquí no hace daño, pero no hace falta.
 
 ## Cómo pedirla en JLCPCB
 
