@@ -22,8 +22,9 @@
   - entre las tiras de la ideaspark (se ve al montar, antes de enchufarla), el valor de cada pieza.
 
 Las pistas van en filas y columnas, con las esquinas a 45°, y la cara de abajo es casi entera un plano de masa.
-Las bornas alternan A y B (A·OC, B·OC, A·5V…), así que algunos cruces son inevitables: hay 7 vías, y 48 mm de
-pista por debajo, sobre todo los dos raíles de los diodos de protección.
+Las bornas alternan A y B (A·OC, B·OC, A·5V…), así que algunos cruces son inevitables. Se hacen sin vías: la pista
+baja a la otra cara por una patilla pasante y sube por otra. Por debajo van 59 mm de pista, casi todo los dos raíles
+de los diodos de protección (+5V y +3V3) y el tramo de A que pasa bajo la alimentación de 3,3 V.
 La vista con cada red de su color (en discontinuo, lo que va por abajo) está en
 [`vista.png`](../hardware/adaptador/fabricacion/vista.png).
 
@@ -117,7 +118,7 @@ Todo sale del esquema, con scripts de [`hardware/adaptador/`](../hardware/adapta
 - **`genera_placa.py`**: dónde va cada pieza (`PLACE`), el contorno, los agujeros y la serigrafía.
 - **`rutas.py`**: el enrutador, escrito para esta placa:
   - va por una rejilla de 0,635 mm;
-  - le cuesta cada codo y cada vía;
+  - le cuesta cada codo y cada vía (una vía, como 25 mm de pista: así cruza por las patillas pasantes);
   - la cara de abajo le sale cara, para que quede de plano de masa;
   - las masas van por planos en las dos caras.
 - **`busca_placa.py`**: una búsqueda automática de la colocación. Da cifras algo mejores, pero deja las piezas

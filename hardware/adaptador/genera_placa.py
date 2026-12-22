@@ -59,16 +59,17 @@ PLACE = {
     "J6": (72.39, 93.98, 0),     # 5 V for a sensor, GND
     "J5": (83.82, 93.98, 0),     # IN, GND
     # Logic, in a row under the ideaspark: the 5 V buffer over the open collector and the 5 V outputs, the 3.3 V
-    # Schmitt trigger over the 3.3 V outputs. Decoupling next to each supply pin; the bulk capacitor where +5V
-    # comes in from the ideaspark; the pull-downs of A and B where they come down from it.
+    # Schmitt trigger over the 3.3 V outputs and towards the input, with room between them. Decoupling next to
+    # each supply pin; the bulk capacitor where +5V comes in from the ideaspark; the pull-downs of A and B between
+    # the chips, A's right under the pin it comes down from.
     "C2": (11.43, 40.64, 90),
     "U1": (22.86, 50.8, 90),
     "C1": (22.86, 39.37, 0),
-    "R2": (24.13, 35.56, 0),
     "R13": (48.26, 36.83, 180),
     "R1": (44.45, 40.64, 270),
-    "U2": (50.8, 50.8, 90),
-    "C3": (47.63, 43.18, 270),
+    "R2": (49.53, 40.64, 270),
+    "C3": (53.34, 43.18, 270),
+    "U2": (58.42, 50.8, 90),
     # Open collector, over J4: gate resistor and pull-down over each transistor, TVS beside it, the fuse right above
     # its terminal. The transistors face backwards: the metal tab (the drain, up to 24 V) looks at the TVS, which
     # is on the drain too, and not at the gate resistors.
@@ -76,8 +77,8 @@ PLACE = {
     "Q2": (20.32, 62.23, 180),
     "R7": (3.81, 46.99, 270),
     "R8": (7.62, 57.15, 90),
-    "R9": (15.24, 46.99, 270),
-    "R10": (19.05, 57.15, 90),
+    "R9": (12.7, 46.99, 270),
+    "R10": (16.51, 57.15, 90),
     "D9": (3.81, 67.31, 270),
     "D10": (20.32, 67.31, 270),
     "F1": (10.16, 83.82, 90),
@@ -100,8 +101,8 @@ PLACE = {
     # 5 V for the sensor, over J6.
     "F3": (72.39, 78.74, 270),
     # The input, over J5, with the switches on the right edge and a strip left of them for their labels.
-    "D11": (76.2, 50.8, 270),
-    "D12": (80.01, 58.42, 270),
+    "D11": (80.01, 50.8, 270),
+    "D12": (83.82, 58.42, 270),
     "R12": (83.82, 83.82, 90),
     "R11": (87.63, 83.82, 90),
     "C4": (87.63, 71.12, 90),

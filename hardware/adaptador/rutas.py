@@ -30,8 +30,10 @@ GRID = 0.635
 POWER = {"+5V", "+3V3"}
 SKIP = {"GND"}                    # the ground goes to the pours
 # A crossing costs a via or a run on the bottom layer, the ground plane. With these two prices, crossings come out
-# as short straight runs underneath (or a pair of vias), not long detours; RUTAS_VIA and RUTAS_ABAJO change them.
-VIA_COST = float(os.environ.get("RUTAS_VIA", "12"))      # about 7.6 mm of track
+# as short straight runs underneath, from one through-hole pad to another, not long detours; RUTAS_VIA and
+# RUTAS_ABAJO change them. A via costs as much as 25 mm of track: at 12 (7.6 mm) the router took vias where a pad
+# did the same job, and from 30 to 60 the board comes out the same, without vias.
+VIA_COST = float(os.environ.get("RUTAS_VIA", "40"))
 BOTTOM = float(os.environ.get("RUTAS_ABAJO", "3"))      # each mm on the bottom costs as 3 on top
 BEND45, BEND90 = 0.6, 2.0
 DIAG = float(os.environ.get("RUTAS_DIAG", "1.5"))   # a 45-degree step costs DIAG times its length: runs
