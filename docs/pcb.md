@@ -83,18 +83,23 @@ Las opciones, con los nombres de su web en español el 22/12/2026 (pueden cambia
 | Grosor de PCB | 1.6 mm |
 | Color de PCB, Serigrafía | Verde y blanca (el verde es el más barato y el más rápido) |
 | Tipo de material | FR4 TG135 |
-| Acabado superficial | **HASL**, con plomo o sin plomo según el estaño con el que se suelde. **No OSP**, que viene marcado: es una capa orgánica que pierde soldabilidad con los meses, y de las 5 placas se guardan 4 |
+| Acabado superficial | **HASL (con plomo)**, que va con el estaño de Joseba (Sn60Pb38Cu2) y no sube el precio. **No OSP**, que viene marcado: es una capa orgánica que pierde soldabilidad con los meses, y de las 5 placas se guardan 4 |
 | Peso exterior de cobre | 1 oz |
 | Vía cobertura y las otras opciones de vías | Como vengan: la placa no tiene vías |
 | Tamaño mínimo del orificio | Como venga (0,3 mm): el agujero más pequeño de la placa es de 0,8 mm |
 | Tolerancia del contorno | ±0,2 mm (Regular) |
+| Confirm Production file | **Yes**: antes de fabricar, enseñan los ficheros como los ha preparado su ingeniería, y hay que aprobarlos |
 | Marca en PCB | **Eliminar marca**: no imprimen su número de pedido. El 22/12/2026 era gratis |
 | Prueba eléctrica | Prueba completa de la sonda voladora |
 | Dedos de oro, agujeros almenados, Edge Plating, Blind Slots, UL Marking, Humidity Indicator Card | No |
 | Ensamblaje de PCB, Plantilla | Desactivados: la montamos nosotros, y todo es de agujero pasante |
 
-**El precio, el 22/12/2026:** 1,87 € las 5 placas (es una oferta), en 2 días de fabricación. El envío, aparte: DHL
-Express salía a 20,76 €, y hay opciones más baratas y lentas.
+**El precio, el 22/12/2026:** 1,87 € las 5 placas (es una oferta), en 2 días de fabricación, y un cupón de
+bienvenida lo descontaba entero. El envío elegido es **Global Standard Direct Line**, por IOSS (JLCPCB cobra el IVA
+al pagar), de 10 a 12 días laborables, por 1,50 $. El pago sumaba además **6,16 $ de «Derechos e impuestos
+aduaneros»**, más que el IVA solo: **falta ver su desglose** y si al recibirlo hay algo más que pagar (la letra
+pequeña de IOSS dice que no incluye otras tarifas de aduana). Los envíos rápidos (DHL, UPS, FedEx) eran bastante
+más caros, y sin DDP cobran a la entrega el arancel, su gestión y, en España, un recargo por el control RAEE.
 
 ## Cómo montarla
 
