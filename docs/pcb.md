@@ -1,7 +1,8 @@
 # La PCB del adaptador
 
-**Estado:** diseñada el 21/12/2026 y comprobada en papel el 24/12/2026, **sin pedir**: el pedido está configurado en
-JLCPCB (ver [Cómo pedirla](#cómo-pedirla-en-jlcpcb)), con el envío y la aduana ya vistos. El
+**Estado:** diseñada el 21/12/2026, comprobada en papel y **pedida a JLCPCB el 24/12/2026** (5 placas, envío de 10
+a 12 días laborables; cómo se pidió, en [Cómo pedirla](#cómo-pedirla-en-jlcpcb)). Antes de fabricarla, JLCPCB pide
+aprobar sus ficheros de fabricación («Confirm Production file»). El
 circuito, las bornas y la lista de piezas están en [`adaptador.md`](adaptador.md); aquí, la placa.
 
 ## Cómo es
