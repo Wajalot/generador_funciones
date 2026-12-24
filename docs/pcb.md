@@ -1,7 +1,7 @@
 # La PCB del adaptador
 
 **Estado:** diseñada el 21/12/2026 y comprobada en papel el 24/12/2026, **sin pedir**: el pedido está configurado en
-JLCPCB (ver [Cómo pedirla](#cómo-pedirla-en-jlcpcb)), y falta ver el desglose de la aduana antes de pagar. El
+JLCPCB (ver [Cómo pedirla](#cómo-pedirla-en-jlcpcb)), con el envío y la aduana ya vistos. El
 circuito, las bornas y la lista de piezas están en [`adaptador.md`](adaptador.md); aquí, la placa.
 
 ## Cómo es
@@ -102,8 +102,10 @@ Las opciones, con los nombres de su web en español el 22/12/2026 (pueden cambia
 **El precio, el 22/12/2026:** 1,87 € las 5 placas (es una oferta), en 2 días de fabricación, y un cupón de
 bienvenida lo descontaba entero. El envío elegido es **Global Standard Direct Line**, por IOSS (JLCPCB cobra el IVA
 al pagar), de 10 a 12 días laborables, por 1,50 $. El pago sumaba además **6,16 $ de «Derechos e impuestos
-aduaneros»**, más que el IVA solo: **falta ver su desglose** y si al recibirlo hay algo más que pagar (la letra
-pequeña de IOSS dice que no incluye otras tarifas de aduana). Los envíos rápidos (DHL, UPS, FedEx) eran bastante
+aduaneros»**, que JLCPCB cobra por adelantado: 0,74 $ de IVA, 3,25 $ del arancel provisional que la UE cobra a los
+paquetes pequeños desde julio de 2026 y 2,17 $ de la tasa de gestión de la Unión (desde noviembre de 2026). Con eso
+están pagados los tres cargos de la UE; que la empresa de reparto no cobre nada más al entregarlo no está
+garantizado, aunque no debería. Los envíos rápidos (DHL, UPS, FedEx) eran bastante
 más caros, y sin DDP cobran a la entrega el arancel, su gestión y, en España, un recargo por el control RAEE.
 
 ## Cómo montarla
