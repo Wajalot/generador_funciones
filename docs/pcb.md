@@ -1,8 +1,8 @@
 # La PCB del adaptador
 
 **Estado:** diseñada el 21/12/2026, comprobada en papel y **pedida a JLCPCB el 24/12/2026** (5 placas, envío de 10
-a 12 días laborables; cómo se pidió, en [Cómo pedirla](#cómo-pedirla-en-jlcpcb)). Antes de fabricarla, JLCPCB pide
-aprobar sus ficheros de fabricación («Confirm Production file»). El
+a 12 días laborables; cómo se pidió, en [Cómo pedirla](#cómo-pedirla-en-jlcpcb)). Los interruptores, comprados el
+mismo día. El
 circuito, las bornas y la lista de piezas están en [`adaptador.md`](adaptador.md); aquí, la placa.
 
 ## Cómo es
@@ -94,7 +94,7 @@ Las opciones, con los nombres de su web en español el 22/12/2026 (pueden cambia
 | Vía cobertura y las otras opciones de vías | Como vengan: la placa no tiene vías |
 | Tamaño mínimo del orificio | Como venga (0,3 mm): el agujero más pequeño de la placa es de 0,8 mm |
 | Tolerancia del contorno | ±0,2 mm (Regular) |
-| Confirm Production file | **Yes**: antes de fabricar, enseñan los ficheros como los ha preparado su ingeniería, y hay que aprobarlos |
+| Confirm Production file | Yes, si se quiere ver y aprobar los ficheros como los ha preparado su ingeniería antes de fabricar. El pedido del 24/12/2026 fue con No (se quedó así sin querer): no hace falta, porque su ingeniería los revisa igual y pregunta por correo si algo no le cuadra |
 | Marca en PCB | **Eliminar marca**: no imprimen su número de pedido. El 22/12/2026 era gratis |
 | Prueba eléctrica | Prueba completa de la sonda voladora |
 | Dedos de oro, agujeros almenados, Edge Plating, Blind Slots, UL Marking, Humidity Indicator Card | No |
