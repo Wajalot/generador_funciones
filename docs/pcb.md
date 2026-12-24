@@ -1,8 +1,8 @@
 # La PCB del adaptador
 
-**Estado:** diseñada el 21/12/2026, **sin pedir**. Antes de pedirla falta la prueba en papel (ver
-[Antes de pedirla](#antes-de-pedirla)). El circuito, las bornas y la lista de piezas están en
-[`adaptador.md`](adaptador.md); aquí, la placa.
+**Estado:** diseñada el 21/12/2026 y comprobada en papel el 24/12/2026, **sin pedir**: el pedido está configurado en
+JLCPCB (ver [Cómo pedirla](#cómo-pedirla-en-jlcpcb)), y falta ver el desglose de la aduana antes de pagar. El
+circuito, las bornas y la lista de piezas están en [`adaptador.md`](adaptador.md); aquí, la placa.
 
 ## Cómo es
 
@@ -50,6 +50,11 @@ proyecto de KiCad que el esquema.
 **La prueba en papel.** Imprimir `adaptador_1a1.pdf` **al 100 %** (sin «ajustar a la página») y medir la raya de
 50 mm. Después, pinchar en el papel las piezas que haya: sobre todo las tiras con la ideaspark encima, los fusibles,
 el electrolítico (C2: las fuentes dan 2,0 o 2,5 mm entre patas, y la huella está a 2,5) y las bornas.
+
+**Hecha el 24/12/2026, todo encaja.** La raya, medida con calibre, da 50 mm. Sobre corcho entraron en su sitio la
+ideaspark en sus tiras (USB por el borde, antena sobre el hueco), los dos chips, C1–C4, los diodos, los P6KE33A, los
+IRL510, los fusibles y las bornas, y una resistencia de muestra (el resto son iguales). Solo faltaron los
+interruptores, que no había: están comprobados contra la hoja de datos.
 
 **Los interruptores, ya comprobados** (22/12/2026) contra la hoja de datos de C&K (serie OS, página I-42, la del
 OS102011MA1QN1):
